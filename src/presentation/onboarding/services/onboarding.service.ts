@@ -1,4 +1,5 @@
 import { transferApi } from '@/core/api/transferApi';
+import { compressImageForUpload } from '@/core/utils/imageCompression';
 import { ProfileFormData, VehicleFormData } from '../schemas/onboarding.schema';
 import { DocumentState, DocumentType } from '../store/useOnboardingStore';
 
@@ -72,15 +73,13 @@ export const OnboardingService = {
     issuedAt?: string | null,
     expiresAt?: string | null
   ): Promise<UploadResponse> => {
+    const prepared = await compressImageForUpload(fileUri, mimeType);
     const formData = new FormData();
-    
-    // Extraer el nombre del archivo de la URI
-    const filename = fileUri.split('/').pop() || 'upload.jpg';
-    
+
     formData.append('file', {
-      uri: fileUri,
-      name: filename,
-      type: mimeType,
+      uri: prepared.uri,
+      name: prepared.filename,
+      type: prepared.mimeType,
     } as any);
 
     if (documentType) {

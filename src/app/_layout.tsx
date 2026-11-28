@@ -15,6 +15,7 @@ import { usePushNotifications } from "../presentation/hooks/usePushNotifications
 import { ensureDefaultNotificationChannels } from "../core/notifications/notification-channel";
 import { RouteErrorFallback } from "../presentation/components/RouteErrorFallback";
 import { TopNotificationBanner } from "../presentation/components/ui/TopNotificationBanner";
+import { OfflineBanner } from "../presentation/components/ui/OfflineBanner";
 import { BackgroundLocationDisclosureModal } from "../presentation/components/location/BackgroundLocationDisclosureModal";
 import { registerLogoutCleanup } from "../presentation/auth/store/useAuthStore";
 import { useWalletStore } from "../presentation/wallet/store/useWalletStore";
@@ -105,6 +106,7 @@ const Layout = () => {
                     }}
                 />
                 <TopNotificationBanner />
+                <OfflineBanner />
                 <BackgroundLocationDisclosureModal />
             </QueryProvider>
         </GestureHandlerRootView>

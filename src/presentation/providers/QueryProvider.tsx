@@ -1,6 +1,12 @@
 import React, { ReactNode, useEffect } from 'react';
 import { AppState, AppStateStatus, Platform } from 'react-native';
-import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import NetInfo from '@react-native-community/netinfo';
+import {
+  focusManager,
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 
 const getHttpStatus = (error: unknown): number | undefined => {
   if (typeof error !== 'object' || error === null) return undefined;
@@ -43,6 +49,14 @@ export const QueryProvider = ({ children }: Props) => {
       if (Platform.OS !== 'web') {
         focusManager.setFocused(status === 'active');
       }
+    });
+
+    onlineManager.setEventListener((setOnline) => {
+      return NetInfo.addEventListener((state) => {
+        const isOnline =
+          Boolean(state.isConnected) && state.isInternetReachable !== false;
+        setOnline(isOnline);
+      });
     });
 
     return () => {

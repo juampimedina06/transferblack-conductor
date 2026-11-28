@@ -58,20 +58,18 @@ export const requestPayout = async (
     const numAmount = parseMoneySafe(amount);
     const formattedAmount = numAmount.toFixed(2);
 
-    const response = await transferApi.post<{ data: PayoutRequestItem }>(
-      '/driver/payouts',
-      {
-        amount: formattedAmount,
-        type,
-      },
-      idempotencyKey
-        ? {
-            headers: {
-              'Idempotency-Key': idempotencyKey,
-            },
-          }
-        : undefined
-    );
+    const payload = {
+      amount: formattedAmount,
+      type,
+    };
+
+    const response = idempotencyKey
+      ? await transferApi.post<{ data: PayoutRequestItem }>('/driver/payouts', payload, {
+          headers: {
+            'Idempotency-Key': idempotencyKey,
+          },
+        })
+      : await transferApi.post<{ data: PayoutRequestItem }>('/driver/payouts', payload);
     return response.data.data;
   } catch (error) {
     if (isAxiosError(error) && error.response?.data?.error) {
