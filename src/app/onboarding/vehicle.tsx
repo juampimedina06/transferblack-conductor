@@ -48,14 +48,14 @@ const VEHICLE_TYPE_OPTIONS: SelectOption[] = [
 ];
 
 export default function VehicleScreen() {
-  const { vehicleData, setVehicleData, setCurrentStep, documents } = useOnboardingStore();
+  const { vehicleData, isHydrated, setVehicleData, setCurrentStep, documents } = useOnboardingStore();
   const { isFetching: isFetchingDrafts, refetch: refetchDrafts } = useDraftDocuments();
 
   const brandRef = React.useRef<any>(null);
   const modelRef = React.useRef<any>(null);
   const engineRef = React.useRef<any>(null);
 
-  const { control, handleSubmit, formState: { errors } } = useForm<z.input<typeof vehicleSchema>, any, VehicleFormData>({
+  const { control, handleSubmit, reset, formState: { errors, isDirty } } = useForm<z.input<typeof vehicleSchema>, any, VehicleFormData>({
     resolver: zodResolver(vehicleSchema),
     mode: 'onTouched',
     defaultValues: vehicleData || ({
@@ -70,6 +70,12 @@ export default function VehicleScreen() {
       engineNumber: '',
     } as unknown as z.input<typeof vehicleSchema>),
   });
+
+  React.useEffect(() => {
+    if (isHydrated && vehicleData && !isDirty) {
+      reset(vehicleData);
+    }
+  }, [isHydrated, vehicleData, isDirty, reset]);
 
   const handleBack = () => {
     if (router.canGoBack()) {

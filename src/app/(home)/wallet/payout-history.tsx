@@ -19,7 +19,10 @@ import * as Haptics from 'expo-haptics';
 import { LiquidGlassContainer } from '../../../presentation/components/ui/LiquidGlassContainer';
 import { SkeletonBox } from '../../../presentation/components/ui/SkeletonBox';
 import type { PayoutRequestItem } from '../../../core/wallet/interface/wallet.interface';
-import { getNormalizedPayoutStatusMeta } from '../../../core/wallet/utils/wallet.utils';
+import {
+  getNormalizedPayoutStatusMeta,
+  parseMoneySafe,
+} from '../../../core/wallet/utils/wallet.utils';
 
 const formatDate = (dateStr?: string | null) => {
   if (!dateStr) return '';
@@ -74,24 +77,32 @@ export default function PayoutHistoryScreen() {
     setLoadingMore(false);
   };
 
-  const handleOpenReceipt = (url?: string | null) => {
+  const handleOpenReceipt = async (url?: string | null) => {
     if (!url) return;
-    Linking.canOpenURL(url).then((supported) => {
+    const trimmedUrl = url.trim();
+    if (!/^https:\/\//i.test(trimmedUrl)) {
+      Alert.alert('Enlace inválido', 'El comprobante no tiene una dirección segura válida.');
+      return;
+    }
+    try {
+      const supported = await Linking.canOpenURL(trimmedUrl);
       if (supported) {
-        Linking.openURL(url);
+        await Linking.openURL(trimmedUrl);
       } else {
         Alert.alert('Error', 'No se puede abrir el enlace del comprobante.');
       }
-    });
+    } catch {
+      Alert.alert('Error', 'No se pudo abrir el comprobante. Intentá nuevamente.');
+    }
   };
 
   const renderPayoutItem = useCallback(
     ({ item }: { item: PayoutRequestItem }) => {
       const badge = getNormalizedPayoutStatusMeta(item.status);
-      const grossAmount = parseFloat(item.amount);
-      const feeAmount = item.fee_amount ? parseFloat(item.fee_amount) : 0;
+      const grossAmount = parseMoneySafe(item.amount);
+      const feeAmount = item.fee_amount ? parseMoneySafe(item.fee_amount) : 0;
       const netAmount = item.net_amount
-        ? parseFloat(item.net_amount)
+        ? parseMoneySafe(item.net_amount)
         : feeAmount > 0
         ? grossAmount - feeAmount
         : grossAmount;
@@ -245,7 +256,9 @@ export default function PayoutHistoryScreen() {
               {item.receipt_url && (
                 <TouchableOpacity
                   activeOpacity={0.85}
-                  onPress={() => handleOpenReceipt(item.receipt_url)}
+                  onPress={() => {
+                    void handleOpenReceipt(item.receipt_url);
+                  }}
                   className="flex-row items-center justify-center bg-gold/15 border border-gold/30 rounded-2xl py-2.5 mt-2 active:bg-gold/25"
                 >
                   <Ionicons name="document-text-outline" size={16} color={THEME_COLORS.gold} />

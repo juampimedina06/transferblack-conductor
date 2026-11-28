@@ -25,6 +25,23 @@ import { ratePassenger } from '../../../core/trip/actions/trip.actions';
 import { LiquidGlassContainer } from '../ui/LiquidGlassContainer';
 import { IncidentReportModal } from './IncidentReportModal';
 
+type SettledTrip = Trip & {
+  tolls_amount?: number | string | null;
+  commission?: number | string | null;
+  platform_fee?: number | string | null;
+};
+
+const toFiniteNumber = (value: unknown): number | null => {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (typeof value === 'string' && value.trim().length > 0) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+};
+
 interface TripReceiptModalProps {
   trip: Trip;
   visible: boolean;
@@ -53,13 +70,33 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
   // Tolls and extras declared by driver
   const tollsAmount = useDriverTripStore((s) => s.getTripExtrasTotal());
   const tripExtras = useDriverTripStore((s) => s.tripExtras);
+  const settledTrip = trip as SettledTrip;
 
-  // Calculate fees safely & transparently
-  const baseFare = Number(trip?.final_fare || trip?.estimated_fare || 0);
-  const totalAmountToCollect = baseFare + tollsAmount;
-  const commissionPercent = 0.20; // 20% platform fee applies ONLY to baseFare
-  const commission = baseFare * commissionPercent;
-  const netEarnings = Math.max(0, baseFare - commission) + tollsAmount;
+  // Calculate fees safely & transparently (prioritizing authoritative backend settlement values)
+  const finalFareNum = toFiniteNumber(trip?.final_fare);
+  const estimatedFareNum = toFiniteNumber(trip?.estimated_fare);
+  const hasFinalFare = finalFareNum !== null && finalFareNum > 0;
+  const baseFare = Math.max(0, hasFinalFare ? finalFareNum : (estimatedFareNum ?? 0));
+
+  const backendTollsNum = toFiniteNumber(settledTrip?.tolls_amount);
+  const displayTollsAmount = backendTollsNum !== null ? Math.max(0, backendTollsNum) : tollsAmount;
+
+  // Evitar doble conteo de peajes cuando final_fare ya viene liquidado desde backend
+  const totalAmountToCollect = hasFinalFare ? baseFare : baseFare + tollsAmount;
+
+  const hasBackendEarnings =
+    typeof trip?.driver_earnings === 'number' && Number.isFinite(trip.driver_earnings);
+  const netEarnings = hasBackendEarnings
+    ? Math.max(0, trip.driver_earnings as number)
+    : Math.max(0, baseFare * 0.8) + (hasFinalFare ? 0 : tollsAmount);
+  const commission = hasBackendEarnings
+    ? Math.max(0, totalAmountToCollect - netEarnings)
+    : Math.max(0, baseFare * 0.2);
+  const derivedCommissionPct =
+    totalAmountToCollect > 0 ? Math.round((commission / totalAmountToCollect) * 100) : 0;
+  const commissionLabel = hasBackendEarnings
+    ? `Comisión de plataforma (${derivedCommissionPct}%)`
+    : 'Comisión de plataforma (20% sobre base)';
 
   const finishAndClose = () => {
     useWalletStore.getState().fetchSummary().catch(() => {});
@@ -202,8 +239,8 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
                 {/* Mensaje instructivo para el conductor */}
                 <View className="bg-emerald-950/70 border border-emerald-500/35 rounded-2xl px-4 py-3 w-full">
                   <Text className="text-emerald-200 font-montserrat-medium text-xs text-center leading-4">
-                    {tollsAmount > 0
-                      ? `Incluye $${tollsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })} en peajes y extras declarados. Cobrá el total antes de que descienda.`
+                    {displayTollsAmount > 0
+                      ? `Incluye $${displayTollsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })} en peajes y extras declarados. Cobrá el total antes de que descienda.`
                       : 'Cobrá este importe al pasajero antes de que descienda del vehículo.'}
                   </Text>
                 </View>
@@ -306,7 +343,7 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
 
                 <View className="flex-row justify-between items-center">
                   <Text className="text-ash font-montserrat-medium text-xs">
-                    Comisión de plataforma (20% sobre base)
+                    {commissionLabel}
                   </Text>
                   <Text
                     className="text-red-400 font-montserrat-semibold text-xs"

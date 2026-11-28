@@ -109,7 +109,6 @@ transferApi.interceptors.response.use(
           throw new Error('No access token returned from refresh');
         }
 
-        transferApi.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
 
         processQueue(null, newAccessToken);

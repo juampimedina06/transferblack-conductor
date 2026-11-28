@@ -15,6 +15,7 @@ import { THEME_COLORS } from '../../../core/constants/theme';
 import {
   MIN_IMMEDIATE_PAYOUT_AMOUNT,
   getNormalizedPayoutStatusMeta,
+  parseMoneySafe,
 } from '../../../core/wallet/utils/wallet.utils';
 import { AmbientGlow } from '../../../presentation/components/ui/AmbientGlow';
 import { LiquidGlassContainer } from '../../../presentation/components/ui/LiquidGlassContainer';
@@ -100,6 +101,7 @@ export default function WalletScreen() {
     isLoading,
     isLoadingTransactions,
     error,
+    transactionsError,
     fetchSummary,
     fetchTransactions,
     fetchPayoutMethod,
@@ -122,7 +124,7 @@ export default function WalletScreen() {
   };
 
   const filteredTransactions = transactions.filter((tx) => {
-    const numAmount = parseFloat(tx.amount);
+    const numAmount = parseMoneySafe(tx.amount);
     if (activeFilter === 'earnings') {
       return numAmount > 0 && tx.entry_type !== 'payout';
     }
@@ -161,11 +163,9 @@ export default function WalletScreen() {
   }
 
   const isRestricted = summary?.is_cash_restricted;
-  const balance = summary?.balance ? parseFloat(summary.balance) : 0;
-  const availableBalance = summary?.available_balance
-    ? parseFloat(summary.available_balance)
-    : 0;
-  const debtLimit = summary?.debt_limit ? parseFloat(summary.debt_limit) : 50000;
+  const balance = parseMoneySafe(summary?.balance);
+  const availableBalance = parseMoneySafe(summary?.available_balance);
+  const debtLimit = summary?.debt_limit ? parseMoneySafe(summary.debt_limit) : 50000;
   const hasPendingPayout = !!summary?.pending_payout;
   const canWithdraw = availableBalance > MIN_IMMEDIATE_PAYOUT_AMOUNT && !hasPendingPayout;
 
@@ -298,15 +298,15 @@ export default function WalletScreen() {
                 className="text-white font-montserrat-bold text-3xl my-1"
                 style={{ fontVariant: ['tabular-nums'] }}
               >
-                ${parseFloat(summary.pending_payout.amount).toFixed(2)}{' '}
+                ${parseMoneySafe(summary.pending_payout.amount).toFixed(2)}{' '}
                 <Text className="text-ash text-sm font-montserrat">{summary.currency || 'ARS'}</Text>
               </Text>
 
-              {summary.pending_payout.fee_amount && parseFloat(summary.pending_payout.fee_amount) > 0 && (
+              {summary.pending_payout.fee_amount && parseMoneySafe(summary.pending_payout.fee_amount) > 0 && (
                 <Text className="text-ash text-xs font-montserrat mb-1">
-                  Comisión: ${parseFloat(summary.pending_payout.fee_amount).toFixed(2)} • Neto:{' '}
+                  Comisión: ${parseMoneySafe(summary.pending_payout.fee_amount).toFixed(2)} • Neto:{' '}
                   <Text className="text-emerald-400 font-montserrat-semibold">
-                    ${parseFloat(summary.pending_payout.net_amount || summary.pending_payout.amount).toFixed(2)}
+                    ${parseMoneySafe(summary.pending_payout.net_amount || summary.pending_payout.amount).toFixed(2)}
                   </Text>
                 </Text>
               )}
@@ -490,7 +490,7 @@ export default function WalletScreen() {
                 className="text-emerald-400 text-xs font-montserrat-semibold"
                 style={{ fontVariant: ['tabular-nums'] }}
               >
-                +${parseFloat(summary.breakdown.trip_earnings || '0').toFixed(2)}
+                +${parseMoneySafe(summary.breakdown.trip_earnings).toFixed(2)}
               </Text>
             </View>
 
@@ -500,42 +500,42 @@ export default function WalletScreen() {
                 className="text-red-400 text-xs font-montserrat-semibold"
                 style={{ fontVariant: ['tabular-nums'] }}
               >
-                ${parseFloat(summary.breakdown.cash_commission_debt || '0').toFixed(2)}
+                ${parseMoneySafe(summary.breakdown.cash_commission_debt).toFixed(2)}
               </Text>
             </View>
 
-            {parseFloat(summary.breakdown.settlements || '0') > 0 && (
+            {parseMoneySafe(summary.breakdown.settlements) > 0 && (
               <View className="flex-row justify-between items-center mb-2">
                 <Text className="text-ash text-xs font-montserrat">Comisiones rendidas</Text>
                 <Text
                   className="text-emerald-400 text-xs font-montserrat-semibold"
                   style={{ fontVariant: ['tabular-nums'] }}
                 >
-                  +${parseFloat(summary.breakdown.settlements).toFixed(2)}
+                  +${parseMoneySafe(summary.breakdown.settlements).toFixed(2)}
                 </Text>
               </View>
             )}
 
-            {parseFloat(summary.breakdown.adjustments || '0') > 0 && (
+            {parseMoneySafe(summary.breakdown.adjustments) > 0 && (
               <View className="flex-row justify-between items-center mb-2">
                 <Text className="text-ash text-xs font-montserrat">Ajustes de administración</Text>
                 <Text
                   className="text-emerald-400 text-xs font-montserrat-semibold"
                   style={{ fontVariant: ['tabular-nums'] }}
                 >
-                  +${parseFloat(summary.breakdown.adjustments).toFixed(2)}
+                  +${parseMoneySafe(summary.breakdown.adjustments).toFixed(2)}
                 </Text>
               </View>
             )}
 
-            {parseFloat(summary.breakdown.paid_out || '0') > 0 && (
+            {parseMoneySafe(summary.breakdown.paid_out) > 0 && (
               <View className="flex-row justify-between items-center">
                 <Text className="text-ash text-xs font-montserrat">Retiros pagados</Text>
                 <Text
                   className="text-platinum text-xs font-montserrat-semibold"
                   style={{ fontVariant: ['tabular-nums'] }}
                 >
-                  -${parseFloat(summary.breakdown.paid_out || '0').toFixed(2)}
+                  -${parseMoneySafe(summary.breakdown.paid_out).toFixed(2)}
                 </Text>
               </View>
             )}
@@ -667,6 +667,33 @@ export default function WalletScreen() {
               <SkeletonBox className="h-16 w-full rounded-2xl" />
               <SkeletonBox className="h-16 w-full rounded-2xl" />
             </View>
+          ) : transactionsError && transactions.length === 0 ? (
+            <LiquidGlassContainer
+              variant="danger"
+              className="rounded-2xl p-4 border border-red-500/40"
+            >
+              <View className="flex-row items-center mb-2">
+                <Ionicons name="alert-circle" size={20} color="#EF4444" />
+                <Text className="text-red-400 font-montserrat-bold text-sm ml-2">
+                  No se pudieron cargar los movimientos
+                </Text>
+              </View>
+              <Text className="text-red-200/90 font-montserrat text-xs mb-3">
+                {transactionsError}
+              </Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Reintentar carga de movimientos"
+                onPress={() => {
+                  void fetchTransactions();
+                }}
+                className="self-start px-4 py-2 rounded-xl bg-red-500/20 border border-red-500/40"
+              >
+                <Text className="text-red-300 font-montserrat-semibold text-xs">
+                  Reintentar
+                </Text>
+              </TouchableOpacity>
+            </LiquidGlassContainer>
           ) : filteredTransactions.length === 0 ? (
             <View className="bg-obsidian-card border border-white/10 rounded-2xl p-8 items-center justify-center">
               <Ionicons name="receipt-outline" size={32} color={THEME_COLORS.ash} />
@@ -678,8 +705,30 @@ export default function WalletScreen() {
             </View>
           ) : (
             <View className="bg-obsidian-card border border-white/10 rounded-2xl overflow-hidden">
+              {transactionsError && (
+                <View className="p-3.5 bg-red-500/10 border-b border-red-500/30 flex-row items-center justify-between">
+                  <View className="flex-row items-center flex-1 pr-3">
+                    <Ionicons name="alert-circle" size={18} color="#EF4444" />
+                    <Text className="text-red-200 font-montserrat text-xs ml-2 flex-1">
+                      {transactionsError}
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel="Reintentar carga de movimientos"
+                    onPress={() => {
+                      void fetchTransactions();
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-red-500/20 border border-red-500/40"
+                  >
+                    <Text className="text-red-300 font-montserrat-semibold text-xs">
+                      Reintentar
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
               {filteredTransactions.map((tx, index) => {
-                const numAmount = parseFloat(tx.amount);
+                const numAmount = parseMoneySafe(tx.amount);
                 const isPositive = numAmount > 0;
                 const meta = getTransactionMeta(tx.entry_type, numAmount);
                 const isLast = index === filteredTransactions.length - 1;

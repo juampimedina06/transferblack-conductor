@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -40,6 +40,7 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
   const tollsAmount = useDriverTripStore((state) => state.getTripExtrasTotal());
 
   const [isLoading, setIsLoading] = useState(false);
+  const isActionInFlightRef = useRef(false);
   const [pinDigits, setPinDigits] = useState<string[]>(['', '', '', '']);
   const [isPinError, setIsPinError] = useState(false);
   const [isPinDismissed, setIsPinDismissed] = useState(false);
@@ -110,8 +111,15 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
   const totalFare = baseFare + tollsAmount;
   const netEarnings = trip.driver_earnings || (Math.max(0, baseFare * 0.8) + tollsAmount);
 
+  type SettledTrip = Trip & {
+    commission?: number;
+    platform_fee?: number;
+    tolls_amount?: number;
+  };
+
   // Handlers de ciclo de vida del viaje
   const handleArrived = async () => {
+    if (isLoading || isActionInFlightRef.current) return;
     if (!location) {
       Alert.alert(
         'Ubicación no disponible',
@@ -120,6 +128,7 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
       return;
     }
 
+    isActionInFlightRef.current = true;
     try {
       setIsLoading(true);
       await driverArrived(trip.id, {
@@ -133,11 +142,13 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert('Error', err.message || 'No se pudo notificar la llegada al punto de retiro.');
     } finally {
+      isActionInFlightRef.current = false;
       setIsLoading(false);
     }
   };
 
   const handleStartTrip = async () => {
+    if (isLoading || isActionInFlightRef.current) return;
     if (!location) {
       Alert.alert('Ubicación no disponible', 'No se pudo obtener la posición GPS actual.');
       return;
@@ -154,6 +165,7 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
       return;
     }
 
+    isActionInFlightRef.current = true;
     try {
       setIsLoading(true);
       await startTrip(trip.id, {
@@ -172,29 +184,69 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
         err.message || 'No se pudo iniciar el viaje. Verificá que el PIN sea correcto.'
       );
     } finally {
+      isActionInFlightRef.current = false;
       setIsLoading(false);
     }
   };
 
   const handleCompleteTrip = async () => {
+    if (isLoading || isActionInFlightRef.current) return;
     if (!location) {
       Alert.alert('Ubicación no disponible', 'No se pudo obtener la posición GPS actual.');
       return;
     }
 
+    isActionInFlightRef.current = true;
     try {
       setIsLoading(true);
-      await completeTrip(trip.id, {
+      const res = await completeTrip(trip.id, {
         latitude: location.latitude,
         longitude: location.longitude,
         tolls_amount: tollsAmount > 0 ? tollsAmount : undefined,
       });
+
+      const rawSettled = (res?.data?.trip ?? res?.data ?? res) as
+        | (Partial<SettledTrip> & Record<string, unknown>)
+        | undefined;
+      const settledFields: Partial<SettledTrip> & Record<string, unknown> = {};
+
+      if (rawSettled && typeof rawSettled === 'object') {
+        for (const [key, value] of Object.entries(rawSettled)) {
+          if (value !== undefined && value !== null) {
+            settledFields[key] = value;
+          }
+        }
+        if (settledFields.final_fare !== undefined) {
+          settledFields.final_fare = String(settledFields.final_fare);
+        }
+        for (const numericKey of [
+          'driver_earnings',
+          'commission',
+          'platform_fee',
+          'tolls_amount',
+        ] as const) {
+          if (settledFields[numericKey] !== undefined) {
+            const parsedNum = Number(settledFields[numericKey]);
+            if (Number.isFinite(parsedNum)) {
+              settledFields[numericKey] = parsedNum;
+            } else {
+              delete settledFields[numericKey];
+            }
+          }
+        }
+      }
+
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      updateTripStatus('completed');
+      setActiveTrip({
+        ...trip,
+        ...settledFields,
+        status: 'completed',
+      } as SettledTrip);
     } catch (err: any) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert('Error al finalizar', err.message || 'No se pudo finalizar el viaje.');
     } finally {
+      isActionInFlightRef.current = false;
       setIsLoading(false);
     }
   };

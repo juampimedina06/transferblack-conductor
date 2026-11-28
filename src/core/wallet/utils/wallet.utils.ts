@@ -4,6 +4,36 @@ export const IMMEDIATE_PAYOUT_FEE = 500;
 export const MIN_IMMEDIATE_PAYOUT_AMOUNT = 500;
 
 /**
+ * Parsea de forma segura un valor monetario aceptando coma decimal (es-AR) y rechazando separadores múltiples o texto inválido.
+ */
+export const parseMoneySafe = (value: string | number | null | undefined): number => {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : 0;
+  }
+  if (typeof value !== 'string') {
+    return 0;
+  }
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return 0;
+  }
+  const normalized = trimmed.replace(',', '.');
+  if (!/^-?\d+(\.\d+)?$/.test(normalized)) {
+    return 0;
+  }
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+/**
+ * Convierte un monto en pesos a centavos enteros para comparaciones sin errores de punto flotante.
+ */
+export const toCents = (amount: number): number => {
+  if (!Number.isFinite(amount)) return 0;
+  return Math.round(amount * 100);
+};
+
+/**
  * Determina si la hora actual en Argentina (GMT-3) está fuera de la ventana operativa de retiros inmediatos (08:00 a 20:00).
  */
 export const isArgentinaOutsideOperatingHours = (date: Date = new Date()): boolean => {

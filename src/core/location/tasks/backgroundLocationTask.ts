@@ -24,6 +24,31 @@ const sanitizeNonNegative = (value: number | null | undefined, max?: number): nu
   return value;
 };
 
+const HYDRATION_TIMEOUT_MS = 1500;
+
+const ensureTripStoreHydrated = async (): Promise<void> => {
+  const persistApi = useDriverTripStore.persist;
+  if (!persistApi || persistApi.hasHydrated()) {
+    return;
+  }
+
+  let timeoutId: ReturnType<typeof setTimeout> | null = null;
+  try {
+    await Promise.race([
+      Promise.resolve(persistApi.rehydrate()),
+      new Promise<void>((resolve) => {
+        timeoutId = setTimeout(resolve, HYDRATION_TIMEOUT_MS);
+      }),
+    ]);
+  } catch {
+    // Continuar con el estado actual si la hidratación falla en contexto headless
+  } finally {
+    if (timeoutId !== null) {
+      clearTimeout(timeoutId);
+    }
+  }
+};
+
 /**
  * Procesa las lecturas de ubicación entregadas por el sistema operativo en segundo plano,
  * actualiza el store local y reporta las coordenadas por HTTP cuando el conductor está
@@ -67,6 +92,8 @@ export async function executeBackgroundLocationTask(
     },
     lastKnownReading: reading,
   });
+
+  await ensureTripStoreHydrated();
 
   const { isAvailable, activeTrip } = useDriverTripStore.getState();
   const hasActivePeerAlert = Boolean(usePeerAlertStore.getState().myActiveAlert);

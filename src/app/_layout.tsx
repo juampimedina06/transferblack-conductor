@@ -46,8 +46,13 @@ void SplashScreen.preventAutoHideAsync();
 void ensureDefaultNotificationChannels();
 
 registerLogoutCleanup(async () => {
+    const trip = useDriverTripStore.getState().activeTrip;
+    const isTripLive = !!trip && trip.status !== 'completed' && trip.status !== 'cancelled';
+
     useDriverTripStore.getState().setIsAvailable(false);
-    await stopBackgroundLocationTracking();
+    if (!isTripLive) {
+        await stopBackgroundLocationTracking();
+    }
     await driverOverlay.hideOfferOverlay();
     await driverOverlay.hideFloatingBubble();
     if (socket.connected) {
@@ -60,8 +65,6 @@ registerLogoutCleanup(async () => {
     useLocationStore.getState().clearLocationHistory();
     useSafetyStore.getState().clearBlockedPassengers();
     usePeerAlertStore.getState().resetPeerAlerts();
-    const trip = useDriverTripStore.getState().activeTrip;
-    const isTripLive = !!trip && trip.status !== 'completed' && trip.status !== 'cancelled';
     if (!isTripLive) {
         useDriverTripStore.getState().setActiveTrip(null);
     }

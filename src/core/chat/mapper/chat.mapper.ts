@@ -30,8 +30,8 @@ export const mapSocketMessageToDomain = (payload: SocketMessageCreatedPayload): 
 
 /** Map full paginated response */
 export const mapGetMessagesResponse = (raw: ApiGetMessagesResponse): GetMessagesResponse => ({
-  data: raw.data.map(mapApiMessageToDomain),
-  next_cursor: raw.next_cursor,
+  data: Array.isArray(raw?.data) ? raw.data.map(mapApiMessageToDomain) : [],
+  next_cursor: raw?.next_cursor ?? null,
 });
 
 // ── Role label map ────────────────────────────────────────────────────────────
@@ -52,16 +52,22 @@ export const getRoleLabel = (role: string): string =>
  * Optimistic messages (no `id`) are identified solely by `clientMessageId`.
  * When a confirmed message arrives, it replaces its matching optimistic one.
  */
+const isOptimisticMessage = (msg: ChatMessage): boolean =>
+  !msg.id || (Boolean(msg.clientMessageId) && msg.id === msg.clientMessageId);
+
 export const mergeMessages = (existing: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] => {
   const byId = new Map<string, ChatMessage>();
   const byClientId = new Map<string, ChatMessage>();
 
   const add = (msg: ChatMessage) => {
-    // Replace optimistic entry if this is the confirmed version
     if (msg.clientMessageId) {
-      const optimistic = byClientId.get(msg.clientMessageId);
-      if (optimistic && optimistic.id !== msg.id) {
-        byId.delete(optimistic.id);
+      const prevByClient = byClientId.get(msg.clientMessageId);
+      if (prevByClient && prevByClient.id !== msg.id) {
+        // Never let an optimistic message (id === clientMessageId) overwrite an already-confirmed message (id !== clientMessageId)
+        if (isOptimisticMessage(msg) && !isOptimisticMessage(prevByClient)) {
+          return;
+        }
+        byId.delete(prevByClient.id);
       }
       byClientId.set(msg.clientMessageId, msg);
     }
@@ -72,10 +78,14 @@ export const mergeMessages = (existing: ChatMessage[], incoming: ChatMessage[]):
 
   for (const msg of existing) add(msg);
   for (const msg of incoming) {
-    const existingConfirmed = msg.id ? byId.get(msg.id) : undefined;
-    if (existingConfirmed) {
-      // Already confirmed — keep the one with more read info
-      if (msg.readAt && !existingConfirmed.readAt) {
+    const existingById = msg.id ? byId.get(msg.id) : undefined;
+    if (existingById) {
+      // Already present — keep the one with more read info or optimistic status transitions
+      const shouldUpdateOptimisticStatus =
+        isOptimisticMessage(existingById) &&
+        msg.status !== existingById.status &&
+        !(existingById.status === 'sent' && msg.status === 'sending');
+      if ((msg.readAt && !existingById.readAt) || shouldUpdateOptimisticStatus) {
         add(msg);
       }
       continue;

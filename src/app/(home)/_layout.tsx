@@ -1,8 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Stack, router, usePathname, Redirect } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { transferApi } from '@/core/api/transferApi';
+import type { UserProfile } from '@/core/auth/interface/auth.interface';
+import { THEME_COLORS } from '@/core/constants/theme';
 import { useAuthStore } from '@/presentation/auth/store/useAuthStore';
+import { Button } from '@/presentation/components/ui/Button';
 import { useOnboardingStore } from '@/presentation/onboarding/store/useOnboardingStore';
 import { NavigationSdkProvider } from '@/presentation/providers/NavigationSdkProvider';
 
@@ -22,6 +27,17 @@ export default function HomeLayout() {
   const pathname = usePathname();
   const cachedStateRef = useRef<CachedDriverRoutingState | null>(null);
   const [allowedUserId, setAllowedUserId] = useState<string | null>(null);
+  const [checkError, setCheckError] = useState(false);
+  const [isRetrying, setIsRetrying] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
+  const [trackedUserId, setTrackedUserId] = useState<string | undefined>(user?.id);
+
+  if (trackedUserId !== user?.id) {
+    setTrackedUserId(user?.id);
+    setAllowedUserId(null);
+    setCheckError(false);
+    setIsRetrying(false);
+  }
 
   useEffect(() => {
     if (!isAuthenticated || !user?.id) {
@@ -35,9 +51,12 @@ export default function HomeLayout() {
     }
 
     let isCancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
     const applyRoutingDecision = async (state: CachedDriverRoutingState) => {
       if (isCancelled) return;
+      setCheckError(false);
+      setIsRetrying(false);
 
       if (state.isApproved) {
         setAllowedUserId(state.userId);
@@ -152,14 +171,35 @@ export default function HomeLayout() {
         await applyRoutingDecision(nextState);
       } catch (error) {
         console.error('Error comprobando estado de onboarding en HomeLayout', error);
-        // Si falló por timeout o red y el componente sigue montado, reintentamos tras 4s para recuperar estado
-        if (!isCancelled && useAuthStore.getState().isAuthenticated) {
-          setTimeout(() => {
-            if (!isCancelled && useAuthStore.getState().isAuthenticated) {
-              void checkOnboardingStatus();
-            }
-          }, 4000);
+        if (isCancelled || !useAuthStore.getState().isAuthenticated) return;
+
+        setIsRetrying(false);
+
+        const currentUser = useAuthStore.getState().user as
+          | (UserProfile & { approvalStatus?: string })
+          | null;
+        if (
+          currentUser?.id === user.id &&
+          currentUser.approvalStatus === 'approved' &&
+          currentUser.roles?.includes('driver')
+        ) {
+          setCheckError(false);
+          setAllowedUserId(user.id);
+          return;
         }
+
+        setCheckError(true);
+
+        // Si falló por timeout o red y el componente sigue montado, reintentamos tras 4s para recuperar estado
+        if (retryTimer) {
+          clearTimeout(retryTimer);
+        }
+        retryTimer = setTimeout(() => {
+          retryTimer = null;
+          if (!isCancelled && useAuthStore.getState().isAuthenticated) {
+            void checkOnboardingStatus();
+          }
+        }, 4000);
       }
     };
 
@@ -167,8 +207,17 @@ export default function HomeLayout() {
 
     return () => {
       isCancelled = true;
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
     };
-  }, [user?.id, isAuthenticated, pathname]);
+  }, [user?.id, isAuthenticated, pathname, retryNonce]);
+
+  const handleRetry = (): void => {
+    setIsRetrying(true);
+    setRetryNonce((prev) => prev + 1);
+  };
 
   // Guard de seguridad: si no hay usuario ni sesión autenticada, redirigir al login
   if (!isAuthenticated || !user) {
@@ -177,6 +226,33 @@ export default function HomeLayout() {
 
   // Evita montar el dashboard y disparar queries de /driver/me antes de resolver si el usuario debe ir a onboarding
   if (allowedUserId !== user.id) {
+    if (checkError) {
+      return (
+        <SafeAreaView
+          edges={['top', 'bottom']}
+          className="flex-1 bg-obsidian items-center justify-center px-6"
+        >
+          <View className="w-full max-w-sm rounded-3xl bg-[#12131A] border border-white/10 p-6 items-center">
+            <View className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/30 items-center justify-center mb-4">
+              <Ionicons name="cloud-offline-outline" size={28} color={THEME_COLORS.gold} />
+            </View>
+            <Text className="text-platinum font-montserrat-bold text-lg text-center mb-2">
+              No pudimos verificar tu cuenta
+            </Text>
+            <Text className="text-ash font-montserrat text-sm text-center leading-5 mb-6">
+              Verificá tu conexión a internet e intentá nuevamente para ingresar.
+            </Text>
+            <Button
+              label="Reintentar"
+              variant="primary"
+              isLoading={isRetrying}
+              onPress={handleRetry}
+            />
+          </View>
+        </SafeAreaView>
+      );
+    }
+
     return <View className="flex-1 bg-obsidian" />;
   }
 

@@ -35,6 +35,8 @@ import {
   resolveDocumentPreviewUri,
 } from '../constants/documentCatalog';
 
+const MAX_DOCUMENT_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+
 interface DocumentUploadModalProps {
   visible: boolean;
   type: DocumentType;
@@ -110,7 +112,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
     expiresAt: expiresAt || null,
   });
   const dateRangeError =
-    issuedAt && expiresAt && !parsedMeta.success
+    (issuedAt || expiresAt) && !parsedMeta.success
       ? parsedMeta.error.issues[0]?.message ?? 'Revisá las fechas ingresadas'
       : null;
 
@@ -235,6 +237,17 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const asset = result.assets[0];
+        if (typeof asset.fileSize === 'number' && asset.fileSize > MAX_DOCUMENT_SIZE_BYTES) {
+          const msg =
+            'El archivo supera el tamaño máximo permitido de 10 MB. Seleccioná una imagen más liviana.';
+          setUploadErrorText(msg);
+          showBannerNotification({
+            type: 'error',
+            title: 'Archivo demasiado grande',
+            message: msg,
+          });
+          return;
+        }
         handleUpload(asset.uri, asset.mimeType || 'image/jpeg');
       }
     } catch {
@@ -255,6 +268,17 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const asset = result.assets[0];
+        if (typeof asset.size === 'number' && asset.size > MAX_DOCUMENT_SIZE_BYTES) {
+          const msg =
+            'El archivo PDF supera el tamaño máximo permitido de 10 MB. Seleccioná un archivo más liviano.';
+          setUploadErrorText(msg);
+          showBannerNotification({
+            type: 'error',
+            title: 'Archivo demasiado grande',
+            message: msg,
+          });
+          return;
+        }
         handleUpload(asset.uri, asset.mimeType || 'application/pdf');
       }
     } catch {

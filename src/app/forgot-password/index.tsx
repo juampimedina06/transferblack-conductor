@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { authActions } from '../../core/auth/action/auth.actions';
+import { AuthError } from '../../core/auth/interface/auth.interface';
 import { THEME_COLORS } from '../../core/constants/theme';
 import {
   forgotPasswordEmailSchema,
@@ -75,7 +76,21 @@ export default function ForgotPasswordRequestScreen(): React.JSX.Element {
       if (handleRateLimitError(error)) {
         return;
       }
-      // Por seguridad y anti-enumeración ante otros errores, siempre avanzamos al paso 2
+
+      const status =
+        error instanceof AuthError
+          ? error.status
+          : (error as { response?: { status?: number } })?.response?.status;
+
+      if (status === undefined || status >= 500) {
+        Alert.alert(
+          'No pudimos enviar el código',
+          'Verificá tu conexión a internet o intentá nuevamente en unos instantes.'
+        );
+        return;
+      }
+
+      // Por seguridad y anti-enumeración ante errores 4xx del servidor, avanzamos al paso 2
       Alert.alert(
         'Código enviado',
         'Si el correo está registrado en TransferBlack, recibirás un código de 6 dígitos para restablecer tu contraseña.',

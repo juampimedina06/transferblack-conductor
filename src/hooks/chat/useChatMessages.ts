@@ -62,7 +62,7 @@ export const useChatMessages = (tripId: string) => {
       if (!fresh.data.length) return;
 
       queryClient.setQueryData<ChatInfiniteData>(chatMessagesKey(tripId), (old) => {
-        if (!old) return old;
+        if (!old?.pages?.length) return old;
         const [firstPage, ...rest] = old.pages;
         const merged = mergeMessages(firstPage.data, fresh.data);
         merged.sort(
@@ -85,7 +85,7 @@ export const useChatMessages = (tripId: string) => {
   const upsertMessage = useCallback(
     (msg: ChatMessage) => {
       queryClient.setQueryData<ChatInfiniteData>(chatMessagesKey(tripId), (old) => {
-        if (!old) {
+        if (!old?.pages?.length) {
           return {
             pages: [{ data: [msg], next_cursor: null }],
             pageParams: [null],
@@ -112,25 +112,35 @@ export const useChatMessages = (tripId: string) => {
   const applyReadReceiptToCache = useCallback(
     (upToMessageId: string, readAt: string, driverUserId: string) => {
       queryClient.setQueryData<ChatInfiniteData>(chatMessagesKey(tripId), (old) => {
-        if (!old) return old;
-        const targetIdx = old.pages[0]?.data.findIndex((m) => m.id === upToMessageId);
-        const targetDate =
-          targetIdx !== undefined && targetIdx !== -1
-            ? old.pages[0].data[targetIdx].createdAt
-            : null;
-        if (!targetDate) return old;
+        if (!old?.pages?.length) return old;
+
+        let targetMessage: ChatMessage | undefined;
+        for (const page of old.pages) {
+          const found = page.data.find((m) => m.id === upToMessageId);
+          if (found) {
+            targetMessage = found;
+            break;
+          }
+        }
+        if (!targetMessage) return old;
+
+        const targetTimestamp = Date.parse(targetMessage.createdAt);
+        if (Number.isNaN(targetTimestamp)) return old;
 
         return {
           ...old,
           pages: old.pages.map((page) => ({
             ...page,
-            data: page.data.map((m) =>
-              m.senderId === driverUserId &&
-              m.readAt === null &&
-              m.createdAt <= targetDate
-                ? { ...m, readAt }
-                : m,
-            ),
+            data: page.data.map((m) => {
+              if (m.senderId !== driverUserId || m.readAt !== null) {
+                return m;
+              }
+              const messageTimestamp = Date.parse(m.createdAt);
+              if (!Number.isNaN(messageTimestamp) && messageTimestamp <= targetTimestamp) {
+                return { ...m, readAt };
+              }
+              return m;
+            }),
           })),
         };
       });

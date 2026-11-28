@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -19,8 +19,13 @@ import {
   IMMEDIATE_PAYOUT_FEE,
   MIN_IMMEDIATE_PAYOUT_AMOUNT,
   isArgentinaOutsideOperatingHours,
+  parseMoneySafe,
+  toCents,
 } from '../../../core/wallet/utils/wallet.utils';
 import { useWalletStore } from '../../wallet/store/useWalletStore';
+
+const generateIdempotencyKey = (): string =>
+  `payout-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 
 interface PayoutModalProps {
   visible: boolean;
@@ -35,25 +40,51 @@ export const PayoutModal = ({
 }: PayoutModalProps) => {
   const [amount, setAmount] = useState('');
   const { payoutMethod, submitPayout, isSubmittingPayout } = useWalletStore();
+  const isSubmittingRef = useRef(false);
+  const idempotencyKeyRef = useRef<string | null>(null);
 
-  const numAmount = parseFloat(amount);
-  const isAmountEntered = !isNaN(numAmount) && numAmount > 0;
-  const isAboveMinimum = isAmountEntered && numAmount > MIN_IMMEDIATE_PAYOUT_AMOUNT;
-  const isWithinAvailable = isAmountEntered && numAmount <= availableBalance;
-  const netAmount = isAboveMinimum ? numAmount - IMMEDIATE_PAYOUT_FEE : 0;
+  useEffect(() => {
+    if (visible) {
+      idempotencyKeyRef.current = generateIdempotencyKey();
+    } else {
+      idempotencyKeyRef.current = null;
+      isSubmittingRef.current = false;
+    }
+  }, [visible]);
+
+  const handleAmountChange = (nextValue: string) => {
+    setAmount(nextValue);
+    idempotencyKeyRef.current = generateIdempotencyKey();
+  };
+
+  const numAmount = parseMoneySafe(amount);
+  const amountCents = toCents(numAmount);
+  const availableCents = toCents(availableBalance);
+  const minPayoutCents = toCents(MIN_IMMEDIATE_PAYOUT_AMOUNT);
+  const feeCents = toCents(IMMEDIATE_PAYOUT_FEE);
+
+  const isAmountEntered = amountCents > 0;
+  const isAboveMinimum = isAmountEntered && amountCents > minPayoutCents;
+  const isWithinAvailable = isAmountEntered && amountCents <= availableCents;
+  const netAmount = isAboveMinimum ? (amountCents - feeCents) / 100 : 0;
   const isOutsideHours = isArgentinaOutsideOperatingHours();
 
   const canSubmit =
     !isSubmittingPayout &&
     isAboveMinimum &&
     isWithinAvailable &&
-    availableBalance > MIN_IMMEDIATE_PAYOUT_AMOUNT &&
+    availableCents > minPayoutCents &&
     !!payoutMethod;
 
   const executePayout = async (amountToSubmit: number) => {
+    if (isSubmittingRef.current || isSubmittingPayout) return;
+    isSubmittingRef.current = true;
+    const key = idempotencyKeyRef.current ?? generateIdempotencyKey();
+    idempotencyKeyRef.current = key;
     try {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      await submitPayout(amountToSubmit, 'immediate');
+      await submitPayout(amountToSubmit, 'immediate', key);
+      idempotencyKeyRef.current = null;
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       Alert.alert(
         'Retiro Solicitado con Éxito',
@@ -74,10 +105,14 @@ export const PayoutModal = ({
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       const msg = error instanceof Error ? error.message : 'No se pudo procesar la solicitud.';
       Alert.alert('Error', msg);
+    } finally {
+      isSubmittingRef.current = false;
     }
   };
 
   const handleRequestPayout = () => {
+    if (isSubmittingRef.current || isSubmittingPayout) return;
+
     if (!payoutMethod) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       Alert.alert(
@@ -98,13 +133,13 @@ export const PayoutModal = ({
       return;
     }
 
-    if (!isAmountEntered || isNaN(numAmount)) {
+    if (!isAmountEntered) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      Alert.alert('Monto requerido', 'Por favor ingresá un monto a retirar.');
+      Alert.alert('Monto requerido', 'Por favor ingresá un monto válido a retirar.');
       return;
     }
 
-    if (numAmount <= MIN_IMMEDIATE_PAYOUT_AMOUNT) {
+    if (amountCents <= minPayoutCents) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       Alert.alert(
         'Monto inferior al mínimo',
@@ -113,7 +148,7 @@ export const PayoutModal = ({
       return;
     }
 
-    if (numAmount > availableBalance) {
+    if (amountCents > availableCents) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       Alert.alert(
         'Saldo insuficiente',
@@ -152,7 +187,11 @@ export const PayoutModal = ({
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={onClose}
+      onRequestClose={() => {
+        if (!isSubmittingPayout && !isSubmittingRef.current) {
+          onClose();
+        }
+      }}
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -281,7 +320,7 @@ export const PayoutModal = ({
                   <Text className="text-gold font-montserrat-bold text-2xl mr-2">$</Text>
                   <TextInput
                     value={amount}
-                    onChangeText={setAmount}
+                    onChangeText={handleAmountChange}
                     keyboardType="numeric"
                     placeholder="0.00"
                     placeholderTextColor={THEME_COLORS.ash}
@@ -293,8 +332,9 @@ export const PayoutModal = ({
                   <TouchableOpacity
                     onPress={() => {
                       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                      setAmount(availableBalance.toFixed(2));
+                      handleAmountChange(availableBalance.toFixed(2));
                     }}
+                    disabled={isSubmittingPayout}
                     className="bg-gold/15 px-3 py-1.5 rounded-xl border border-gold/40 active:bg-gold/25"
                     activeOpacity={0.7}
                   >
@@ -305,7 +345,7 @@ export const PayoutModal = ({
                 </View>
 
                 {/* Mensajes de validación bajo input */}
-                {availableBalance <= MIN_IMMEDIATE_PAYOUT_AMOUNT ? (
+                {availableCents <= minPayoutCents ? (
                   <Text className="text-amber-400 font-montserrat text-[11px] mb-3 px-1">
                     Tu saldo disponible (${availableBalance.toFixed(2)}) no supera el mínimo requerido ($500.00 ARS). Podés esperar al retiro semanal automático gratuito.
                   </Text>
@@ -409,7 +449,7 @@ export const PayoutModal = ({
                       ? 'Procesando retiro...'
                       : !isAboveMinimum && isAmountEntered
                       ? 'Monto debe ser mayor a $500'
-                      : availableBalance <= MIN_IMMEDIATE_PAYOUT_AMOUNT
+                      : availableCents <= minPayoutCents
                       ? 'Saldo insuficiente para retiro inmediato'
                       : 'Confirmar Retiro Inmediato'}
                   </Text>

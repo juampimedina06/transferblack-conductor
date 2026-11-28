@@ -1,5 +1,6 @@
 import { isAxiosError } from 'axios';
 import { transferApi } from '../../api/transferApi';
+import { parseMoneySafe } from '../utils/wallet.utils';
 import type {
   DriverPayoutMethod,
   DriverWalletSummary,
@@ -50,16 +51,27 @@ export const savePayoutMethod = async (
 
 export const requestPayout = async (
   amount: number | string,
-  type: PayoutType = 'immediate'
+  type: PayoutType = 'immediate',
+  idempotencyKey?: string
 ): Promise<PayoutRequestItem> => {
   try {
-    const numAmount = typeof amount === 'number' ? amount : parseFloat(amount);
+    const numAmount = parseMoneySafe(amount);
     const formattedAmount = numAmount.toFixed(2);
 
-    const response = await transferApi.post<{ data: PayoutRequestItem }>('/driver/payouts', {
-      amount: formattedAmount,
-      type,
-    });
+    const response = await transferApi.post<{ data: PayoutRequestItem }>(
+      '/driver/payouts',
+      {
+        amount: formattedAmount,
+        type,
+      },
+      idempotencyKey
+        ? {
+            headers: {
+              'Idempotency-Key': idempotencyKey,
+            },
+          }
+        : undefined
+    );
     return response.data.data;
   } catch (error) {
     if (isAxiosError(error) && error.response?.data?.error) {

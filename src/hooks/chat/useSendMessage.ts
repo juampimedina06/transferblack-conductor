@@ -53,14 +53,18 @@ export const useSendMessage = ({
       upsertMessage(optimistic);
 
       try {
-        await ChatService.sendMessage(tripId, {
+        const confirmed = await ChatService.sendMessage(tripId, {
           content: trimmed,
           client_message_id: clientMessageId,
         });
-        // Socket chat.message.created will reconcile the real id + status='sent'.
-        // If the socket event arrives first it's fine — upsertMessage dedupes.
-        // Mark local as 'sent' now so there's no lag if socket is slow.
-        upsertMessage({ ...optimistic, status: 'sent' });
+
+        if (confirmed) {
+          upsertMessage(confirmed);
+        } else {
+          // If the HTTP response had no body, mark optimistic as 'sent';
+          // mergeMessages ensures a socket-confirmed message is never overwritten.
+          upsertMessage({ ...optimistic, status: 'sent' });
+        }
       } catch (err: any) {
         inFlightRef.current.delete(clientMessageId);
 

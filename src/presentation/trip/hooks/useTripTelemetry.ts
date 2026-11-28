@@ -52,6 +52,7 @@ export const useTripTelemetry = (options?: UseTripTelemetryOptions): void => {
 
   const intervalIdRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isMountedRef = useRef<boolean>(true);
+  const isWatchingRef = useRef<boolean>(false);
   const appStateRef = useRef<AppStateStatus>((AppState.currentState as AppStateStatus) || 'active');
 
   const activeTripIdRef = useRef<string | null>(activeTripId);
@@ -108,7 +109,10 @@ export const useTripTelemetry = (options?: UseTripTelemetryOptions): void => {
         clearInterval(intervalIdRef.current);
         intervalIdRef.current = null;
       }
-      clearWatchLocation();
+      if (isWatchingRef.current) {
+        clearWatchLocation();
+        isWatchingRef.current = false;
+      }
       void stopBackgroundLocationTracking();
       readingsHistoryRef.current = [];
       detectorStateRef.current = { ...initialTelemetryDetectorState };
@@ -116,7 +120,10 @@ export const useTripTelemetry = (options?: UseTripTelemetryOptions): void => {
     }
 
     // Ensure location watching is active while available or on a trip
-    void watchLocation();
+    if (!isWatchingRef.current) {
+      isWatchingRef.current = true;
+      void watchLocation();
+    }
     void startBackgroundLocationTracking();
 
     const emitTelemetryPing = (): void => {
@@ -186,6 +193,10 @@ export const useTripTelemetry = (options?: UseTripTelemetryOptions): void => {
       stopInterval();
       socket.off('connect', handleSocketConnect);
       appStateSub.remove();
+      if (isWatchingRef.current) {
+        clearWatchLocation();
+        isWatchingRef.current = false;
+      }
     };
   }, [shouldTrack, config, watchLocation, clearWatchLocation]);
 };

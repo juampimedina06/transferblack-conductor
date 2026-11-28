@@ -8,7 +8,7 @@ export interface RouteTimelineProps {
   dropoffAddress: string;
   pickupEtaMinutes?: number;
   dropoffEtaMinutes?: number;
-  intermediateStops?: Array<{ address: string; label?: string }>;
+  intermediateStops?: { address: string; label?: string }[];
 }
 
 /**

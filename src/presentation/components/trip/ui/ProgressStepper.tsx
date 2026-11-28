@@ -37,7 +37,6 @@ export const ProgressStepper: React.FC<ProgressStepperProps> = React.memo(({
         {STEP_LABELS.map((label, idx) => {
           const isCompleted = idx < currentStep;
           const isActive = idx === currentStep;
-          const isPending = idx > currentStep;
 
           const dotColor = isActive
             ? theme.accent

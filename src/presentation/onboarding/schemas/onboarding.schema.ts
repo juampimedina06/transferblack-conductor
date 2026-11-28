@@ -43,21 +43,42 @@ export const vehicleSchema = z.object({
 
 export type VehicleFormData = z.infer<typeof vehicleSchema>;
 
-export const documentMetadataSchema = z.object({
-  documentNumber: z.string().max(100).optional().nullable(),
-  issuedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato YYYY-MM-DD').optional().nullable(),
-  expiresAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato YYYY-MM-DD').optional().nullable(),
-}).refine(
-  (data) => {
-    if (data.issuedAt && data.expiresAt) {
-      return new Date(data.expiresAt) > new Date(data.issuedAt);
+const parseLocalYmd = (dateStr: string): Date => {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+
+export const documentMetadataSchema = z
+  .object({
+    documentNumber: z.string().max(100).optional().nullable(),
+    issuedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato YYYY-MM-DD').optional().nullable(),
+    expiresAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato YYYY-MM-DD').optional().nullable(),
+  })
+  .refine(
+    (data) => {
+      if (data.issuedAt && data.expiresAt) {
+        return parseLocalYmd(data.expiresAt) > parseLocalYmd(data.issuedAt);
+      }
+      return true;
+    },
+    {
+      message: 'La fecha de vencimiento debe ser posterior a la de emisión',
+      path: ['expiresAt'],
     }
-    return true;
-  },
-  {
-    message: 'La fecha de vencimiento debe ser posterior a la de emisión',
-    path: ['expiresAt'],
-  }
-);
+  )
+  .refine(
+    (data) => {
+      if (data.expiresAt) {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        return parseLocalYmd(data.expiresAt) >= today;
+      }
+      return true;
+    },
+    {
+      message: 'La fecha de vencimiento debe ser igual o posterior a hoy',
+      path: ['expiresAt'],
+    }
+  );
 
 export type DocumentMetadataFormData = z.infer<typeof documentMetadataSchema>;

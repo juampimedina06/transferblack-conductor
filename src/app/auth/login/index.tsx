@@ -34,11 +34,8 @@ const loginSchema = z.object({
     .max(320, 'El email es demasiado largo'),
   password: z
     .string()
-    .min(8, 'La contraseña debe tener al menos 8 caracteres')
-    .max(128, 'La contraseña no puede superar los 128 caracteres')
-    .regex(/[a-z]/, 'La contraseña debe incluir una minúscula')
-    .regex(/[A-Z]/, 'La contraseña debe incluir una mayúscula')
-    .regex(/[0-9]/, 'La contraseña debe incluir un número'),
+    .min(1, 'Ingresá tu contraseña')
+    .max(128, 'La contraseña no puede superar los 128 caracteres'),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
@@ -91,16 +88,16 @@ export default function LoginScreen(): React.JSX.Element {
     },
   });
 
-  // Pre-carga credenciales guardadas en expo-secure-store si "Recordar mi cuenta" estaba activo
+  // Pre-carga el correo guardado en expo-secure-store si "Recordar mi cuenta" estaba activo
   useEffect(() => {
     let cancelled = false;
     void authStorage.getRememberedCredentials().then((saved) => {
       if (cancelled) return;
       setRememberAccount(saved.remember);
-      if (saved.remember && (saved.email || saved.password)) {
+      if (saved.remember && saved.email) {
         reset({
           email: saved.email,
-          password: saved.password,
+          password: '',
         });
       }
     });
@@ -126,7 +123,7 @@ export default function LoginScreen(): React.JSX.Element {
       const session = await authActions.login(data.email, data.password);
 
       if (rememberAccount) {
-        await authStorage.saveRememberedCredentials(data.email, data.password);
+        await authStorage.saveRememberedCredentials(data.email);
       } else {
         await authStorage.clearRememberedCredentials();
       }

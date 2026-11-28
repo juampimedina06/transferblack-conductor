@@ -41,20 +41,27 @@ export const DatePickerInput: React.FC<DatePickerInputProps> = ({
 }) => {
   const [showPicker, setShowPicker] = useState(false);
 
-  // Parse local date safely without timezone offset shift
+  const minDate = minYear ? new Date(minYear, 0, 1) : undefined;
+  const maxDate = maxYear ? new Date(maxYear, 11, 31) : undefined;
+
+  // Parse local date safely without timezone offset shift; default to today clamped within [minDate, maxDate]
   const parseDate = (val?: string | null): Date => {
     if (val && /^\d{4}-\d{2}-\d{2}$/.test(val)) {
       const [y, m, d] = val.split('-').map(Number);
       return new Date(y, m - 1, d);
     }
-    const defaultYear = maxYear ? Math.min(new Date().getFullYear() - 18, maxYear) : 2000;
-    return new Date(defaultYear, 0, 1);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (minDate && today < minDate) {
+      return new Date(minDate.getTime());
+    }
+    if (maxDate && today > maxDate) {
+      return new Date(maxDate.getTime());
+    }
+    return today;
   };
 
-  const [tempDate, setTempDate] = useState<Date>(parseDate(value));
-
-  const minDate = minYear ? new Date(minYear, 0, 1) : undefined;
-  const maxDate = maxYear ? new Date(maxYear, 11, 31) : undefined;
+  const [tempDate, setTempDate] = useState<Date>(() => parseDate(value));
 
   const handleOpen = () => {
     setTempDate(parseDate(value));

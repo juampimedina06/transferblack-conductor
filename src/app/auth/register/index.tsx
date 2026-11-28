@@ -22,6 +22,8 @@ import { Input } from '../../../presentation/components/ui/Input';
 import { PhoneInput } from '../../../presentation/components/ui/PhoneInput';
 import { useAuthStore } from '../../../presentation/auth/store/useAuthStore';
 import { authStorage } from '../../../presentation/auth/store/authStorage';
+import { useRateLimit } from '../../../presentation/auth/hooks/useRateLimit';
+import { RateLimitBanner } from '../../../presentation/components/ui/RateLimitBanner';
 import {
   DRIVER_PRIVACY_URL,
   DRIVER_TERMS_URL,
@@ -29,9 +31,9 @@ import {
 } from '../../../core/legal/constants/legalUrls.constants';
 
 const registerSchema = z.object({
-  first_name: z.string().min(2, 'El nombre es muy corto'),
-  last_name: z.string().min(2, 'El apellido es muy corto'),
-  phone_e164: z.string().regex(/^\+[1-9]\d{1,14}$/, 'Debe ser un formato internacional (ej: +5493511234567)'),
+  first_name: z.string().trim().min(2, 'El nombre es muy corto'),
+  last_name: z.string().trim().min(2, 'El apellido es muy corto'),
+  phone_e164: z.string().regex(/^\+[1-9]\d{7,14}$/, 'Debe ser un formato internacional (ej: +5493511234567)'),
   email: z.string().trim().toLowerCase().email('El email no tiene un formato válido').max(320, 'El email es demasiado largo'),
   password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres').max(128, 'La contraseña no puede superar los 128 caracteres').regex(/[a-z]/, 'La contraseña debe incluir una minúscula').regex(/[A-Z]/, 'La contraseña debe incluir una mayúscula').regex(/[0-9]/, 'La contraseña debe incluir un número'),
 });
@@ -43,6 +45,12 @@ export default function RegisterScreen(): React.JSX.Element {
   const setSession = useAuthStore((state) => state.setSession);
   const updateUser = useAuthStore((state) => state.updateUser);
   const logout = useAuthStore((state) => state.logout);
+  const {
+    isRateLimited,
+    secondsLeft,
+    rateLimitMessage,
+    handleRateLimitError,
+  } = useRateLimit();
 
   const handleBackToLogin = async (): Promise<void> => {
     if (useAuthStore.getState().isAuthenticated) {
@@ -91,6 +99,9 @@ export default function RegisterScreen(): React.JSX.Element {
 
       router.replace('/auth/verify-email' as any);
     } catch (error: unknown) {
+      if (handleRateLimitError(error)) {
+        return;
+      }
       const message = error instanceof Error ? error.message : 'Ocurrió un error al registrarse';
       Alert.alert('Error', message);
     } finally {
@@ -215,12 +226,16 @@ export default function RegisterScreen(): React.JSX.Element {
         />
 
         <View className="mt-8">
+          {isRateLimited ? (
+            <RateLimitBanner message={rateLimitMessage} secondsLeft={secondsLeft} />
+          ) : null}
           <Button
-            label="Crear mi cuenta"
+            label={isRateLimited ? `Esperá ${secondsLeft}s` : 'Crear mi cuenta'}
             onPress={() => {
               void handleSubmit(onSubmit)();
             }}
             isLoading={isLoading}
+            disabled={isLoading || isRateLimited}
           />
           <Text className="text-ash font-montserrat text-xs text-center leading-5 mt-4 px-2">
             Al crear tu cuenta aceptás nuestros{' '}

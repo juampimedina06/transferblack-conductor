@@ -133,6 +133,15 @@ export async function processBackgroundNotificationPayload(
 
   const offer = parsePushTripOffer(rawData);
   if (offer) {
+    const { isAvailable, activeTrip } = useDriverTripStore.getState();
+    const isTripLive =
+      !!activeTrip &&
+      activeTrip.status !== 'completed' &&
+      activeTrip.status !== 'cancelled';
+    if (!isAvailable || isTripLive) {
+      return;
+    }
+
     const settings = useDriverSettingsStore.getState();
 
     // Disparar alarma continua respetando preferencias del conductor
@@ -189,6 +198,7 @@ try {
 class PushNotificationService {
   private isInitialized = false;
   private currentDeviceToken: string | null = null;
+  private retryTokenTimer: ReturnType<typeof setTimeout> | null = null;
   private tokenListenerSubscription: NotificationSubscription | null = null;
   private notificationReceivedSubscription: NotificationSubscription | null = null;
   private notificationResponseSubscription: NotificationSubscription | null = null;
@@ -293,7 +303,12 @@ class PushNotificationService {
           '[PushService] Primer intento de registrar push token falló, reintentando en background:',
           tokenErr
         );
-        setTimeout(() => {
+        if (this.retryTokenTimer) {
+          clearTimeout(this.retryTokenTimer);
+          this.retryTokenTimer = null;
+        }
+        this.retryTokenTimer = setTimeout(() => {
+          this.retryTokenTimer = null;
           void registerDriverPushToken({
             token: nativeToken,
             platform,
@@ -387,6 +402,11 @@ class PushNotificationService {
    * Revoca el token en el backend y limpia suscripciones al cerrar sesión.
    */
   async revoke(): Promise<void> {
+    if (this.retryTokenTimer) {
+      clearTimeout(this.retryTokenTimer);
+      this.retryTokenTimer = null;
+    }
+
     try {
       const revokePromise = this.currentDeviceToken
         ? revokeDriverPushToken(this.currentDeviceToken)

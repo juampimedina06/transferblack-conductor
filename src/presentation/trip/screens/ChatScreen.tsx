@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -105,15 +105,20 @@ const ChatView: React.FC<ChatViewProps> = ({ trip, driverUserId }) => {
   });
 
   // ── Polling fallback when socket connection is disconnected ────────────────
+  const catchUpRef = useRef(catchUp);
+  useEffect(() => {
+    catchUpRef.current = catchUp;
+  }, [catchUp]);
+
   useEffect(() => {
     if (isConnected) return;
 
     const interval = setInterval(() => {
-      catchUp();
+      void catchUpRef.current();
     }, 8000);
 
     return () => clearInterval(interval);
-  }, [isConnected, catchUp]);
+  }, [isConnected]);
 
   // ── Send ────────────────────────────────────────────────────────────────────
   const { sendMessage, retryMessage } = useSendMessage({

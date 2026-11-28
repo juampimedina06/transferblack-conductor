@@ -118,13 +118,27 @@ export const useTripSocket = () => {
       await syncActiveTripState();
     };
 
-    const handleOfferCancel = (payload: { offerId: string; tripId: string; reason: string }) => {
-      cancelOffer(payload.offerId || payload.tripId);
+    const handleOfferCancel = (payload: { offerId?: string; tripId?: string; reason?: string }) => {
+      const cancelKey = payload.offerId || payload.tripId;
+      if (!cancelKey) return;
+
+      const { currentOffer, isAvailable } = useDriverTripStore.getState();
+      const matchesCurrent =
+        Boolean(currentOffer) &&
+        ((Boolean(payload.offerId) && currentOffer?.offerId === payload.offerId) ||
+          (Boolean(payload.tripId) && currentOffer?.tripId === payload.tripId));
+
+      cancelOffer(cancelKey);
+
+      if (!matchesCurrent) {
+        return;
+      }
+
       void offerAlarmService.stop();
       void driverOverlay.hideOfferOverlay();
       void dismissAllNotificationsSafely();
 
-      if (AppState.currentState !== 'active' && useDriverTripStore.getState().isAvailable) {
+      if (AppState.currentState !== 'active' && isAvailable) {
         void driverOverlay.showFloatingBubble('online');
       }
 
@@ -165,14 +179,25 @@ export const useTripSocket = () => {
       }
     };
 
-    const handleStatusChanged = (payload: { status: string; chat?: any }) => {
+    const handleStatusChanged = (payload: {
+      status: string;
+      tripId?: string;
+      rideId?: string;
+      chat?: any;
+    }) => {
+      if (
+        (payload.tripId && payload.tripId !== rideId) ||
+        (payload.rideId && payload.rideId !== rideId)
+      ) {
+        return;
+      }
+
       if (payload.status === 'cancelled') {
         const currentTrip = useDriverTripStore.getState().activeTrip;
         const wasInProgress = currentTrip?.status === 'in_progress';
         const wasCash = getPaymentMethodInfo(currentTrip?.payment_method).isCash;
 
         socket.emit('ride:leave', { rideId });
-        useDriverTripStore.getState().setIsAvailable(true);
         setActiveTrip(null);
         void useLocationStore.getState().restartWatchLocation();
 

@@ -1,11 +1,34 @@
-import React, { ReactNode } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import React, { ReactNode, useEffect } from 'react';
+import { AppState, AppStateStatus, Platform } from 'react-native';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const getHttpStatus = (error: unknown): number | undefined => {
+  if (typeof error !== 'object' || error === null) return undefined;
+  const maybeError = error as { status?: unknown; response?: { status?: unknown } };
+  if (typeof maybeError.status === 'number') return maybeError.status;
+  if (typeof maybeError.response?.status === 'number') return maybeError.response.status;
+  return undefined;
+};
 
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: 2,
-      refetchOnWindowFocus: false,
+      staleTime: 30_000,
+      refetchOnWindowFocus: true,
+      retry: (failureCount, error) => {
+        if (failureCount >= 2) return false;
+        const status = getHttpStatus(error);
+        if (
+          status !== undefined &&
+          status >= 400 &&
+          status < 500 &&
+          status !== 408 &&
+          status !== 429
+        ) {
+          return false;
+        }
+        return true;
+      },
     },
   },
 });
@@ -15,6 +38,18 @@ interface Props {
 }
 
 export const QueryProvider = ({ children }: Props) => {
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (status: AppStateStatus) => {
+      if (Platform.OS !== 'web') {
+        focusManager.setFocused(status === 'active');
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       {children}

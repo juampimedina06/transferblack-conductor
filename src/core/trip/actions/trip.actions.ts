@@ -133,15 +133,39 @@ export interface CompleteTripInput {
   tolls_amount?: number;
   extra_charges?: number;
   extra_notes?: string;
+  idempotencyKey?: string;
 }
 
-export const completeTrip = async (tripId: string, data: CompleteTripInput) => {
+export interface CompleteTripSettledFields extends Partial<Trip> {
+  commission?: number;
+  platform_fee?: number;
+  tolls_amount?: number;
+}
+
+export interface CompleteTripResponse extends Trip {
+  data?: Trip & {
+    trip?: CompleteTripSettledFields;
+    commission?: number;
+    platform_fee?: number;
+    tolls_amount?: number;
+  };
+  trip?: CompleteTripSettledFields;
+  commission?: number;
+  platform_fee?: number;
+  tolls_amount?: number;
+}
+
+export const completeTrip = async (
+  tripId: string,
+  data: CompleteTripInput
+): Promise<CompleteTripResponse> => {
   try {
-    const idempotencyKey = `${tripId}-complete-${Date.now()}`;
-    const response = await transferApi.post(`/rides/${tripId}/complete`, data, {
+    const { idempotencyKey: customIdempotencyKey, ...payload } = data;
+    const idempotencyKey = customIdempotencyKey || `${tripId}-complete`;
+    const response = await transferApi.post<CompleteTripResponse>(`/rides/${tripId}/complete`, payload, {
       headers: {
-        'Idempotency-Key': idempotencyKey
-      }
+        'Idempotency-Key': idempotencyKey,
+      },
     });
     return response.data;
   } catch (error: any) {

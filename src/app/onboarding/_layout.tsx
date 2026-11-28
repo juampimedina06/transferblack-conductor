@@ -1,16 +1,20 @@
 import React, { useEffect } from 'react';
-import { Alert, Text, TouchableOpacity } from 'react-native';
+import { Alert, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router, Stack } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { transferApi } from '../../core/api/transferApi';
 import { THEME_COLORS } from '../../core/constants/theme';
 import { useAuthStore } from '../../presentation/auth/store/useAuthStore';
+import { SkeletonBox } from '../../presentation/components/ui/SkeletonBox';
 import { useOnboardingStore } from '../../presentation/onboarding/store/useOnboardingStore';
 
 export default function OnboardingLayout() {
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const logout = useAuthStore((state) => state.logout);
+  const isHydrated = useOnboardingStore((state) => state.isHydrated);
+  const activeUserId = useOnboardingStore((state) => state.activeUserId);
 
   const handleExitToLogin = () => {
     Alert.alert(
@@ -64,6 +68,22 @@ export default function OnboardingLayout() {
 
   if (!isAuthenticated && !user) {
     return <Redirect href="/auth/login" />;
+  }
+
+  if (!isHydrated || (user?.id && activeUserId !== user.id)) {
+    return (
+      <SafeAreaView className="flex-1 bg-obsidian px-6 pt-8" edges={['top', 'bottom']}>
+        <View className="gap-4">
+          <SkeletonBox className="h-6 w-36 rounded-lg" />
+          <SkeletonBox className="h-2 w-full rounded-full" />
+          <SkeletonBox className="h-8 w-56 rounded-xl mt-2" />
+          <SkeletonBox className="h-14 w-full rounded-xl mt-2" />
+          <SkeletonBox className="h-14 w-full rounded-xl" />
+          <SkeletonBox className="h-14 w-full rounded-xl" />
+          <SkeletonBox className="h-14 w-full rounded-xl" />
+        </View>
+      </SafeAreaView>
+    );
   }
 
   return (

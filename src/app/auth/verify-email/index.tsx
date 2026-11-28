@@ -112,6 +112,7 @@ export default function VerifyEmailScreen(): React.JSX.Element {
   };
 
   const handleResend = async (): Promise<void> => {
+    if (cooldown > 0 || isLoading || isRateLimited) return;
     try {
       setIsLoading(true);
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

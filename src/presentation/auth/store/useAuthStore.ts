@@ -86,6 +86,13 @@ export const useAuthStore = create<AuthState>()(
         } catch (error) {
           console.warn('Error invalidando refresh token en backend:', error);
         } finally {
+          for (const cb of logoutCleanupCallbacks) {
+            try {
+              await cb();
+            } catch {
+              // Ignore cleanup handler errors during logout
+            }
+          }
           try {
             await authStorage.removeTokens();
           } catch (e) {
@@ -95,13 +102,6 @@ export const useAuthStore = create<AuthState>()(
             await pushDeviceStorage.clear();
           } catch (e) {
             console.warn('Error limpiando push storage:', e);
-          }
-          for (const cb of logoutCleanupCallbacks) {
-            try {
-              await cb();
-            } catch {
-              // Ignore cleanup handler errors during logout
-            }
           }
           set({
             user: null,

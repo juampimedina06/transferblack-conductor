@@ -3,9 +3,17 @@ import type {
   DriverDocumentItem,
 } from '../interface/driverStatus.interface';
 
+const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
 const parseDateMs = (isoDate?: string | null): number | null => {
   if (!isoDate) return null;
-  const ms = Date.parse(isoDate);
+  const trimmed = isoDate.trim();
+  if (DATE_ONLY_REGEX.test(trimmed)) {
+    const [y, m, d] = trimmed.split('-').map(Number);
+    const ms = new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+    return Number.isNaN(ms) ? null : ms;
+  }
+  const ms = Date.parse(trimmed);
   return Number.isNaN(ms) ? null : ms;
 };
 
@@ -94,7 +102,13 @@ export function getActiveGraceDocuments(
 
 export function formatShortArDate(isoDate?: string | null): string {
   if (!isoDate) return '';
-  const parsed = new Date(isoDate);
+  const trimmed = isoDate.trim();
+  const parsed = DATE_ONLY_REGEX.test(trimmed)
+    ? (() => {
+        const [y, m, d] = trimmed.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      })()
+    : new Date(trimmed);
   if (Number.isNaN(parsed.getTime())) return '';
   return parsed.toLocaleDateString('es-AR', {
     day: '2-digit',

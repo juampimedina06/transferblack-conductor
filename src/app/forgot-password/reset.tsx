@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
   Alert,
@@ -51,6 +51,7 @@ const RequirementItem = ({ label, isMet }: RequirementItemProps): React.JSX.Elem
 
 export default function ForgotPasswordResetScreen(): React.JSX.Element {
   const [isLoading, setIsLoading] = useState(false);
+  const isCompletedRef = useRef(false);
 
   const resetToken = useForgotPasswordStore((state) => state.resetToken);
   const clearStore = useForgotPasswordStore((state) => state.clear);
@@ -88,6 +89,7 @@ export default function ForgotPasswordResetScreen(): React.JSX.Element {
 
   // Guard: si no hay resetToken en memoria, volver al inicio del flujo
   useEffect(() => {
+    if (isCompletedRef.current) return;
     if (!resetToken) {
       router.replace('/forgot-password' as any);
     }
@@ -113,8 +115,7 @@ export default function ForgotPasswordResetScreen(): React.JSX.Element {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       await authActions.resetPassword(resetToken, data.password);
 
-      // Limpiar el estado del flujo en memoria
-      clearStore();
+      isCompletedRef.current = true;
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
       Alert.alert(
@@ -124,10 +125,12 @@ export default function ForgotPasswordResetScreen(): React.JSX.Element {
           {
             text: 'Iniciar sesión',
             onPress: () => {
+              clearStore();
               router.replace('/auth/login' as any);
             },
           },
-        ]
+        ],
+        { cancelable: false }
       );
     } catch (error: unknown) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);

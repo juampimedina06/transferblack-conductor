@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, Linking, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, Linking, Alert, GestureResponderEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { DriverScheduledTrip } from '../../../core/trip/interface/trip.interface';
@@ -34,31 +34,42 @@ export const ScheduledTripCard = ({ trip, onPress }: ScheduledTripCardProps) => 
     .toUpperCase();
 
   const formatScheduledDate = (dateStr: string): string => {
+    if (!dateStr) return 'Fecha por confirmar';
     try {
       const d = new Date(dateStr);
+      if (Number.isNaN(d.getTime())) return 'Fecha por confirmar';
       const datePart = d.toLocaleDateString('es-AR', {
         weekday: 'short',
         day: 'numeric',
         month: 'short',
+        timeZone: 'America/Argentina/Buenos_Aires',
       });
       const timePart = d.toLocaleTimeString('es-AR', {
         hour: '2-digit',
         minute: '2-digit',
         hour12: false,
+        timeZone: 'America/Argentina/Buenos_Aires',
       });
       return `${datePart.charAt(0).toUpperCase() + datePart.slice(1)} · ${timePart} hs`;
     } catch {
-      return dateStr;
+      return 'Fecha por confirmar';
     }
   };
 
-  const handleCall = (e: any): void => {
+  const handleCall = async (e: GestureResponderEvent): Promise<void> => {
     e.stopPropagation?.();
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (passengerPhone) {
-      void Linking.openURL(`tel:${passengerPhone}`);
-    } else {
+    if (!passengerPhone) {
       Alert.alert('Contacto', 'El número de teléfono no está disponible.');
+      return;
+    }
+    try {
+      await Linking.openURL(`tel:${passengerPhone}`);
+    } catch {
+      Alert.alert(
+        'No se pudo iniciar la llamada',
+        'Tu dispositivo no puede realizar llamadas desde la aplicación.'
+      );
     }
   };
 
@@ -156,7 +167,9 @@ export const ScheduledTripCard = ({ trip, onPress }: ScheduledTripCardProps) => 
 
           {passengerPhone ? (
             <TouchableOpacity
-              onPress={handleCall}
+              onPress={(e) => {
+                void handleCall(e);
+              }}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityRole="button"
               accessibilityLabel={`Llamar a ${passengerName}`}

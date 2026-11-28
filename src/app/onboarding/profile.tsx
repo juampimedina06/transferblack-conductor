@@ -27,7 +27,7 @@ const DOCUMENT_TYPE_OPTIONS = [
 
 export default function ProfileScreen() {
   const user = useAuthStore((state) => state.user);
-  const { profileData, setProfileData, setCurrentStep } = useOnboardingStore();
+  const { profileData, isHydrated, setProfileData, setCurrentStep } = useOnboardingStore();
   const { updateProfile } = useOnboardingMutations();
 
   // Chaining input refs
@@ -36,7 +36,7 @@ export default function ProfileScreen() {
   const docNumRef = React.useRef<any>(null);
   const addressRef = React.useRef<any>(null);
 
-  const { control, handleSubmit, formState: { errors } } = useForm<ProfileFormData>({
+  const { control, handleSubmit, reset, formState: { errors, isDirty } } = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
     mode: 'onTouched',
     defaultValues: profileData || {
@@ -51,7 +51,14 @@ export default function ProfileScreen() {
     },
   });
 
+  React.useEffect(() => {
+    if (isHydrated && profileData && !isDirty) {
+      reset(profileData);
+    }
+  }, [isHydrated, profileData, isDirty, reset]);
+
   const onSubmit = (data: ProfileFormData) => {
+    if (updateProfile.isPending) return;
     // Sanitizar teléfono y documento para evitar 400 del backend
     const cleanData: ProfileFormData = {
       ...data,

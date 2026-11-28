@@ -1,11 +1,13 @@
 import { transferApi } from '@/core/api/transferApi';
 import {
+  ApiChatMessage,
   ApiGetMessagesResponse,
+  ChatMessage,
   GetMessagesResponse,
   SendMessagePayload,
   ReadMessagePayload,
 } from '../interface/chat.interface';
-import { mapGetMessagesResponse } from '../mapper/chat.mapper';
+import { mapApiMessageToDomain, mapGetMessagesResponse } from '../mapper/chat.mapper';
 
 export class ChatService {
   /**
@@ -34,10 +36,27 @@ export class ChatService {
 
   /**
    * Send a message. Idempotent on `client_message_id`.
-   * Returns 201 (created) or 200 (already existed).
+   * Returns 201 (created) or 200 (already existed) with the persisted message.
    */
-  static async sendMessage(tripId: string, payload: SendMessagePayload): Promise<void> {
-    await transferApi.post(`/trips/${tripId}/messages`, payload);
+  static async sendMessage(
+    tripId: string,
+    payload: SendMessagePayload,
+  ): Promise<ChatMessage | null> {
+    const response = await transferApi.post<ApiChatMessage | { data?: ApiChatMessage } | null>(
+      `/trips/${tripId}/messages`,
+      payload,
+    );
+    const body = response.data;
+    const rawMessage =
+      body && typeof body === 'object' && 'data' in body && body.data
+        ? body.data
+        : body;
+
+    if (!rawMessage || typeof rawMessage !== 'object' || !('id' in rawMessage) || !rawMessage.id) {
+      return null;
+    }
+
+    return mapApiMessageToDomain(rawMessage);
   }
 
   /**

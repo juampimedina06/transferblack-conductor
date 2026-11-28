@@ -33,6 +33,7 @@ interface WalletState {
   isSavingPayoutMethod: boolean;
 
   error: string | null;
+  transactionsError: string | null;
   payoutMethodError: string | null;
   payoutsError: string | null;
 
@@ -41,11 +42,15 @@ interface WalletState {
   fetchPayoutMethod: () => Promise<DriverPayoutMethod | null>;
   savePayoutMethod: (payload: SavePayoutMethodPayload) => Promise<DriverPayoutMethod>;
   fetchPayoutsHistory: (page?: number, limit?: number) => Promise<void>;
-  submitPayout: (amount: number | string, type?: PayoutType) => Promise<PayoutRequestItem>;
+  submitPayout: (
+    amount: number | string,
+    type?: PayoutType,
+    idempotencyKey?: string
+  ) => Promise<PayoutRequestItem>;
   clearWallet: () => void;
 }
 
-export const useWalletStore = create<WalletState>((set) => ({
+export const useWalletStore = create<WalletState>((set, get) => ({
   summary: null,
   transactions: [],
   payoutMethod: null,
@@ -60,6 +65,7 @@ export const useWalletStore = create<WalletState>((set) => ({
   isSavingPayoutMethod: false,
 
   error: null,
+  transactionsError: null,
   payoutMethodError: null,
   payoutsError: null,
 
@@ -78,12 +84,16 @@ export const useWalletStore = create<WalletState>((set) => ({
   },
 
   fetchTransactions: async () => {
-    set({ isLoadingTransactions: true });
+    set({ isLoadingTransactions: true, transactionsError: null });
     try {
       const data = await getWalletTransactions(1, 20);
       set({ transactions: data.transactions, isLoadingTransactions: false });
-    } catch {
-      set({ isLoadingTransactions: false });
+    } catch (error) {
+      set({
+        transactionsError:
+          error instanceof Error ? error.message : 'Error al consultar los movimientos de la billetera',
+        isLoadingTransactions: false,
+      });
     }
   },
 
@@ -117,11 +127,22 @@ export const useWalletStore = create<WalletState>((set) => ({
     set({ isLoadingPayouts: true, payoutsError: null });
     try {
       const data = await getPayoutsHistory(page, limit);
-      set((state) => ({
-        payoutsHistory: page === 1 ? data.payouts : [...state.payoutsHistory, ...data.payouts],
-        payoutsPagination: data.pagination,
-        isLoadingPayouts: false,
-      }));
+      set((state) => {
+        if (page === 1) {
+          return {
+            payoutsHistory: data.payouts,
+            payoutsPagination: data.pagination,
+            isLoadingPayouts: false,
+          };
+        }
+        const existingIds = new Set(state.payoutsHistory.map((item) => item.id));
+        const uniqueNew = data.payouts.filter((item) => !existingIds.has(item.id));
+        return {
+          payoutsHistory: [...state.payoutsHistory, ...uniqueNew],
+          payoutsPagination: data.pagination,
+          isLoadingPayouts: false,
+        };
+      });
     } catch (error) {
       set({
         payoutsError: error instanceof Error ? error.message : 'Error al consultar el historial de retiros',
@@ -130,10 +151,17 @@ export const useWalletStore = create<WalletState>((set) => ({
     }
   },
 
-  submitPayout: async (amount: number | string, type: PayoutType = 'immediate') => {
+  submitPayout: async (
+    amount: number | string,
+    type: PayoutType = 'immediate',
+    idempotencyKey?: string
+  ) => {
+    if (get().isSubmittingPayout) {
+      return Promise.reject(new Error('Ya hay una solicitud de retiro en curso.'));
+    }
     set({ isSubmittingPayout: true, error: null });
     try {
-      const payoutItem = await requestPayout(amount, type);
+      const payoutItem = await requestPayout(amount, type, idempotencyKey);
 
       // Refresh wallet summary, transactions and history in parallel
       const [summaryRes, txData, payoutsData] = await Promise.allSettled([
@@ -168,6 +196,7 @@ export const useWalletStore = create<WalletState>((set) => ({
       payoutsHistory: [],
       payoutsPagination: null,
       error: null,
+      transactionsError: null,
       payoutMethodError: null,
       payoutsError: null,
       isLoading: false,

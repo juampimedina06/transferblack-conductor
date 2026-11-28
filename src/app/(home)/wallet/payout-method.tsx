@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -32,6 +32,7 @@ export default function PayoutMethodScreen() {
     payoutMethod,
     isLoadingPayoutMethod,
     isSavingPayoutMethod,
+    payoutMethodError,
     fetchPayoutMethod,
     savePayoutMethod,
   } = useWalletStore();
@@ -58,23 +59,25 @@ export default function PayoutMethodScreen() {
     },
   });
 
-  useEffect(() => {
-    const loadMethod = async () => {
-      const data = await fetchPayoutMethod();
-      if (data) {
-        reset({
-          account_type: data.account_type,
-          cbu_cvu: data.cbu_cvu,
-          alias: data.alias,
-          account_holder_name: data.account_holder_name,
-          account_holder_document: data.account_holder_document,
-        });
-      }
-    };
-    loadMethod();
+  const loadMethod = useCallback(async () => {
+    const data = await fetchPayoutMethod();
+    if (data) {
+      reset({
+        account_type: data.account_type,
+        cbu_cvu: data.cbu_cvu,
+        alias: data.alias,
+        account_holder_name: data.account_holder_name,
+        account_holder_document: data.account_holder_document,
+      });
+    }
   }, [fetchPayoutMethod, reset]);
 
+  useEffect(() => {
+    void loadMethod();
+  }, [loadMethod]);
+
   const onSubmit = async (formData: PayoutMethodFormData) => {
+    if (isSavingPayoutMethod) return;
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       await savePayoutMethod({
@@ -149,6 +152,36 @@ export default function PayoutMethodScreen() {
             </View>
           ) : (
             <>
+              {/* Error Banner when loading payout method fails */}
+              {payoutMethodError && !isLoadingPayoutMethod && (
+                <LiquidGlassContainer
+                  variant="danger"
+                  className="rounded-2xl p-4 mb-5 border border-red-500/40"
+                >
+                  <View className="flex-row items-center mb-2">
+                    <Ionicons name="alert-circle" size={20} color="#EF4444" />
+                    <Text className="text-red-400 font-montserrat-bold text-sm ml-2">
+                      No se pudo cargar tu medio de cobro
+                    </Text>
+                  </View>
+                  <Text className="text-red-200/90 font-montserrat text-xs mb-3">
+                    {payoutMethodError}
+                  </Text>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel="Reintentar carga de medio de cobro"
+                    onPress={() => {
+                      void loadMethod();
+                    }}
+                    className="self-start px-4 py-2 rounded-xl bg-red-500/20 border border-red-500/40"
+                  >
+                    <Text className="text-red-300 font-montserrat-semibold text-xs">
+                      Reintentar
+                    </Text>
+                  </TouchableOpacity>
+                </LiquidGlassContainer>
+              )}
+
               {/* Info Banner */}
               <LiquidGlassContainer
                 variant="default"

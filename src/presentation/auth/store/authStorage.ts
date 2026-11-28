@@ -47,11 +47,11 @@ export const authStorage = {
     }
   },
 
-  async saveRememberedCredentials(email: string, password: string): Promise<void> {
+  async saveRememberedCredentials(email: string): Promise<void> {
     try {
       await SecureStore.setItemAsync(REMEMBER_ENABLED_KEY, 'true');
       await SecureStore.setItemAsync(REMEMBERED_EMAIL_KEY, email.trim().toLowerCase());
-      await SecureStore.setItemAsync(REMEMBERED_PASSWORD_KEY, password);
+      await SecureStore.deleteItemAsync(REMEMBERED_PASSWORD_KEY).catch(() => {});
     } catch {
       // No bloquear el login si el llavero seguro falla
     }
@@ -69,10 +69,10 @@ export const authStorage = {
 
   async getRememberedCredentials(): Promise<RememberedCredentials> {
     try {
-      const [enabledRaw, email, password] = await Promise.all([
+      const [enabledRaw, email] = await Promise.all([
         SecureStore.getItemAsync(REMEMBER_ENABLED_KEY),
         SecureStore.getItemAsync(REMEMBERED_EMAIL_KEY),
-        SecureStore.getItemAsync(REMEMBERED_PASSWORD_KEY),
+        SecureStore.deleteItemAsync(REMEMBERED_PASSWORD_KEY).catch(() => {}),
       ]);
 
       if (enabledRaw === 'false') {
@@ -82,7 +82,7 @@ export const authStorage = {
       return {
         remember: true,
         email: email ?? '',
-        password: password ?? '',
+        password: '',
       };
     } catch {
       return { remember: true, email: '', password: '' };

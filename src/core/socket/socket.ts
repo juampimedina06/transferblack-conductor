@@ -2,7 +2,9 @@ import { io, Socket } from 'socket.io-client';
 import axios from 'axios';
 import { authStorage } from '@/presentation/auth/store/authStorage';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://192.168.0.100:3000/api/v1';
+const isDev = typeof __DEV__ !== 'undefined' && __DEV__;
+const API_BASE_URL =
+  process.env.EXPO_PUBLIC_API_URL || (isDev ? 'http://192.168.0.100:3000/api/v1' : '');
 const SOCKET_URL = API_BASE_URL.replace(/\/api\/v1\/?$/, '').replace(/\/api\/?$/, '');
 
 const isJwtExpiring = (token: string): boolean => {
@@ -10,7 +12,8 @@ const isJwtExpiring = (token: string): boolean => {
     const parts = token.split('.');
     if (parts.length !== 3) return true;
     const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-    const binary = typeof atob === 'function' ? atob(base64) : '';
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const binary = typeof atob === 'function' ? atob(padded) : '';
     if (!binary) return false;
     const parsed = JSON.parse(binary);
     if (!parsed.exp) return false;
@@ -90,6 +93,8 @@ socket.on('connect_error', async (err: any) => {
     const freshToken = await refreshSocketToken();
     if (freshToken) {
       socket.connect();
+    } else {
+      socket.disconnect();
     }
   }
 });

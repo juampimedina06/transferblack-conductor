@@ -141,12 +141,19 @@ export const ScheduledTripDetailModal = ({
     }
   };
 
-  const handleCall = (): void => {
+  const handleCall = async (): Promise<void> => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (passengerPhone) {
-      void Linking.openURL(`tel:${passengerPhone}`);
-    } else {
+    if (!passengerPhone) {
       Alert.alert('Contacto', 'El número de teléfono no está disponible.');
+      return;
+    }
+    try {
+      await Linking.openURL(`tel:${passengerPhone}`);
+    } catch {
+      Alert.alert(
+        'No se pudo iniciar la llamada',
+        'Tu dispositivo no puede realizar llamadas desde la aplicación.'
+      );
     }
   };
 
@@ -181,8 +188,23 @@ export const ScheduledTripDetailModal = ({
         return;
       }
 
-      setIsAvailable(true);
-      await updateDriverAvailability('online').catch(() => {});
+      try {
+        await updateDriverAvailability('online');
+        setIsAvailable(true);
+      } catch (onlineErr: unknown) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        const axiosLike = onlineErr as {
+          response?: { data?: { error?: { message?: string } } };
+          message?: string;
+        };
+        Alert.alert(
+          'No se pudo activar tu estado En Línea',
+          axiosLike?.response?.data?.error?.message ||
+            axiosLike?.message ||
+            'Revisá tu estado documental o descanso obligatorio antes de aceptar la reserva.'
+        );
+        return;
+      }
 
       await acceptTripOffer(tripId, {
         vehicle_id: vehicleId,
@@ -398,7 +420,9 @@ export const ScheduledTripDetailModal = ({
 
                   {passengerPhone ? (
                     <TouchableOpacity
-                      onPress={handleCall}
+                      onPress={() => {
+                        void handleCall();
+                      }}
                       accessibilityRole="button"
                       accessibilityLabel={`Llamar a ${passengerName}`}
                       className="w-11 h-11 rounded-2xl bg-gold/15 border border-gold/40 items-center justify-center active:scale-95"
@@ -475,10 +499,10 @@ export const ScheduledTripDetailModal = ({
                       style={{ fontVariant: ['tabular-nums'] }}
                     >
                       ${Number(
-                        tripDetail.driver_earnings ||
-                          tripDetail.fare_details?.netEarnings ||
-                          summaryTrip?.netEarnings ||
-                          Math.round(Number(tripDetail.estimated_fare || 0) * 0.8)
+                        tripDetail.driver_earnings ??
+                          tripDetail.fare_details?.netEarnings ??
+                          summaryTrip?.netEarnings ??
+                          Math.round(Number(tripDetail.estimated_fare ?? 0) * 0.8)
                       ).toLocaleString('es-AR')}{' '}
                       <Text className="text-xs font-montserrat-semibold">{tripDetail.currency || 'ARS'}</Text>
                     </Text>
