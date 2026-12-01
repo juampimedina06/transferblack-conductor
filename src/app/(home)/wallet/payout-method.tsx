@@ -65,8 +65,8 @@ export default function PayoutMethodScreen() {
     if (data) {
       reset({
         account_type: data.account_type,
-        cbu_cvu: data.cbu_cvu,
-        alias: data.alias,
+        cbu_cvu: data.cbu_cvu ?? '',
+        alias: data.alias ?? '',
         account_holder_name: data.account_holder_name,
         account_holder_document: data.account_holder_document,
       });
@@ -81,10 +81,12 @@ export default function PayoutMethodScreen() {
     if (isSavingPayoutMethod) return;
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      const trimmedCbu = formData.cbu_cvu.trim();
+      const trimmedAlias = formData.alias.trim();
       await savePayoutMethod({
         account_type: formData.account_type,
-        cbu_cvu: formData.cbu_cvu.trim(),
-        alias: formData.alias.trim(),
+        ...(trimmedCbu ? { cbu_cvu: trimmedCbu } : {}),
+        ...(trimmedAlias ? { alias: trimmedAlias } : {}),
         account_holder_name: formData.account_holder_name.trim(),
         account_holder_document: formData.account_holder_document.trim(),
       });
@@ -196,7 +198,7 @@ export default function PayoutMethodScreen() {
                     Cuenta para recibir transferencias
                   </Text>
                   <Text className="text-ash font-montserrat text-xs leading-5">
-                    Asegurate de que los datos correspondan a una cuenta bancaria o virtual activa a tu nombre.
+                    Cargá tu CBU/CVU o tu Alias (al menos uno es obligatorio) de una cuenta bancaria o virtual activa a tu nombre.
                   </Text>
                 </View>
               </MineralSurface>
@@ -273,7 +275,7 @@ export default function PayoutMethodScreen() {
                 render={({ field: { value, onChange, onBlur } }) => (
                   <Input
                     ref={cbuRef}
-                    label="CBU o CVU (22 dígitos)"
+                    label="CBU o CVU (22 dígitos · opcional con Alias)"
                     placeholder="0000003100010000000001"
                     keyboardType="numeric"
                     maxLength={22}
@@ -294,7 +296,7 @@ export default function PayoutMethodScreen() {
                 render={({ field: { value, onChange, onBlur } }) => (
                   <Input
                     ref={aliasRef}
-                    label="Alias de la Cuenta"
+                    label="Alias de la Cuenta (opcional con CBU/CVU)"
                     placeholder="ej. juan.perez.mp"
                     autoCapitalize="none"
                     autoCorrect={false}

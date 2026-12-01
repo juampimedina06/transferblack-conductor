@@ -15,8 +15,8 @@ export interface DriverPayoutMethod {
   id: string;
   driver_id: string;
   account_type: PayoutAccountType;
-  cbu_cvu: string;
-  alias: string;
+  cbu_cvu: string | null;
+  alias: string | null;
   account_holder_name: string;
   account_holder_document: string;
   created_at: string;
@@ -25,8 +25,8 @@ export interface DriverPayoutMethod {
 
 export interface SavePayoutMethodPayload {
   account_type: PayoutAccountType;
-  cbu_cvu: string; // Exactamente 22 dígitos numéricos
-  alias: string;   // 6 a 50 caracteres
+  cbu_cvu?: string | null; // Exactamente 22 dígitos numéricos (opcional si se informa alias)
+  alias?: string | null;   // 6 a 50 caracteres (opcional si se informa cbu_cvu)
   account_holder_name: string;     // min 2, max 150 caracteres
   account_holder_document: string; // DNI o CUIT, min 6, max 30 caracteres
 }

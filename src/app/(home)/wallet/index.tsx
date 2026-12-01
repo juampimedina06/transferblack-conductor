@@ -496,7 +496,7 @@ export default function WalletScreen() {
                 </Text>
                 <Text className="text-ash font-montserrat text-[11px] mt-0.5" numberOfLines={1}>
                   {payoutMethod
-                    ? `${payoutMethod.account_type}: ${payoutMethod.alias}`
+                    ? `${payoutMethod.account_type}: ${payoutMethod.alias || payoutMethod.cbu_cvu || 'Configurada'}`
                     : 'Sin configurar'}
                 </Text>
               </View>

@@ -15,6 +15,56 @@ describe('payoutMethodSchema', () => {
     expect(result.success).toBe(true);
   });
 
+  it('accepts only Alias when CBU/CVU is empty', () => {
+    const result = payoutMethodSchema.safeParse({
+      ...validData,
+      cbu_cvu: '',
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('accepts only CBU/CVU when Alias is empty', () => {
+    const result = payoutMethodSchema.safeParse({
+      ...validData,
+      alias: '',
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects when both CBU/CVU and Alias are empty', () => {
+    const result = payoutMethodSchema.safeParse({
+      ...validData,
+      cbu_cvu: '',
+      alias: '',
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('allows saving with only Alias when CBU/CVU is empty', () => {
+    const result = payoutMethodSchema.safeParse({
+      ...validData,
+      cbu_cvu: '',
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('allows saving with only CBU/CVU when Alias is empty', () => {
+    const result = payoutMethodSchema.safeParse({
+      ...validData,
+      alias: '',
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects when both CBU/CVU and Alias are empty', () => {
+    const result = payoutMethodSchema.safeParse({
+      ...validData,
+      cbu_cvu: '',
+      alias: '',
+    });
+    expect(result.success).toBe(false);
+  });
+
   it('rejects CBU/CVU that is not exactly 22 numeric digits', () => {
     // 21 digits
     const resultTooShort = payoutMethodSchema.safeParse({
