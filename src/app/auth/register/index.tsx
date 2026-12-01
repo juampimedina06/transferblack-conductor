@@ -1,6 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -18,6 +16,7 @@ import * as z from 'zod';
 import { authActions } from '../../../core/auth/action/auth.actions';
 import { AmbientGlow } from '../../../presentation/components/ui/AmbientGlow';
 import { Button } from '../../../presentation/components/ui/Button';
+import { CircleIconButton } from '../../../presentation/components/ui/CircleIconButton';
 import { Input } from '../../../presentation/components/ui/Input';
 import { PhoneInput } from '../../../presentation/components/ui/PhoneInput';
 import { useAuthStore } from '../../../presentation/auth/store/useAuthStore';
@@ -113,41 +112,33 @@ export default function RegisterScreen(): React.JSX.Element {
     <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-obsidian">
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-obsidian relative overflow-hidden">
         {/* Champagne Ambient Glow Flare */}
-        <AmbientGlow position="top" height={380} opacity={0.25} />
+        <AmbientGlow position="top" height={380} opacity={0.12} />
 
         <ScrollView
-          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingTop: 12, paddingBottom: 140 }}
+          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Top Back Button */}
-          <View className="flex-row items-center mb-4">
-            <TouchableOpacity
+          <View className="flex-row items-center mb-6">
+            <CircleIconButton
               onPress={() => {
                 void handleBackToLogin();
               }}
-              accessibilityRole="button"
               accessibilityLabel="Volver al inicio de sesión"
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              className="w-11 h-11 items-center justify-center rounded-2xl bg-white/5 border border-white/10 active:scale-95"
-            >
-              <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
-            </TouchableOpacity>
+            />
           </View>
 
-          <View className="items-center mb-6">
-          <Image
-            source={require('../../../../assets/images/transferblack/logo_transferblack_sinfodo.png')}
-            style={{ width: 180, height: 50 }}
-            contentFit="contain"
-          />
-        </View>
+          {/* Image slot: hero / brand image (drop an asset here) */}
+          <View className="items-center mb-3">
+            <Text className="text-gold font-montserrat-semibold tracking-widest text-sm uppercase">
+              Conducí con estilo
+            </Text>
+          </View>
 
-        <View className="mb-8">
-          <Text className="text-3xl font-montserrat-bold text-platinum mb-2">Unite a Transfer Black</Text>
-          <Text className="text-ash font-montserrat text-base">Completá tus datos para empezar a formar parte de nuestra flota premium.</Text>
-        </View>
-
+          <View className="mb-8">
+            <Text className="text-3xl font-display text-platinum mb-3">Unite a Transfer Black</Text>
+            <Text className="text-ash font-montserrat text-lg leading-7">Completá tus datos para empezar a formar parte de nuestra flota premium.</Text>
+          </View>
         <Controller
           control={control}
           name="first_name"
@@ -197,7 +188,7 @@ export default function RegisterScreen(): React.JSX.Element {
           name="email"
           render={({ field: { onChange, onBlur, value } }) => (
             <Input
-              label="Correo Electrónico"
+              label="Correo electrónico"
               placeholder="conductor@transferblack.com"
               keyboardType="email-address"
               autoCapitalize="none"
@@ -215,7 +206,7 @@ export default function RegisterScreen(): React.JSX.Element {
           render={({ field: { onChange, onBlur, value } }) => (
             <Input
               label="Contraseña"
-              placeholder="••••••••"
+              placeholder="Mínimo 8 caracteres"
               secureTextEntry
               onBlur={onBlur}
               onChangeText={onChange}
@@ -237,7 +228,7 @@ export default function RegisterScreen(): React.JSX.Element {
             isLoading={isLoading}
             disabled={isLoading || isRateLimited}
           />
-          <Text className="text-ash font-montserrat text-xs text-center leading-5 mt-4 px-2">
+          <Text className="text-ash font-montserrat text-base text-center leading-6 mt-4 px-2">
             Al crear tu cuenta aceptás nuestros{' '}
             <Text
               accessibilityRole="link"

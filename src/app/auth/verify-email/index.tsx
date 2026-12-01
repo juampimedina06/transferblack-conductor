@@ -20,6 +20,7 @@ import * as z from 'zod';
 import { authActions } from '../../../core/auth/action/auth.actions';
 import { AuthError } from '../../../core/auth/interface/auth.interface';
 import { THEME_COLORS } from '../../../core/constants/theme';
+import { CircleIconButton } from '../../../presentation/components/ui/CircleIconButton';
 import { Button } from '../../../presentation/components/ui/Button';
 import { AmbientGlow } from '../../../presentation/components/ui/AmbientGlow';
 
@@ -145,7 +146,7 @@ export default function VerifyEmailScreen(): React.JSX.Element {
   return (
     <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-obsidian">
       {/* Ambient background glow */}
-      <AmbientGlow position="top-left" height={360} opacity={0.22} />
+      <AmbientGlow position="top-left" height={360} opacity={0.1} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1"
@@ -157,26 +158,18 @@ export default function VerifyEmailScreen(): React.JSX.Element {
         >
           {/* Top navigation */}
           <View className="pt-2 pb-6">
-            <TouchableOpacity
-              onPress={handleBack}
-              accessibilityRole="button"
-              accessibilityLabel="Volver al inicio de sesión"
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              className="w-11 h-11 items-center justify-center rounded-2xl bg-white/5 border border-white/10 active:scale-95"
-            >
-              <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
-            </TouchableOpacity>
+            <CircleIconButton onPress={handleBack} accessibilityLabel="Volver al inicio de sesión" />
           </View>
 
           {/* Icon and Header */}
           <View className="items-center mt-2 mb-8">
-            <View className="w-20 h-20 rounded-3xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 items-center justify-center mb-6 shadow-lg shadow-black/40">
+            <View className="w-20 h-20 rounded-full bg-field border-2 border-gold items-center justify-center mb-8 shadow-lg shadow-black/40">
               <Ionicons name="shield-checkmark" size={38} color={THEME_COLORS.gold} />
             </View>
-            <Text className="text-3xl font-montserrat-bold text-white text-center mb-3">
+            <Text className="text-3xl font-display text-platinum text-center mb-3">
               Verificá tu correo
             </Text>
-            <Text className="text-ash font-montserrat text-sm text-center px-4 leading-6">
+            <Text className="text-ash font-montserrat text-lg text-center px-2 leading-7">
               Ingresá el código de 6 dígitos que enviamos a tu casilla de correo para activar tu cuenta.
             </Text>
           </View>
@@ -200,16 +193,16 @@ export default function VerifyEmailScreen(): React.JSX.Element {
                           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                           inputRef.current?.focus();
                         }}
-                        className={`w-12 h-16 rounded-2xl items-center justify-center bg-[#12131A]/90 border ${
+                        className={`w-12 h-16 rounded-2xl items-center justify-center bg-field border ${
                           isCurrent
-                            ? 'border-gold bg-gold/5 shadow-sm shadow-gold/20'
+                            ? 'border-gold bg-field shadow-sm shadow-gold/30'
                             : digit
-                              ? 'border-white/30 bg-white/5'
-                              : 'border-white/10'
+                              ? 'border-charcoal bg-field'
+                              : 'border-charcoal'
                         }`}
                       >
                         <Text
-                          className="text-2xl font-montserrat-bold text-white"
+                          className="text-2xl font-display text-platinum"
                           style={{ fontVariant: ['tabular-nums'] }}
                         >
                           {digit}
@@ -264,9 +257,9 @@ export default function VerifyEmailScreen(): React.JSX.Element {
 
           {/* Resend Cooldown Section */}
           <View className="mt-8 flex-row justify-center items-center">
-            <Text className="text-ash font-montserrat text-sm">¿No recibiste el código? </Text>
+            <Text className="text-ash font-montserrat text-base">¿No recibiste el código? </Text>
             {isRateLimited || cooldown > 0 ? (
-              <Text className="text-white font-montserrat-bold text-sm">
+              <Text className="text-platinum font-montserrat-bold text-base">
                 Reenviar en {formatCooldown(isRateLimited ? Math.max(cooldown, secondsLeft) : cooldown)}
               </Text>
             ) : (
@@ -276,7 +269,7 @@ export default function VerifyEmailScreen(): React.JSX.Element {
                 accessibilityRole="button"
                 accessibilityLabel="Reenviar código de verificación"
               >
-                <Text className="text-gold font-montserrat-bold text-sm">
+                <Text className="text-gold font-montserrat-bold text-base">
                   Reenviar código
                 </Text>
               </TouchableOpacity>
@@ -285,8 +278,7 @@ export default function VerifyEmailScreen(): React.JSX.Element {
 
           {/* Bottom Security Badge */}
           <View className="mt-auto pt-12 pb-4 flex-row items-center justify-center">
-            <Ionicons name="shield-checkmark" size={14} color={THEME_COLORS.gold} style={{ marginRight: 6 }} />
-            <Text className="text-neutral-500 font-montserrat-medium text-xs tracking-wider">
+            <Text className="text-ash font-montserrat-medium text-xs tracking-widest">
               CIFRADO DE EXTREMO A EXTREMO · 256-BIT
             </Text>
           </View>
