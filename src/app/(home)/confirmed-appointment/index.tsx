@@ -19,6 +19,7 @@ import { useAuthStore } from '@/presentation/auth/store/useAuthStore';
 import { Button } from '@/presentation/components/ui/Button';
 import { Input } from '@/presentation/components/ui/Input';
 import { SkeletonBox } from '@/presentation/components/ui/SkeletonBox';
+import { VisualGradient } from '@/presentation/components/ui/VisualGradient';
 
 interface MeetingData {
   id: string;
@@ -175,10 +176,10 @@ export default function ConfirmedAppointmentScreen() {
       <StatusBar style="light" />
 
       {/* Top VIP Brand Bar */}
-      <View className="px-6 py-4 flex-row items-center justify-between border-b border-white/5">
+      <View className="px-6 py-4 flex-row items-center justify-between border-b border-charcoal">
         <View className="flex-row items-center gap-3">
-          <View className="w-8 h-8 rounded-lg bg-gold/15 border border-gold/40 items-center justify-center">
-            <Text className="text-gold font-montserrat-bold text-xs tracking-wider">TB</Text>
+          <View className="w-9 h-9 rounded-xl bg-field border border-gold/40 items-center justify-center">
+            <Text className="text-gold font-display text-xs tracking-wider">TB</Text>
           </View>
           <View>
             <Text className="text-platinum font-montserrat-bold text-[11px] tracking-[2px] uppercase">
@@ -190,7 +191,7 @@ export default function ConfirmedAppointmentScreen() {
           </View>
         </View>
 
-        <View className="px-3 py-1 rounded-full bg-white/5 border border-gold/30">
+        <View className="px-3 py-1 rounded-full bg-surface border border-gold/35">
           <Text className="text-gold font-montserrat-semibold text-[10px] tracking-wider uppercase">
             REF #{shortId}
           </Text>
@@ -199,7 +200,7 @@ export default function ConfirmedAppointmentScreen() {
 
       <ScrollView
         className="flex-1 px-6"
-        contentContainerStyle={{ paddingVertical: 32, paddingBottom: 40 }}
+        contentContainerStyle={{ paddingVertical: 24, paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -210,14 +211,25 @@ export default function ConfirmedAppointmentScreen() {
           />
         }
       >
-        <View className="mb-10 mt-4">
-          <Text className="text-[10px] text-gold font-montserrat-semibold tracking-[3px] uppercase mb-3">
+        {/* Image slot: confirmed-appointment hero / sede central TransferBlack (recomendado 16:9, ej. fachada de sede o vehículo VIP) */}
+        <View className="w-full h-36 rounded-3xl bg-surface border border-charcoal overflow-hidden mb-6 items-center justify-center">
+          <VisualGradient tone="benefit" />
+          <View className="w-12 h-12 rounded-2xl bg-field border border-gold/35 items-center justify-center mb-2">
+            <Ionicons name="shield-checkmark-outline" size={24} color={THEME_COLORS.gold} />
+          </View>
+          <Text className="text-gold font-montserrat-semibold text-[10px] uppercase tracking-[2px]">
+            Sede Central TransferBlack
+          </Text>
+        </View>
+
+        <View className="mb-7">
+          <Text className="text-[11px] text-gold font-montserrat-semibold tracking-[2px] uppercase mb-2">
             {isConfirmed ? 'Pase de Ingreso' : 'Auditoría Presencial'}
           </Text>
-          <Text className="text-3xl font-montserrat-bold text-platinum tracking-tight leading-9">
+          <Text className="text-3xl font-display text-platinum tracking-tight leading-9">
             {isConfirmed ? 'Acceso Autorizado' : 'Entrevista de Homologación'}
           </Text>
-          <Text className="text-ash font-montserrat text-sm leading-6 mt-4">
+          <Text className="text-ash font-montserrat text-sm leading-6 mt-3">
             {isConfirmed
               ? `Estimado ${firstName}, tu lugar ha sido reservado. Te aguardamos en la sede establecida para la verificación final.`
               : isRescheduleRequested
@@ -226,17 +238,18 @@ export default function ConfirmedAppointmentScreen() {
           </Text>
         </View>
 
-        <View className="mb-10">
+        <View className="mb-6 rounded-3xl bg-surface border border-charcoal p-5 overflow-hidden">
+          <VisualGradient tone="surface" />
           <Text className="text-[10px] text-ash font-montserrat-semibold tracking-[2px] uppercase mb-4">
             Detalles de Convocatoria
           </Text>
           
-          <View className="flex-row items-center justify-between mb-6">
-            <View>
+          <View className="flex-row items-center justify-between mb-5">
+            <View className="flex-1 pr-3">
               <Text className="text-ash font-montserrat text-[11px] uppercase tracking-wider mb-1">
                 Fecha
               </Text>
-              <Text className="text-platinum font-montserrat-medium text-base">
+              <Text className="text-platinum font-montserrat-semibold text-base">
                 {scheduledDateLabel.charAt(0).toUpperCase() + scheduledDateLabel.slice(1)}
               </Text>
             </View>
@@ -244,15 +257,15 @@ export default function ConfirmedAppointmentScreen() {
               <Text className="text-ash font-montserrat text-[11px] uppercase tracking-wider mb-1">
                 Hora
               </Text>
-              <Text className="text-gold font-montserrat-bold text-base">
+              <Text className="text-gold font-display text-lg">
                 {timeFormatted} HS
               </Text>
             </View>
           </View>
 
-          <View className="h-[1px] bg-white/5 mb-6" />
+          <View className="h-[1px] bg-charcoal mb-5" />
 
-          <View className="mb-6">
+          <View className="mb-5">
             <Text className="text-ash font-montserrat text-[11px] uppercase tracking-wider mb-1">
               Sede Central
             </Text>
@@ -262,27 +275,27 @@ export default function ConfirmedAppointmentScreen() {
           </View>
 
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={0.75}
             onPress={handleOpenMaps}
-            className="flex-row items-center gap-2"
+            className="flex-row items-center self-start bg-field border border-charcoal px-4 py-2.5 rounded-full gap-2"
           >
             <Ionicons name="navigate-outline" size={16} color={THEME_COLORS.gold} />
-            <Text className="text-gold font-montserrat-medium text-xs tracking-wide uppercase">
-              Abrir Navegación GPS
+            <Text className="text-gold font-montserrat-semibold text-xs tracking-wide">
+              Abrir navegación GPS
             </Text>
           </TouchableOpacity>
         </View>
 
-        <View className="mb-10">
+        <View className="mb-6 rounded-3xl bg-surface border border-charcoal p-5">
           <Text className="text-[10px] text-ash font-montserrat-semibold tracking-[2px] uppercase mb-4">
             Protocolo de Ingreso
           </Text>
 
-          <View className="gap-5">
-            <View className="flex-row items-start gap-4">
-              <View className="w-1.5 h-1.5 rounded-full bg-gold mt-1.5" />
+          <View className="gap-4">
+            <View className="flex-row items-start gap-3.5">
+              <View className="w-2 h-2 rounded-full bg-gold mt-1.5" />
               <View className="flex-1">
-                <Text className="text-platinum font-montserrat-medium text-sm mb-1">
+                <Text className="text-platinum font-montserrat-semibold text-sm mb-0.5">
                   Documentación Original
                 </Text>
                 <Text className="text-ash font-montserrat text-xs leading-5">
@@ -291,10 +304,10 @@ export default function ConfirmedAppointmentScreen() {
               </View>
             </View>
 
-            <View className="flex-row items-start gap-4">
-              <View className="w-1.5 h-1.5 rounded-full bg-gold mt-1.5" />
+            <View className="flex-row items-start gap-3.5">
+              <View className="w-2 h-2 rounded-full bg-gold mt-1.5" />
               <View className="flex-1">
-                <Text className="text-platinum font-montserrat-medium text-sm mb-1">
+                <Text className="text-platinum font-montserrat-semibold text-sm mb-0.5">
                   Presentación de la Unidad
                 </Text>
                 <Text className="text-ash font-montserrat text-xs leading-5">
@@ -303,10 +316,10 @@ export default function ConfirmedAppointmentScreen() {
               </View>
             </View>
 
-            <View className="flex-row items-start gap-4">
-              <View className="w-1.5 h-1.5 rounded-full bg-gold mt-1.5" />
+            <View className="flex-row items-start gap-3.5">
+              <View className="w-2 h-2 rounded-full bg-gold mt-1.5" />
               <View className="flex-1">
-                <Text className="text-platinum font-montserrat-medium text-sm mb-1">
+                <Text className="text-platinum font-montserrat-semibold text-sm mb-0.5">
                   Dress Code
                 </Text>
                 <Text className="text-ash font-montserrat text-xs leading-5">
@@ -318,8 +331,9 @@ export default function ConfirmedAppointmentScreen() {
         </View>
 
         {meeting.adminNotes && (
-          <View className="mb-10 p-5 bg-[#171510] rounded-xl border border-gold/20">
-            <Text className="text-gold font-montserrat-medium text-[10px] uppercase tracking-widest mb-2">
+          <View className="mb-6 p-5 bg-surface rounded-3xl border border-gold/30 overflow-hidden">
+            <VisualGradient tone="benefit" />
+            <Text className="text-gold font-montserrat-semibold text-[10px] uppercase tracking-widest mb-2">
               Instrucciones Adicionales
             </Text>
             <Text className="text-platinum font-montserrat text-xs leading-5">

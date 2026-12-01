@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { THEME_COLORS } from '../../../core/constants/theme';
 import { useDriverStatusStore } from '../../driver/store/useDriverStatusStore';
 
 export const DispatchSuspensionBanner: React.FC = () => {
@@ -45,22 +46,22 @@ export const DispatchSuspensionBanner: React.FC = () => {
 
   return (
     <View className="w-full px-4 mb-2 z-50">
-      <View className="bg-amber-500/90 rounded-2xl p-3.5 shadow-lg shadow-black/60 flex-row items-center border border-amber-400">
-        <View className="w-9 h-9 rounded-xl bg-amber-950/40 items-center justify-center mr-3">
-          <Ionicons name="pause-circle" size={22} color="#FFF" />
+      <View className="bg-surface rounded-2xl p-3.5 shadow-lg shadow-black/60 flex-row items-center border border-gold/45">
+        <View className="w-9 h-9 rounded-xl bg-gold/15 border border-gold/30 items-center justify-center mr-3">
+          <Ionicons name="pause-circle" size={20} color={THEME_COLORS.gold} />
         </View>
         <View className="flex-1">
           <View className="flex-row items-center justify-between">
-            <Text className="text-white font-montserrat-bold text-xs uppercase tracking-wider">
+            <Text className="text-gold font-montserrat-bold text-xs uppercase tracking-wider">
               Despacho pausado
             </Text>
-            <View className="bg-black/30 px-2 py-0.5 rounded-full">
-              <Text className="text-white font-montserrat-bold text-[11px]">
+            <View className="bg-field border border-charcoal px-2.5 py-0.5 rounded-full">
+              <Text className="text-gold font-display text-[11px]">
                 {formattedCountdown}
               </Text>
             </View>
           </View>
-          <Text className="text-white/90 font-montserrat-medium text-[11px] leading-4 mt-0.5">
+          <Text className="text-ash font-montserrat text-[11px] leading-4 mt-1">
             Pausa temporal por cancelaciones reiteradas. No recibirás nuevas ofertas hasta que termine el tiempo.
           </Text>
         </View>

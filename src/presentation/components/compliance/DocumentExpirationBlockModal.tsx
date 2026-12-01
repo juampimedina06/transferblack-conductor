@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { useDriverStatusStore } from '../../driver/store/useDriverStatusStore';
 import { isGracePeriodActive } from '../../../core/driver/utils/documentCompliance.utils';
 import { DriverDocumentsModal } from './DriverDocumentsModal';
+import { Button } from '../ui/Button';
 
 interface DocumentExpirationBlockModalProps {
   visible: boolean;
@@ -47,33 +48,37 @@ export const DocumentExpirationBlockModal: React.FC<DocumentExpirationBlockModal
     <>
       <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
         <View className="flex-1 bg-black/85 justify-center items-center px-5">
-          <View className="w-full bg-[#14151B] rounded-3xl p-6 border border-red-500/30 shadow-2xl">
+          <View className="w-full max-w-sm bg-surface rounded-3xl p-6 border border-danger/35 shadow-2xl">
             {/* Header Icon */}
-            <View className="items-center mb-4">
-              <View className="w-16 h-16 rounded-3xl bg-red-500/20 border border-red-500/40 items-center justify-center mb-3">
-                <Ionicons name="lock-closed" size={32} color="#EF4444" />
+            <View className="items-center mb-5">
+              <View className="w-16 h-16 rounded-2xl bg-[#291216] border border-danger/40 items-center justify-center mb-3.5">
+                <Ionicons name="lock-closed-outline" size={30} color="#F87171" />
               </View>
-              <Text className="text-white font-montserrat-bold text-lg text-center">
-                Documentación Vencida
+              <Text className="text-platinum font-display text-xl text-center">
+                Documentación vencida
               </Text>
-              <Text className="text-zinc-400 font-montserrat-medium text-xs text-center mt-1">
+              <Text className="text-ash font-montserrat text-xs text-center mt-1.5 leading-5">
                 No podés conectarte ni recibir viajes hasta actualizar los documentos requeridos.
               </Text>
             </View>
 
             {/* Blocking Documents List */}
             {blockingDocs.length > 0 && (
-              <View className="bg-white/[0.03] border border-white/10 rounded-2xl p-3 mb-4">
-                <Text className="text-zinc-300 font-montserrat-bold text-xs mb-2">
-                  Documentos pendientes o vencidos:
+              <View className="bg-obsidian border border-charcoal rounded-2xl p-3.5 mb-5">
+                <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px] mb-2">
+                  Documentos pendientes o vencidos
                 </Text>
                 <ScrollView className="max-h-36">
-                  {blockingDocs.map((docType) => {
+                  {blockingDocs.map((docType, index) => {
                     const label = DOCUMENT_LABELS[docType] || docType;
+                    const isLast = index === blockingDocs.length - 1;
                     return (
-                      <View key={docType} className="flex-row items-center py-1.5 border-b border-white/5">
-                        <Ionicons name="alert-circle" size={14} color="#EF4444" style={{ marginRight: 6 }} />
-                        <Text className="text-red-300 font-montserrat-medium text-xs flex-1">
+                      <View
+                        key={docType}
+                        className={`flex-row items-center py-2 ${!isLast ? 'border-b border-charcoal' : ''}`}
+                      >
+                        <Ionicons name="alert-circle" size={15} color="#F87171" style={{ marginRight: 8 }} />
+                        <Text className="text-platinum font-montserrat-medium text-xs flex-1">
                           {label}
                         </Text>
                       </View>
@@ -84,26 +89,19 @@ export const DocumentExpirationBlockModal: React.FC<DocumentExpirationBlockModal
             )}
 
             {/* Actions */}
-            <TouchableOpacity
-              activeOpacity={0.88}
-              onPress={handleOpenUpdate}
-              className="w-full h-12 bg-red-600 rounded-2xl items-center justify-center flex-row shadow-lg shadow-red-600/30 mb-2.5"
-            >
-              <Ionicons name="cloud-upload-outline" size={18} color="#FFF" style={{ marginRight: 8 }} />
-              <Text className="text-white font-montserrat-bold text-xs uppercase tracking-wider">
-                Actualizar documentos
-              </Text>
-            </TouchableOpacity>
+            <View className="gap-3">
+              <Button label="Actualizar documentos" onPress={handleOpenUpdate} />
 
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={onClose}
-              className="w-full h-10 rounded-2xl items-center justify-center"
-            >
-              <Text className="text-zinc-400 font-montserrat-semibold text-xs">
-                Entendido, cerrar
-              </Text>
-            </TouchableOpacity>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={onClose}
+                className="w-full min-h-[48px] rounded-full bg-field border border-charcoal items-center justify-center"
+              >
+                <Text className="text-platinum font-montserrat-semibold text-sm">
+                  Entendido, cerrar
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>

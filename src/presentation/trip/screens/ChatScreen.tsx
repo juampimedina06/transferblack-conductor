@@ -152,7 +152,7 @@ const ChatView: React.FC<ChatViewProps> = ({ trip, driverUserId }) => {
   }, [fetchNextPage]);
 
   return (
-    <SafeAreaView className="flex-1 bg-[#0A0A0C]" edges={['top', 'bottom']}>
+    <SafeAreaView className="flex-1 bg-[#0A090C]" edges={['top', 'bottom']}>
       <StatusBar barStyle="light-content" />
 
       <ChatHeader trip={trip} />

@@ -4,43 +4,74 @@ import { SkeletonBox } from '@/presentation/components/ui/SkeletonBox';
 
 export function ProfileSkeleton() {
   return (
-    <View className="px-5 pt-4 space-y-6">
-      {/* Header Profile Skeleton */}
-      <View className="items-center py-4">
-        {/* Avatar */}
-        <SkeletonBox className="w-24 h-24 rounded-full mb-3 border-2 border-charcoal/40" />
-        
-        {/* Name */}
-        <SkeletonBox className="h-6 w-48 rounded-md mb-2" />
-        
-        {/* Email / Subtitle */}
-        <SkeletonBox className="h-4 w-36 rounded-md mb-4" />
+    <View className="px-5 pt-3">
+      {/* Identity Row Skeleton */}
+      <View className="flex-row items-center pb-5">
+        <SkeletonBox className="w-[82px] h-[82px] rounded-full mr-4" />
+        <View className="flex-1 gap-2">
+          <SkeletonBox className="h-3 w-28 rounded-md" />
+          <SkeletonBox className="h-6 w-44 rounded-md" />
+          <SkeletonBox className="h-3.5 w-48 rounded-md" />
+        </View>
+      </View>
 
-        {/* Rating Pill Skeleton */}
-        <SkeletonBox className="h-11 w-44 rounded-full" />
+      <SkeletonBox className="h-[1px] w-full mb-5" />
+
+      {/* 2-Column Stats & Docs Grid Skeleton */}
+      <View className="flex-row gap-3 mb-4">
+        <View className="flex-1 rounded-3xl bg-surface border border-charcoal p-4 min-h-[132px] justify-between">
+          <SkeletonBox className="h-3 w-20 rounded-md" />
+          <SkeletonBox className="h-9 w-24 rounded-lg" />
+          <SkeletonBox className="h-3 w-24 rounded-md" />
+        </View>
+        <View className="flex-1 rounded-3xl bg-surface border border-charcoal p-4 min-h-[132px] justify-between">
+          <SkeletonBox className="h-3 w-24 rounded-md" />
+          <SkeletonBox className="h-6 w-16 rounded-md" />
+          <SkeletonBox className="h-6 w-28 rounded-md" />
+        </View>
       </View>
 
       {/* Vehicle Card Skeleton */}
-      <View className="bg-[#1A1A1C] border border-[#2C2C2E] rounded-2xl p-4 space-y-3">
-        <View className="flex-row items-center justify-between">
-          <SkeletonBox className="h-4 w-32 rounded-md" />
-          <SkeletonBox className="h-6 w-20 rounded-md" />
+      <View className="rounded-3xl bg-surface border border-charcoal p-5 mb-4">
+        <View className="flex-row items-center justify-between mb-4">
+          <SkeletonBox className="h-3 w-28 rounded-md" />
+          <SkeletonBox className="h-7 w-20 rounded-xl" />
         </View>
-        <SkeletonBox className="h-6 w-52 rounded-md" />
-        <SkeletonBox className="h-4 w-28 rounded-md" />
+        <View className="flex-row items-center">
+          <SkeletonBox className="w-12 h-12 rounded-2xl mr-3.5" />
+          <View className="flex-1 gap-2">
+            <SkeletonBox className="h-5 w-40 rounded-md" />
+            <SkeletonBox className="h-3.5 w-32 rounded-md" />
+          </View>
+        </View>
       </View>
 
-      {/* Options Skeletons */}
-      <View className="space-y-3 pt-2">
-        <SkeletonBox className="h-14 w-full rounded-2xl" />
-        <SkeletonBox className="h-14 w-full rounded-2xl" />
-        <SkeletonBox className="h-14 w-full rounded-2xl" />
+      {/* 2-Column Quick Actions Skeleton */}
+      <View className="flex-row gap-3 mb-7">
+        <View className="flex-1 rounded-3xl bg-surface border border-charcoal p-4 min-h-[136px] justify-between">
+          <View className="flex-row items-center justify-between">
+            <SkeletonBox className="w-6 h-6 rounded-full" />
+            <SkeletonBox className="h-6 w-16 rounded-full" />
+          </View>
+          <View className="gap-1.5">
+            <SkeletonBox className="h-4 w-28 rounded-md" />
+            <SkeletonBox className="h-3 w-32 rounded-md" />
+          </View>
+        </View>
+        <View className="flex-1 rounded-3xl bg-surface border border-charcoal p-4 min-h-[136px] justify-between">
+          <View className="flex-row items-center justify-between">
+            <SkeletonBox className="w-6 h-6 rounded-full" />
+            <SkeletonBox className="h-6 w-12 rounded-full" />
+          </View>
+          <View className="gap-1.5">
+            <SkeletonBox className="h-4 w-20 rounded-md" />
+            <SkeletonBox className="h-3 w-28 rounded-md" />
+          </View>
+        </View>
       </View>
 
-      {/* Logout Skeleton */}
-      <View className="pt-6 pb-8">
-        <SkeletonBox className="h-12 w-full rounded-xl" />
-      </View>
+      {/* Logout Pill Skeleton */}
+      <SkeletonBox className="h-14 w-full rounded-full" />
     </View>
   );
 }

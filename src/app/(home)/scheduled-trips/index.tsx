@@ -18,8 +18,8 @@ import { ScheduledTripCard } from '@/presentation/components/scheduled-trips/Sch
 import { ScheduledTripSkeleton } from '@/presentation/components/scheduled-trips/ScheduledTripSkeleton';
 import { ScheduledTripDetailModal } from '@/presentation/components/scheduled-trips/ScheduledTripDetailModal';
 import * as Haptics from 'expo-haptics';
-import { LiquidGlassContainer } from '@/presentation/components/ui/LiquidGlassContainer';
-import { AmbientGlow } from '@/presentation/components/ui/AmbientGlow';
+import { CircleIconButton } from '@/presentation/components/ui/CircleIconButton';
+import { VisualGradient } from '@/presentation/components/ui/VisualGradient';
 
 export default function ScheduledTripsScreen() {
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
@@ -75,37 +75,31 @@ export default function ScheduledTripsScreen() {
     <View className="flex-1 bg-obsidian">
       <StatusBar style="light" />
 
-      {/* Top Ambient Champagne Gold Glow */}
-      <AmbientGlow color="#D4AF37" position="top" height={320} opacity={0.16} />
-
       <SafeAreaView className="flex-1" edges={['top', 'bottom']}>
         {/* Executive Top Header */}
-        <View className="flex-row items-center justify-between px-5 py-3.5 border-b border-white/10">
+        <View className="flex-row items-center justify-between px-5 py-3.5 border-b border-charcoal">
           <View className="flex-row items-center flex-1 mr-3">
-            <TouchableOpacity
+            <CircleIconButton
+              icon="arrow-back"
+              accessibilityLabel="Volver al dashboard"
+              className="mr-3.5"
               onPress={() => {
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 router.back();
               }}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              accessibilityRole="button"
-              accessibilityLabel="Volver al dashboard"
-              className="w-11 h-11 rounded-2xl bg-[#13141E] border border-gold/40 items-center justify-center mr-3.5 shadow-lg shadow-black active:scale-95"
-            >
-              <Ionicons name="arrow-back" size={20} color={THEME_COLORS.gold} />
-            </TouchableOpacity>
+            />
             <View className="flex-1">
-              <Text className="text-gold font-montserrat-bold text-[10px] uppercase tracking-widest mb-0.5">
+              <Text className="text-gold font-montserrat-semibold text-[10px] uppercase tracking-[1.4px] mb-0.5">
                 AGENDA EJECUTIVA
               </Text>
-              <Text className="text-white font-montserrat-bold text-xl">
+              <Text className="text-platinum font-display text-xl">
                 Mis Reservas
               </Text>
             </View>
           </View>
 
-          <View className="flex-row items-center bg-gold/15 border border-gold/40 px-3 py-1.5 rounded-full">
-            <Ionicons name="calendar" size={14} color={THEME_COLORS.gold} />
+          <View className="flex-row items-center bg-surface border border-gold/40 px-3 py-1.5 rounded-full">
+            <Ionicons name="calendar-outline" size={14} color={THEME_COLORS.gold} />
             <Text
               className="text-gold font-montserrat-bold text-xs ml-1.5"
               style={{ fontVariant: ['tabular-nums'] }}
@@ -120,15 +114,13 @@ export default function ScheduledTripsScreen() {
           {isLoading ? (
             <ScheduledTripSkeleton />
           ) : errorMsg ? (
-            <View className="flex-1 items-center justify-center px-6">
-              <LiquidGlassContainer
-                variant="danger"
-                className="rounded-3xl p-7 items-center justify-center w-full max-w-[340px]"
-              >
-                <View className="w-16 h-16 rounded-2xl bg-red-500/15 border border-red-500/40 items-center justify-center mb-4">
-                  <Ionicons name="alert-circle-outline" size={32} color="#F87171" />
+            <View className="flex-1 items-center justify-center px-4">
+              <View className="rounded-3xl p-7 items-center justify-center w-full max-w-[340px] bg-surface border border-danger/40 overflow-hidden">
+                <VisualGradient tone="surface" />
+                <View className="w-16 h-16 rounded-2xl bg-danger/15 border border-danger/40 items-center justify-center mb-4">
+                  <Ionicons name="alert-circle-outline" size={32} color={THEME_COLORS.danger} />
                 </View>
-                <Text className="text-white font-montserrat-bold text-lg mb-2 text-center">
+                <Text className="text-platinum font-display text-lg mb-2 text-center">
                   Error al cargar reservas
                 </Text>
                 <Text className="text-ash font-montserrat text-xs text-center mb-6 leading-5">
@@ -139,29 +131,29 @@ export default function ScheduledTripsScreen() {
                     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                     void refetch();
                   }}
-                  className="bg-gold w-full py-3.5 rounded-2xl items-center justify-center active:opacity-90 shadow-md shadow-gold/20"
+                  className="bg-gold w-full h-12 rounded-full items-center justify-center overflow-hidden active:opacity-90"
                 >
-                  <Text className="text-obsidian font-montserrat-bold text-xs tracking-widest uppercase">
+                  <VisualGradient tone="electrum" />
+                  <Text className="text-obsidian font-montserrat-bold text-sm">
                     Reintentar
                   </Text>
                 </TouchableOpacity>
-              </LiquidGlassContainer>
+              </View>
             </View>
           ) : trips.length === 0 ? (
             <View className="flex-1 items-center justify-center px-4 pb-12">
-              <LiquidGlassContainer
-                variant="gold"
-                className="rounded-[32px] p-8 items-center justify-center border border-gold/30 w-full max-w-[350px]"
-              >
-                <View className="w-20 h-20 rounded-3xl bg-gold/15 border border-gold/40 items-center justify-center mb-5 shadow-lg shadow-black">
-                  <Ionicons name="calendar-clear-outline" size={36} color={THEME_COLORS.gold} />
+              <View className="rounded-[28px] p-7 items-center justify-center bg-surface border border-charcoal w-full max-w-[350px] overflow-hidden">
+                <VisualGradient tone="benefit" />
+                {/* Image slot: scheduled-trips empty state illustration (recomendado 16:10 o 200x140 transparente, ej. calendario ejecutivo o auto VIP) */}
+                <View className="w-full h-32 rounded-2xl bg-field border border-charcoal items-center justify-center mb-5">
+                  <Ionicons name="calendar-clear-outline" size={38} color={THEME_COLORS.gold} />
                 </View>
-                <View className="bg-gold/15 border border-gold/30 px-3 py-1 rounded-full mb-3">
-                  <Text className="text-gold font-montserrat-bold text-[10px] uppercase tracking-widest">
+                <View className="bg-field border border-gold/35 px-3 py-1 rounded-full mb-3">
+                  <Text className="text-gold font-montserrat-bold text-[10px] uppercase tracking-[1.4px]">
                     AGENDA DESPEJADA
                   </Text>
                 </View>
-                <Text className="text-white font-montserrat-bold text-lg mb-2 text-center">
+                <Text className="text-platinum font-display text-xl mb-2 text-center">
                   Sin reservas programadas
                 </Text>
                 <Text className="text-ash font-montserrat text-xs text-center leading-5 mb-6">
@@ -172,14 +164,14 @@ export default function ScheduledTripsScreen() {
                     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     void refetch();
                   }}
-                  className="flex-row items-center bg-white/[0.07] border border-white/15 px-5 py-2.5 rounded-xl active:bg-white/15"
+                  className="flex-row items-center bg-field border border-charcoal px-5 py-3 rounded-full active:opacity-80"
                 >
                   <Ionicons name="refresh" size={14} color={THEME_COLORS.gold} />
                   <Text className="text-platinum font-montserrat-semibold text-xs ml-2">
                     Actualizar agenda
                   </Text>
                 </TouchableOpacity>
-              </LiquidGlassContainer>
+              </View>
             </View>
           ) : (
             <FlatList
@@ -187,24 +179,22 @@ export default function ScheduledTripsScreen() {
               keyExtractor={(item) => item.id}
               ListHeaderComponent={
                 <View className="mb-4">
-                  <LiquidGlassContainer
-                    variant="gold"
-                    className="rounded-3xl p-4 border border-gold/35"
-                  >
+                  <View className="rounded-3xl p-4 bg-surface border border-gold/35 overflow-hidden">
+                    <VisualGradient tone="benefit" />
                     <View className="flex-row items-center justify-between">
                       <View className="flex-1 mr-3">
-                        <Text className="text-gold font-montserrat-bold text-[10px] uppercase tracking-widest mb-1">
+                        <Text className="text-gold font-montserrat-semibold text-[10px] uppercase tracking-[1.4px] mb-1">
                           INGRESOS PROYECTADOS EN AGENDA
                         </Text>
                         <Text
-                          className="text-white font-montserrat-bold text-2xl"
+                          className="text-platinum font-display text-2xl"
                           style={{ fontVariant: ['tabular-nums'] }}
                         >
                           ${totalNetProjected.toLocaleString('es-AR')}
                           <Text className="text-ash font-montserrat-medium text-xs"> ARS</Text>
                         </Text>
                       </View>
-                      <View className="items-end bg-white/[0.05] border border-white/10 px-3.5 py-2 rounded-2xl">
+                      <View className="items-end bg-field border border-charcoal px-3.5 py-2 rounded-2xl">
                         <Text className="text-ash font-montserrat-semibold text-[10px] uppercase tracking-wider">
                           Modalidad
                         </Text>
@@ -215,7 +205,7 @@ export default function ScheduledTripsScreen() {
                         </Text>
                       </View>
                     </View>
-                  </LiquidGlassContainer>
+                  </View>
                 </View>
               }
               renderItem={({ item }) => (

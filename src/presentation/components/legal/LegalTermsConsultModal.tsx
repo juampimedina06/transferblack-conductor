@@ -17,6 +17,9 @@ import {
   openLegalUrl,
 } from '../../../core/legal/constants/legalUrls.constants';
 import { useLegalStore } from '../../legal/store/useLegalStore';
+import { Button } from '../ui/Button';
+import { CircleIconButton } from '../ui/CircleIconButton';
+import { THEME_COLORS } from '../../../core/constants/theme';
 
 interface LegalTermsConsultModalProps {
   visible: boolean;
@@ -58,39 +61,36 @@ export const LegalTermsConsultModal: React.FC<LegalTermsConsultModalProps> = ({
       >
         <View className="flex-1 flex-col">
           {/* Header */}
-          <View className="flex-row items-center justify-between px-5 pt-1 pb-4 border-b border-white/10">
+          <View className="flex-row items-center justify-between px-5 pt-1 pb-4 border-b border-charcoal">
             <View className="flex-row items-center flex-1 mr-3">
-              <View className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 items-center justify-center mr-3">
-                <Ionicons name="document-text" size={20} color="#60A5FA" />
+              <View className="w-11 h-11 rounded-2xl bg-field border border-charcoal items-center justify-center mr-3">
+                <Ionicons name="document-text-outline" size={20} color={THEME_COLORS.gold} />
               </View>
               <View className="flex-1">
-                <Text className="text-white font-montserrat-bold text-base leading-5">
-                  Marco Legal y Contrato
+                <Text className="text-platinum font-display text-lg leading-5">
+                  Marco legal y contrato
                 </Text>
-                <Text className="text-zinc-400 font-montserrat-medium text-xs mt-0.5">
+                <Text className="text-ash font-montserrat text-xs mt-0.5">
                   Versión {DRIVER_LEGAL_CONTRACT.version} · TransferBlack
                 </Text>
               </View>
             </View>
 
-            <TouchableOpacity
+            <CircleIconButton
+              icon="close"
+              accessibilityLabel="Cerrar modal de legales"
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 onClose();
               }}
-              accessibilityRole="button"
-              accessibilityLabel="Cerrar modal de legales"
-              className="w-10 h-10 rounded-full bg-white/10 items-center justify-center active:bg-white/20"
-            >
-              <Ionicons name="close" size={22} color="#E4E4E7" />
-            </TouchableOpacity>
+            />
           </View>
 
           {/* Acceptance status banner */}
           {acceptedVersion && (
-            <View className="mx-5 mt-3 flex-row items-center bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3">
-              <Ionicons name="checkmark-circle" size={18} color="#34D399" />
-              <Text className="text-emerald-400 font-montserrat-medium text-xs ml-2.5 flex-1">
+            <View className="mx-5 mt-3.5 flex-row items-center bg-[#0B261C] border border-success/35 rounded-2xl p-3.5">
+              <Ionicons name="checkmark-circle" size={18} color={THEME_COLORS.success} />
+              <Text className="text-success font-montserrat-medium text-xs ml-2.5 flex-1">
                 Aceptado por el conductor el {formattedAcceptedDate} (v{acceptedVersion})
               </Text>
             </View>
@@ -105,31 +105,31 @@ export const LegalTermsConsultModal: React.FC<LegalTermsConsultModalProps> = ({
             {DRIVER_LEGAL_CONTRACT.clauses.map((clause) => (
               <View
                 key={clause.id}
-                className="mb-3.5 p-4 rounded-2xl bg-white/[0.03] border border-white/10"
+                className="mb-3.5 p-4 rounded-3xl bg-surface border border-charcoal"
               >
                 <View className="flex-row items-center justify-between mb-1.5">
-                  <Text className="text-white font-montserrat-bold text-xs flex-1">
+                  <Text className="text-platinum font-montserrat-bold text-xs flex-1">
                     {clause.title}
                   </Text>
                   {clause.important && (
-                    <View className="bg-amber-500/20 px-2 py-0.5 rounded border border-amber-500/40 ml-2">
-                      <Text className="text-amber-400 font-montserrat-bold text-[9px]">
+                    <View className="bg-[#241E11] px-2.5 py-0.5 rounded-full border border-gold/40 ml-2">
+                      <Text className="text-gold font-montserrat-bold text-[9px]">
                         CLAVE
                       </Text>
                     </View>
                   )}
                 </View>
-                <Text className="text-zinc-300 font-montserrat-medium text-xs mb-2 leading-4">
+                <Text className="text-platinum/90 font-montserrat-medium text-xs mb-2 leading-4">
                   {clause.summary}
                 </Text>
-                <Text className="text-zinc-400 font-montserrat-regular text-[11px] leading-5">
+                <Text className="text-ash font-montserrat text-[11px] leading-5">
                   {clause.content}
                 </Text>
               </View>
             ))}
 
             <View className="p-3 mb-2 items-center">
-              <Text className="text-zinc-500 font-montserrat-medium text-[11px] text-center">
+              <Text className="text-ash-muted font-montserrat-medium text-[11px] text-center">
                 Jurisdicción: {DRIVER_LEGAL_CONTRACT.jurisdiction}
               </Text>
               <View className="flex-row items-center justify-center gap-4 mt-3">
@@ -164,20 +164,15 @@ export const LegalTermsConsultModal: React.FC<LegalTermsConsultModalProps> = ({
           </ScrollView>
 
           {/* Close button footer */}
-          <View className="px-5 pt-3 pb-2 border-t border-white/10 bg-obsidian">
-            <TouchableOpacity
+          <View className="px-5 pt-3 pb-2 border-t border-charcoal bg-obsidian">
+            <Button
+              label="Cerrar"
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 onClose();
               }}
-              accessibilityRole="button"
               accessibilityLabel="Entendido y cerrar"
-              className="w-full h-12 rounded-xl bg-zinc-800 border border-zinc-700 items-center justify-center active:bg-zinc-700"
-            >
-              <Text className="text-white font-montserrat-semibold text-xs">
-                Cerrar
-              </Text>
-            </TouchableOpacity>
+            />
           </View>
         </View>
       </View>

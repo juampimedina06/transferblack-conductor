@@ -232,11 +232,11 @@ export default function HomeLayout() {
           edges={['top', 'bottom']}
           className="flex-1 bg-obsidian items-center justify-center px-6"
         >
-          <View className="w-full max-w-sm rounded-3xl bg-[#12131A] border border-white/10 p-6 items-center">
-            <View className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/30 items-center justify-center mb-4">
-              <Ionicons name="cloud-offline-outline" size={28} color={THEME_COLORS.gold} />
+          <View className="w-full max-w-sm rounded-3xl bg-surface border border-charcoal p-6 items-center">
+            <View className="w-14 h-14 rounded-2xl bg-field border border-gold/30 items-center justify-center mb-4">
+              <Ionicons name="cloud-offline-outline" size={26} color={THEME_COLORS.gold} />
             </View>
-            <Text className="text-platinum font-montserrat-bold text-lg text-center mb-2">
+            <Text className="text-platinum font-display text-lg text-center mb-2">
               No pudimos verificar tu cuenta
             </Text>
             <Text className="text-ash font-montserrat text-sm text-center leading-5 mb-6">

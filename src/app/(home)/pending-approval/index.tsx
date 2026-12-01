@@ -10,6 +10,7 @@ import { useAuthStore } from '@/presentation/auth/store/useAuthStore';
 import { Button } from '@/presentation/components/ui/Button';
 import { DatePickerInput } from '@/presentation/components/ui/DatePickerInput';
 import { DocumentScannerModal } from '@/presentation/components/ui/DocumentScannerModal';
+import { VisualGradient } from '@/presentation/components/ui/VisualGradient';
 import { OnboardingService } from '@/presentation/onboarding/services/onboarding.service';
 import { DocumentType } from '@/presentation/onboarding/store/useOnboardingStore';
 import { PendingApprovalSkeleton } from './PendingApprovalSkeleton';
@@ -222,10 +223,10 @@ export default function PendingApprovalScreen() {
     return (
       <SafeAreaView className="flex-1 bg-obsidian px-6 justify-center items-center" edges={['top', 'bottom']}>
         <StatusBar style="light" />
-        <View className="w-16 h-16 rounded-full bg-red-500/15 border border-red-500/35 items-center justify-center mb-4">
-          <Ionicons name="cloud-offline-outline" size={30} color="#EF4444" />
+        <View className="w-16 h-16 rounded-2xl bg-danger/15 border border-danger/35 items-center justify-center mb-4">
+          <Ionicons name="cloud-offline-outline" size={30} color={THEME_COLORS.danger} />
         </View>
-        <Text className="text-platinum font-montserrat-bold text-lg text-center mb-2">
+        <Text className="text-platinum font-display text-lg text-center mb-2">
           No se pudo cargar tu solicitud
         </Text>
         <Text className="text-ash font-montserrat text-sm text-center leading-5 mb-6 max-w-xs">
@@ -472,9 +473,9 @@ export default function PendingApprovalScreen() {
       <StatusBar style="light" />
 
       {/* Top Navigation Bar */}
-      <View className="px-6 py-3 flex-row items-center justify-between border-b border-charcoal/40">
-        <View className="flex-row items-center gap-2">
-          <View className="w-7 h-7 rounded-lg bg-gold/10 border border-gold/40 items-center justify-center">
+      <View className="px-6 py-3.5 flex-row items-center justify-between border-b border-charcoal">
+        <View className="flex-row items-center gap-2.5">
+          <View className="w-8 h-8 rounded-xl bg-field border border-gold/40 items-center justify-center">
             <Ionicons name="shield-checkmark" size={16} color={THEME_COLORS.gold} />
           </View>
           <View>
@@ -490,7 +491,7 @@ export default function PendingApprovalScreen() {
 
       <ScrollView
         className="flex-1 px-6"
-        contentContainerStyle={{ paddingVertical: 28, paddingBottom: 40 }}
+        contentContainerStyle={{ paddingVertical: 24, paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -501,53 +502,53 @@ export default function PendingApprovalScreen() {
           />
         }
       >
-        {/* Status Aura Badge */}
+        {/* Status Hero & Image Slot */}
         <View className="items-center mb-6">
+          {/* Image slot: pending-approval hero / ilustración de auditoría TransferBlack (recomendado 16:9 o emblema vertical) */}
           <View
-            className="w-24 h-24 rounded-full items-center justify-center mb-4 border"
-            style={{
-              backgroundColor: isRejected ? 'rgba(239, 68, 68, 0.08)' : 'rgba(212, 175, 55, 0.08)',
-              borderColor: isRejected ? 'rgba(239, 68, 68, 0.25)' : 'rgba(212, 175, 55, 0.25)',
-            }}
+            className={`w-full h-36 rounded-3xl bg-surface border overflow-hidden items-center justify-center mb-5 ${
+              isRejected ? 'border-danger/35' : 'border-charcoal'
+            }`}
           >
+            <VisualGradient tone={isRejected ? 'surface' : 'benefit'} />
             <View
-              className="w-16 h-16 rounded-full items-center justify-center border"
-              style={{
-                backgroundColor: isRejected ? 'rgba(239, 68, 68, 0.15)' : 'rgba(212, 175, 55, 0.18)',
-                borderColor: isRejected ? 'rgba(239, 68, 68, 0.5)' : 'rgba(212, 175, 55, 0.5)',
-              }}
+              className={`w-16 h-16 rounded-2xl items-center justify-center border ${
+                isRejected
+                  ? 'bg-danger/15 border-danger/45'
+                  : 'bg-field border-gold/40'
+              }`}
             >
               <Ionicons
                 name={isRejected ? 'alert-circle-outline' : 'hourglass-outline'}
-                size={32}
-                color={isRejected ? '#EF4444' : THEME_COLORS.gold}
+                size={30}
+                color={isRejected ? THEME_COLORS.danger : THEME_COLORS.gold}
               />
             </View>
           </View>
 
           {/* Pill Badge */}
           <View
-            className="px-3.5 py-1 rounded-full border mb-3 flex-row items-center gap-1.5"
-            style={{
-              backgroundColor: isRejected ? 'rgba(239, 68, 68, 0.15)' : 'rgba(44, 44, 46, 0.9)',
-              borderColor: isRejected ? 'rgba(239, 68, 68, 0.4)' : 'rgba(212, 175, 55, 0.35)',
-            }}
+            className={`px-3.5 py-1 rounded-full border mb-3 flex-row items-center gap-1.5 ${
+              isRejected
+                ? 'bg-danger/15 border-danger/40'
+                : 'bg-surface border-gold/40'
+            }`}
           >
             <View
-              className="w-2 h-2 rounded-full"
-              style={{ backgroundColor: isRejected ? '#EF4444' : THEME_COLORS.gold }}
+              className={`w-2 h-2 rounded-full ${isRejected ? 'bg-danger' : 'bg-gold'}`}
             />
             <Text
-              className="font-montserrat-semibold text-xs tracking-wider uppercase"
-              style={{ color: isRejected ? '#EF4444' : THEME_COLORS.gold }}
+              className={`font-montserrat-semibold text-[11px] tracking-[1.2px] uppercase ${
+                isRejected ? 'text-danger' : 'text-gold'
+              }`}
             >
               {isRejected ? 'Solicitud Observada' : 'Solicitud en Revisión'}
             </Text>
           </View>
 
           {/* Title & Description */}
-          <Text className="text-2xl font-montserrat-bold text-platinum text-center mb-2">
-            {isRejected ? 'Postulación No Aprobada' : 'Solicitud en Revisión'}
+          <Text className="text-2xl font-display text-platinum text-center mb-2">
+            {isRejected ? 'Postulación no aprobada' : 'Solicitud en revisión'}
           </Text>
           <Text className="text-ash font-montserrat text-sm text-center leading-6 max-w-sm">
             {isRejected
@@ -558,13 +559,10 @@ export default function PendingApprovalScreen() {
 
         {/* Rejection Alert Box if applicable */}
         {isRejected && (
-          <View
-            className="w-full rounded-2xl p-4 mb-6 border"
-            style={{ backgroundColor: 'rgba(69, 10, 10, 0.35)', borderColor: 'rgba(239, 68, 68, 0.4)' }}
-          >
+          <View className="w-full rounded-3xl p-4 mb-6 bg-danger/10 border border-danger/40">
             <View className="flex-row items-center mb-2">
-              <Ionicons name="warning-outline" size={18} color="#EF4444" style={{ marginRight: 8 }} />
-              <Text className="text-red-400 font-montserrat-bold text-xs uppercase tracking-wider">
+              <Ionicons name="warning-outline" size={18} color={THEME_COLORS.danger} style={{ marginRight: 8 }} />
+              <Text className="text-danger font-montserrat-bold text-xs uppercase tracking-wider">
                 Motivo Informado por Auditoría
               </Text>
             </View>
@@ -572,16 +570,15 @@ export default function PendingApprovalScreen() {
               {driverData?.driverProfile?.rejectionReason ||
                 'Los documentos presentados o el vehículo no cumplen los requerimientos de la ordenanza vigente.'}
             </Text>
-            <Text className="text-red-300/90 font-montserrat-medium text-xs leading-5">
+            <Text className="text-danger/90 font-montserrat-medium text-xs leading-5">
               Podés corregir y reenviar los documentos observados directamente desde la sección Auditoría Documental más abajo.
             </Text>
           </View>
         )}
 
-
         {/* Estado del Proceso de Admisión (Timeline Dinámico Real) */}
-        <View className="w-full bg-charcoal/50 border border-charcoal rounded-2xl p-5 mb-6">
-          <Text className="text-xs font-montserrat-semibold text-gold uppercase tracking-wider mb-5">
+        <View className="w-full bg-surface border border-charcoal rounded-3xl p-5 mb-6">
+          <Text className="text-[11px] font-montserrat-semibold text-gold uppercase tracking-[1.4px] mb-5">
             Estado del Proceso de Admisión
           </Text>
 

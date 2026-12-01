@@ -78,10 +78,10 @@ export const EmergencyFAB = ({
           disabled={isSilentAlertBusy}
           activeOpacity={0.85}
           hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-          className={`w-12 h-12 rounded-full items-center justify-center shadow-lg shadow-black/50 border relative ${
+          className={`w-12 h-12 rounded-full items-center justify-center shadow-lg shadow-black/60 border relative ${
             isSilentAlertActive
-              ? 'bg-[#141720] border-gold/80'
-              : 'bg-[#12141C]/95 border-white/15'
+              ? 'bg-surface border-gold'
+              : 'bg-surface border-charcoal'
           }`}
           accessibilityRole="button"
           accessibilityState={{ selected: isSilentAlertActive }}
@@ -93,19 +93,19 @@ export const EmergencyFAB = ({
         >
           <Ionicons
             name="happy-outline"
-            size={24}
-            color={isSilentAlertActive ? THEME_COLORS.gold : '#E4E4E7'}
+            size={23}
+            color={isSilentAlertActive ? THEME_COLORS.gold : THEME_COLORS.platinum}
           />
 
           {/* Micro-indicador discreto de estado / cantidad de compañeros siguiendo */}
           {isSilentAlertActive && silentAlertFollowersCount > 0 ? (
-            <View className="min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500 items-center justify-center absolute -top-1 -right-1 border border-[#0E1015]">
+            <View className="min-w-[18px] h-[18px] px-1 rounded-full bg-success items-center justify-center absolute -top-1 -right-1 border border-obsidian">
               <Text className="text-[10px] font-montserrat-bold text-obsidian">
                 {silentAlertFollowersCount}
               </Text>
             </View>
           ) : isSilentAlertActive ? (
-            <View className="w-2.5 h-2.5 rounded-full bg-gold absolute top-0.5 right-0.5 border border-[#0E1015]" />
+            <View className="w-2.5 h-2.5 rounded-full bg-gold absolute top-0.5 right-0.5 border border-obsidian" />
           ) : null}
         </TouchableOpacity>
       )}
@@ -114,11 +114,11 @@ export const EmergencyFAB = ({
       <TouchableOpacity
         onPress={onPress}
         activeOpacity={0.85}
-        className="w-14 h-14 rounded-full bg-[#1A73E8] items-center justify-center shadow-lg shadow-black/50 border border-blue-400/30"
+        className="w-12 h-12 rounded-full bg-surface items-center justify-center shadow-lg shadow-black/60 border border-charcoal"
         accessibilityRole="button"
         accessibilityLabel="Abrir funciones de seguridad"
       >
-        <Ionicons name="shield" size={28} color="white" />
+        <Ionicons name="shield-checkmark-outline" size={22} color={THEME_COLORS.gold} />
       </TouchableOpacity>
     </Animated.View>
   );

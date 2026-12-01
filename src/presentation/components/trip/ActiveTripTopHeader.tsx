@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Trip } from '../../../core/trip/interface/trip.interface';
 import { THEME_COLORS } from '../../../core/constants/theme';
 import { useCourtesyTimer } from '../../trip/hooks/useCourtesyTimer';
-import { AmbientGlow } from '../ui/AmbientGlow';
+import { VisualGradient } from '../ui/VisualGradient';
 
 interface ActiveTripTopHeaderProps {
   trip: Trip;
@@ -85,39 +85,22 @@ export const ActiveTripTopHeader: React.FC<ActiveTripTopHeaderProps> = ({ trip }
   }
 
   return (
-    <View className="w-full px-3.5 pt-1.5">
-      <View className="w-full rounded-[26px] border border-white/20 p-3.5 shadow-2xl shadow-black flex-row items-center relative overflow-hidden">
-        {/* Frosted Glass Blur */}
-        <BlurView
-          intensity={Platform.OS === 'ios' ? 70 : 85}
-          tint="dark"
-          style={StyleSheet.absoluteFill}
-        />
-        <View
-          pointerEvents="none"
-          style={StyleSheet.absoluteFill}
-          className="bg-[#090A0F]/92"
-        />
-
-        {/* Ambient Radial Glow */}
-        <AmbientGlow
-          position="top-left"
-          height={140}
-          opacity={0.2}
-          color={accentColor}
-        />
-
-        {/* Specular top highlight */}
-        <View
-          pointerEvents="none"
-          className="absolute top-0 left-6 right-6 h-[1px] bg-white/30"
-        />
+    <View className="w-full px-4 pt-2">
+      <View className="w-full rounded-[24px] bg-surface border border-charcoal px-4 py-3.5 shadow-2xl shadow-black flex-row items-center relative overflow-hidden">
+        {Platform.OS === 'ios' && (
+          <BlurView
+            intensity={65}
+            tint="dark"
+            style={StyleSheet.absoluteFill}
+          />
+        )}
+        <VisualGradient tone="surface" />
 
         {/* Sculpted Maneuver Icon Box */}
         <View
-          className={`w-13 h-13 w-[52px] h-[52px] rounded-2xl border ${iconBoxClasses} items-center justify-center mr-3.5 shadow-lg shadow-black`}
+          className={`w-12 h-12 rounded-2xl border ${iconBoxClasses} items-center justify-center mr-3.5`}
         >
-          <Ionicons name={maneuverIcon} size={25} color={accentColor} />
+          <Ionicons name={maneuverIcon} size={22} color={accentColor} />
         </View>
 
         {/* Street & Maneuver Instructions */}
@@ -125,20 +108,20 @@ export const ActiveTripTopHeader: React.FC<ActiveTripTopHeaderProps> = ({ trip }
           <View className="flex-row items-center mb-0.5">
             <View className={`w-1.5 h-1.5 rounded-full mr-1.5 ${dotColorClasses}`} />
             <Text
-              className={`${kickerColorClasses} font-montserrat-bold text-[9px] tracking-widest uppercase`}
+              className={`${kickerColorClasses} font-montserrat-semibold text-[10px] tracking-[1.3px] uppercase`}
               numberOfLines={1}
             >
               {instructionLabel}
             </Text>
           </View>
           <Text
-            className="text-white font-montserrat-bold text-base leading-tight"
+            className="text-platinum font-display text-base leading-tight"
             numberOfLines={1}
           >
             {targetAddress}
           </Text>
           <Text
-            className="text-ash font-montserrat-medium text-[11px] mt-0.5"
+            className="text-ash font-montserrat text-[11px] mt-0.5"
             numberOfLines={1}
           >
             {secondaryText}
@@ -146,12 +129,12 @@ export const ActiveTripTopHeader: React.FC<ActiveTripTopHeaderProps> = ({ trip }
         </View>
 
         {/* HUD Telemetry Pill */}
-        <View className="bg-white/[0.06] border border-white/15 px-3 py-2 rounded-2xl items-center justify-center min-w-[70px]">
-          <Text className="text-ash font-montserrat-bold text-[8px] uppercase tracking-widest mb-0.5">
+        <View className="bg-field border border-charcoal px-3 py-2 rounded-2xl items-center justify-center min-w-[70px]">
+          <Text className="text-ash font-montserrat-semibold text-[9px] uppercase tracking-widest mb-0.5">
             {badgeLabel}
           </Text>
           <Text
-            className={`${badgeValueColor} font-montserrat-bold text-xs`}
+            className={`${badgeValueColor} font-display text-xs`}
             style={{ fontVariant: ['tabular-nums'] }}
           >
             {badgeValue}

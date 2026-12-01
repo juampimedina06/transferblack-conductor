@@ -9,6 +9,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import {
   Trip,
@@ -16,6 +17,7 @@ import {
   getPaymentMethodInfo,
 } from '../../../core/trip/interface/trip.interface';
 import { THEME_COLORS } from '../../../core/constants/theme';
+import { VisualGradient } from '../ui/VisualGradient';
 import { SlideToComplete } from './ui/SlideToComplete';
 import { getTripOfferTheme } from './theme/tripOfferTheme';
 
@@ -138,27 +140,27 @@ export const PassengerProfileRow: React.FC<PassengerProfileRowProps> = ({
   return (
     <View className="flex-row items-center justify-between">
       <View className="flex-row items-center flex-1 mr-3">
-        <View className="w-10 h-10 rounded-full bg-white/[0.08] items-center justify-center mr-3">
-          <Text className="font-montserrat-semibold text-sm text-white">{avatarLetter}</Text>
+        <View className="w-12 h-12 rounded-full bg-field border border-charcoal items-center justify-center mr-3">
+          <Text className="font-montserrat-bold text-base text-platinum">{avatarLetter}</Text>
         </View>
 
         <View className="flex-1">
-          <Text numberOfLines={1} className="font-montserrat-semibold text-[15px] text-white">
+          <Text numberOfLines={1} className="font-montserrat-bold text-[17px] text-platinum">
             {name}
           </Text>
           <View className="flex-row items-center mt-0.5">
-            <Ionicons name="star" size={11} color={THEME_COLORS.gold} />
-            <Text className="font-montserrat-medium text-xs text-white/60 ml-1">
+            <Ionicons name="star" size={12} color={THEME_COLORS.gold} />
+            <Text className="font-montserrat-semibold text-xs text-gold ml-1">
               {rating}
             </Text>
-            <Text numberOfLines={1} className="font-montserrat text-xs text-white/45 ml-1.5 flex-1">
+            <Text numberOfLines={1} className="font-montserrat text-xs text-ash ml-1.5 flex-1">
               · {preferences.length > 0 ? preferences.slice(0, 2).join(', ') : 'Pasajero VIP'}
             </Text>
           </View>
         </View>
       </View>
 
-      <View className="flex-row items-center gap-2">
+      <View className="flex-row items-center gap-2.5">
         {onChat && (
           <TouchableOpacity
             onPress={handleChat}
@@ -166,21 +168,22 @@ export const PassengerProfileRow: React.FC<PassengerProfileRowProps> = ({
             hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             accessibilityRole="button"
             accessibilityLabel="Chatear con el pasajero"
-            className="w-11 h-11 rounded-full bg-white/[0.08] items-center justify-center active:bg-white/15"
+            className="w-11 h-11 rounded-full bg-field border border-charcoal items-center justify-center active:opacity-80"
           >
-            <Ionicons name="chatbubble-outline" size={18} color="#FFFFFF" />
+            <Ionicons name="chatbubble-outline" size={18} color={THEME_COLORS.platinum} />
           </TouchableOpacity>
         )}
 
         <TouchableOpacity
           onPress={handleCall}
-          activeOpacity={0.75}
+          activeOpacity={0.8}
           hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
           accessibilityRole="button"
           accessibilityLabel="Llamar al pasajero"
-          className="w-11 h-11 rounded-full bg-gold/15 items-center justify-center active:bg-gold/25"
+          className="w-11 h-11 rounded-full bg-gold items-center justify-center overflow-hidden active:opacity-85"
         >
-          <Ionicons name="call-outline" size={18} color={THEME_COLORS.gold} />
+          <VisualGradient tone="electrum" />
+          <Ionicons name="call-outline" size={18} color={THEME_COLORS.obsidian} />
         </TouchableOpacity>
       </View>
     </View>
@@ -204,26 +207,26 @@ export const RouteAddressRow: React.FC<RouteAddressRowProps> = ({
 
   return (
     <View className="flex-row items-start">
-      <View className="w-5 items-center pt-1.5 mr-2.5">
+      <View className="w-5 items-center pt-1 mr-2.5">
         {isPickup ? (
-          <View className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+          <View className="w-2.5 h-2.5 rounded-full bg-success" />
         ) : (
-          <Ionicons name="location" size={16} color={THEME_COLORS.gold} />
+          <View className="w-2.5 h-2.5 rounded-full bg-gold" />
         )}
       </View>
 
       <View className="flex-1">
-        <Text className="font-montserrat-medium text-[11px] text-white/45 mb-0.5">
-          {isPickup ? 'Punto de retiro' : 'Destino'}
+        <Text className="font-montserrat-semibold text-[10px] text-ash uppercase tracking-[1.3px] mb-0.5">
+          {isPickup ? 'PUNTO DE RETIRO' : 'DESTINO'}
         </Text>
         <Text
           numberOfLines={isSingleLine ? 1 : 2}
-          className="font-montserrat-medium text-sm text-white leading-5"
+          className="font-montserrat-medium text-sm text-platinum leading-5"
         >
           {address || (isPickup ? 'Punto de encuentro' : 'Destino fijado')}
         </Text>
         {subtitle && (
-          <Text numberOfLines={1} className="font-montserrat text-xs text-white/45 mt-0.5">
+          <Text numberOfLines={1} className="font-montserrat text-xs text-ash mt-0.5">
             {subtitle}
           </Text>
         )}
@@ -382,28 +385,32 @@ export const RideCard: React.FC<RideCardProps> = ({
 
   return (
     <View
-      className={`w-full rounded-t-3xl bg-[#0E1015] border-t border-white/10 px-4 ${
-        isCompactInProgress ? 'pt-3' : 'pt-3'
-      }`}
-      style={{ paddingBottom: Math.max(effectiveBottomInset, 12) }}
+      className="w-full rounded-t-[28px] bg-surface border-t border-charcoal px-5 pt-3 overflow-hidden"
+      style={{ paddingBottom: Math.max(effectiveBottomInset, 14) }}
       accessible={true}
       accessibilityRole="summary"
     >
+      <VisualGradient tone="sheet" />
+
+      {/* Handle sutil */}
+      <View className="w-11 h-1 rounded-full bg-charcoal self-center mb-3" />
+
       {/* Header compacto (omitido en IN_PROGRESS para mantener la barra mínima) */}
       {!isCompactInProgress && (
         <>
           <View className="flex-row items-center justify-between">
             <View className="flex-1 items-start mr-2">
               {status === 'SEARCHING' && (
-                <StatusBadge label="Buscando viaje" variant="gold" />
+                <StatusBadge label="Buscando viaje" variant="gold" pulse={false} />
               )}
               {status === 'DRIVER_ASSIGNED' && (
-                <StatusBadge label="En camino al retiro" variant="gold" />
+                <StatusBadge label="En camino al retiro" variant="gold" pulse={false} />
               )}
               {status === 'ARRIVING' && (
                 <StatusBadge
                   label={isCourtesyExpired ? 'Tiempo tarifado' : 'En punto de retiro'}
                   variant={isCourtesyExpired ? 'rose' : 'emerald'}
+                  pulse={false}
                 />
               )}
               {status === 'COMPLETED' && (
@@ -413,7 +420,7 @@ export const RideCard: React.FC<RideCardProps> = ({
 
             {telemetryText.length > 0 && status !== 'COMPLETED' && (
               <Text
-                className="font-montserrat-semibold text-xs text-white/75"
+                className="font-montserrat-medium text-[13px] text-ash"
                 style={{ fontVariant: ['tabular-nums'] }}
               >
                 {telemetryText}
@@ -421,7 +428,19 @@ export const RideCard: React.FC<RideCardProps> = ({
             )}
           </View>
 
-          <View className="h-px bg-white/[0.07] my-2.5" />
+          {/* Divisor dorado con degradé */}
+          <View className="w-full h-[2px] my-3.5">
+            <Svg width="100%" height="2">
+              <Defs>
+                <LinearGradient id="ride-gold-divider" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <Stop offset="0%" stopColor={THEME_COLORS.gold} stopOpacity="0" />
+                  <Stop offset="50%" stopColor="#F3E5AB" stopOpacity="0.9" />
+                  <Stop offset="100%" stopColor={THEME_COLORS.gold} stopOpacity="0" />
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="2" fill="url(#ride-gold-divider)" />
+            </Svg>
+          </View>
         </>
       )}
 
@@ -489,7 +508,7 @@ export const RideCard: React.FC<RideCardProps> = ({
             </View>
           )}
 
-          <View className="w-full mt-3">
+          <View className="w-full mt-4">
             <TouchableOpacity
               onPress={() => {
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -500,15 +519,18 @@ export const RideCard: React.FC<RideCardProps> = ({
               accessibilityRole="button"
               accessibilityLabel="Notificar llegada al punto de retiro"
               accessibilityState={{ disabled: isLoading }}
-              className="w-full h-[48px] rounded-2xl bg-gold items-center justify-center active:opacity-90"
+              className="w-full h-14 rounded-full bg-platinum flex-row items-center justify-center relative overflow-hidden active:opacity-90"
             >
-              {isLoading ? (
-                <ActivityIndicator size="small" color="#0A0A0C" />
-              ) : (
-                <Text className="font-montserrat-bold text-sm text-obsidian">
-                  Llegué al punto de retiro
-                </Text>
-              )}
+              <View className="absolute left-1.5 w-11 h-11 rounded-full bg-obsidian items-center justify-center">
+                {isLoading ? (
+                  <ActivityIndicator size="small" color={THEME_COLORS.platinum} />
+                ) : (
+                  <Ionicons name="arrow-forward" size={19} color={THEME_COLORS.platinum} />
+                )}
+              </View>
+              <Text className="font-montserrat-bold text-[15px] text-obsidian pl-6">
+                {isLoading ? 'Notificando llegada...' : 'Llegué al punto de retiro'}
+              </Text>
             </TouchableOpacity>
 
             {onCancel && (
@@ -517,9 +539,9 @@ export const RideCard: React.FC<RideCardProps> = ({
                 activeOpacity={0.7}
                 accessibilityRole="button"
                 accessibilityLabel="Cancelar viaje asignado"
-                className="min-h-[40px] items-center justify-center mt-0.5"
+                className="min-h-[44px] items-center justify-center mt-1"
               >
-                <Text className="font-montserrat-medium text-xs text-white/45">
+                <Text className="font-montserrat-semibold text-sm text-danger">
                   Cancelar viaje
                 </Text>
               </TouchableOpacity>
@@ -623,17 +645,18 @@ export const RideCard: React.FC<RideCardProps> = ({
                   : 'Ingresar PIN para iniciar viaje'
               }
               accessibilityState={{ disabled: isLoading }}
-              className={`w-full h-[48px] rounded-2xl items-center justify-center ${
+              className={`w-full h-14 rounded-full items-center justify-center overflow-hidden ${
                 canStart
                   ? 'bg-gold active:opacity-90'
-                  : 'bg-gold/15 border border-gold/40 active:bg-gold/25'
+                  : 'bg-field border border-gold/45 active:opacity-85'
               }`}
             >
+              {canStart && <VisualGradient tone="electrum" />}
               {isLoading ? (
-                <ActivityIndicator size="small" color={canStart ? '#0A0A0C' : THEME_COLORS.gold} />
+                <ActivityIndicator size="small" color={canStart ? THEME_COLORS.obsidian : THEME_COLORS.gold} />
               ) : (
                 <Text
-                  className={`font-montserrat-bold text-sm ${
+                  className={`font-montserrat-bold text-base ${
                     canStart ? 'text-obsidian' : 'text-gold'
                   }`}
                 >
@@ -643,7 +666,7 @@ export const RideCard: React.FC<RideCardProps> = ({
             </TouchableOpacity>
 
             {isPinRequired && !isPinComplete && (
-              <Text className="font-montserrat text-[11px] text-white/45 text-center mt-1.5">
+              <Text className="font-montserrat text-[11px] text-ash text-center mt-2">
                 El destino se habilitará al validar el PIN del pasajero.
               </Text>
             )}
@@ -654,9 +677,9 @@ export const RideCard: React.FC<RideCardProps> = ({
                 activeOpacity={0.7}
                 accessibilityRole="button"
                 accessibilityLabel="Cancelar viaje o reportar pasajero ausente"
-                className="min-h-[40px] items-center justify-center mt-0.5"
+                className="min-h-[44px] items-center justify-center mt-1"
               >
-                <Text className="font-montserrat-medium text-xs text-white/45">
+                <Text className="font-montserrat-semibold text-xs text-danger">
                   Cancelar / Pasajero ausente
                 </Text>
               </TouchableOpacity>

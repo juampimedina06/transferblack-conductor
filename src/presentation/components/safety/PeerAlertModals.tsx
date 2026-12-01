@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
   Modal,
   Text,
   TouchableOpacity,
@@ -11,6 +10,8 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { THEME_COLORS } from '@/core/constants/theme';
+import { Button } from '@/presentation/components/ui/Button';
+import { CircleIconButton } from '@/presentation/components/ui/CircleIconButton';
 import {
   followPeerAlert,
   unfollowPeerAlert,
@@ -106,28 +107,28 @@ export const PeerAlertModals: React.FC = () => {
         onRequestClose={() => setIncomingAlert(null)}
       >
         <View className="flex-1 bg-black/80 justify-center px-5">
-          <View className="w-full max-w-[380px] self-center rounded-3xl bg-[#11131A] border border-gold/40 p-6">
+          <View className="w-full max-w-[380px] self-center rounded-3xl bg-surface border border-gold/40 p-6">
             <View className="flex-row items-center mb-4">
-              <View className="w-12 h-12 rounded-full bg-gold/15 items-center justify-center mr-3.5">
+              <View className="w-12 h-12 rounded-2xl bg-field border border-gold/40 items-center justify-center mr-3.5">
                 <Ionicons name="shield-half" size={24} color={THEME_COLORS.gold} />
               </View>
               <View className="flex-1">
-                <Text className="text-gold font-montserrat-bold text-[11px] uppercase tracking-widest">
+                <Text className="text-gold font-montserrat-bold text-[11px] uppercase tracking-[1.2px]">
                   Respaldo en ruta
                 </Text>
-                <Text className="text-white font-montserrat-bold text-base mt-0.5">
+                <Text className="text-platinum font-display text-lg mt-0.5 leading-6">
                   Un compañero pidió retaguardia
                 </Text>
               </View>
             </View>
 
             {incomingAlert && (
-              <View className="border-t border-b border-white/[0.08] py-3.5 mb-5 gap-1.5">
-                <Text className="text-white font-montserrat-semibold text-sm">
+              <View className="rounded-2xl bg-obsidian/70 border border-charcoal p-4 mb-5 gap-1">
+                <Text className="text-platinum font-montserrat-bold text-sm">
                   {incomingAlert.driverName}
                 </Text>
                 {(incomingAlert.vehicleLabel || incomingAlert.plate) && (
-                  <Text className="text-white/65 font-montserrat text-xs">
+                  <Text className="text-ash font-montserrat text-xs">
                     {[incomingAlert.vehicleLabel, incomingAlert.plate]
                       .filter(Boolean)
                       .join(' · ')}
@@ -142,42 +143,25 @@ export const PeerAlertModals: React.FC = () => {
               </View>
             )}
 
-            <TouchableOpacity
+            <Button
+              label="Ver auto en mapa"
+              isLoading={isFollowingBusy}
+              disabled={isFollowingBusy}
               onPress={() => {
                 void handleFollow();
               }}
-              disabled={isFollowingBusy}
-              activeOpacity={0.85}
-              accessibilityRole="button"
               accessibilityLabel="Ver vehículo del compañero en el mapa"
-              className="w-full h-[52px] rounded-2xl bg-gold items-center justify-center flex-row"
-            >
-              {isFollowingBusy ? (
-                <ActivityIndicator size="small" color="#0A0A0C" />
-              ) : (
-                <>
-                  <Ionicons
-                    name="car-sport"
-                    size={18}
-                    color="#0A0A0C"
-                    style={{ marginRight: 8 }}
-                  />
-                  <Text className="text-obsidian font-montserrat-bold text-sm">
-                    Ver auto en mapa (Retaguardia)
-                  </Text>
-                </>
-              )}
-            </TouchableOpacity>
+            />
 
             <TouchableOpacity
               onPress={() => setIncomingAlert(null)}
               disabled={isFollowingBusy}
-              activeOpacity={0.7}
+              activeOpacity={0.75}
               accessibilityRole="button"
               accessibilityLabel="Descartar alerta de respaldo"
-              className="w-full min-h-[44px] items-center justify-center mt-1.5"
+              className="w-full min-h-[48px] rounded-full bg-field border border-charcoal items-center justify-center mt-2.5"
             >
-              <Text className="text-white/50 font-montserrat-medium text-xs">
+              <Text className="text-ash font-montserrat-semibold text-xs">
                 Ahora no puedo
               </Text>
             </TouchableOpacity>
@@ -191,7 +175,7 @@ export const PeerAlertModals: React.FC = () => {
           className="absolute left-4 right-4 z-[120]"
           style={{ top: Math.max(insets.top, 12) + 8 }}
         >
-          <View className="rounded-2xl bg-[#11131A]/95 border border-gold/50 px-4 py-3 flex-row items-center justify-between shadow-lg shadow-black">
+          <View className="rounded-3xl bg-surface border border-gold/45 px-4 py-3.5 flex-row items-center justify-between shadow-lg shadow-black">
             <TouchableOpacity
               onPress={handleCenterOnPeer}
               activeOpacity={0.8}
@@ -200,12 +184,12 @@ export const PeerAlertModals: React.FC = () => {
               accessibilityLabel={`Centrar mapa en el vehículo de ${followingAlert.driverName}`}
             >
               <View className="flex-row items-center">
-                <View className="w-2 h-2 rounded-full bg-emerald-400 mr-1.5" />
-                <Text className="text-gold font-montserrat-bold text-[10px] uppercase tracking-widest">
+                <View className="w-2 h-2 rounded-full bg-success mr-1.5" />
+                <Text className="text-gold font-montserrat-bold text-[10px] uppercase tracking-[1.2px]">
                   Auto compañero en vivo
                 </Text>
               </View>
-              <Text numberOfLines={1} className="text-white font-montserrat-semibold text-sm mt-0.5">
+              <Text numberOfLines={1} className="text-platinum font-montserrat-bold text-sm mt-0.5">
                 {followingAlert.driverName}
                 {followingAlert.plate ? ` · ${followingAlert.plate}` : ''}
               </Text>
@@ -224,21 +208,17 @@ export const PeerAlertModals: React.FC = () => {
                 accessibilityLabel="Centrar mapa en el auto del compañero"
                 className="w-11 h-11 rounded-full bg-gold items-center justify-center"
               >
-                <Ionicons name="locate" size={19} color="#0A0A0C" />
+                <Ionicons name="locate" size={19} color={THEME_COLORS.obsidian} />
               </TouchableOpacity>
 
-              <TouchableOpacity
+              <CircleIconButton
+                icon="close"
+                disabled={isFollowingBusy}
+                accessibilityLabel="Dejar de seguir al compañero"
                 onPress={() => {
                   void handleStopFollowing();
                 }}
-                disabled={isFollowingBusy}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel="Dejar de seguir al compañero"
-                className="w-11 h-11 rounded-full bg-white/10 items-center justify-center"
-              >
-                <Ionicons name="close" size={18} color="#FFFFFF" />
-              </TouchableOpacity>
+              />
             </View>
           </View>
         </View>

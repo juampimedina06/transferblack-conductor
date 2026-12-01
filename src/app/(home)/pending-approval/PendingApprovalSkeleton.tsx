@@ -26,9 +26,9 @@ export function PendingApprovalSkeleton() {
         contentContainerStyle={{ paddingVertical: 28, paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Status Aura Badge Skeleton */}
+        {/* Status Hero Skeleton */}
         <View className="items-center mb-6">
-          <SkeletonBox className="w-24 h-24 rounded-full mb-4" />
+          <SkeletonBox className="w-full h-36 rounded-3xl mb-5" />
           
           {/* Pill Badge Skeleton */}
           <SkeletonBox className="w-40 h-6 rounded-full mb-3" />
@@ -40,7 +40,7 @@ export function PendingApprovalSkeleton() {
         </View>
 
         {/* Vehicle Card Skeleton */}
-        <View className="w-full bg-charcoal/20 border border-charcoal/50 rounded-2xl p-4 mb-6">
+        <View className="w-full bg-surface border border-charcoal rounded-3xl p-4 mb-6">
           <View className="flex-row items-center justify-between mb-3">
             <SkeletonBox className="w-32 h-4 rounded-sm" />
             <SkeletonBox className="w-20 h-6 rounded-md" />
@@ -50,7 +50,7 @@ export function PendingApprovalSkeleton() {
         </View>
 
         {/* Progress Pipeline Card Skeleton */}
-        <View className="w-full bg-charcoal/30 border border-charcoal/50 rounded-2xl p-5 mb-6">
+        <View className="w-full bg-surface border border-charcoal rounded-3xl p-5 mb-6">
           <SkeletonBox className="w-48 h-4 rounded-sm mb-5" />
 
           {/* Step 1 */}

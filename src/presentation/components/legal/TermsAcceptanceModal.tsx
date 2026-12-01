@@ -18,6 +18,8 @@ import {
   openLegalUrl,
 } from '../../../core/legal/constants/legalUrls.constants';
 import { useLegalStore } from '../../legal/store/useLegalStore';
+import { Button } from '../ui/Button';
+import { THEME_COLORS } from '../../../core/constants/theme';
 
 interface TermsAcceptanceModalProps {
   visible: boolean;
@@ -65,30 +67,30 @@ export const TermsAcceptanceModal: React.FC<TermsAcceptanceModalProps> = ({
       >
         <View className="flex-1 flex-col">
           {/* Header */}
-          <View className="px-5 pt-1 pb-4 border-b border-white/10">
+          <View className="px-5 pt-1 pb-4 border-b border-charcoal">
             <View className="flex-row items-center justify-between mb-2.5">
               <View className="flex-row items-center flex-1 mr-3">
-                <View className="w-11 h-11 rounded-2xl bg-gold/15 border border-gold/40 items-center justify-center mr-3">
-                  <Ionicons name="shield-checkmark" size={24} color="#D4AF37" />
+                <View className="w-11 h-11 rounded-2xl bg-field border border-charcoal items-center justify-center mr-3">
+                  <Ionicons name="shield-checkmark-outline" size={22} color={THEME_COLORS.gold} />
                 </View>
                 <View className="flex-1">
-                  <Text className="text-white font-montserrat-bold text-base leading-5">
-                    Términos Legales del Conductor
+                  <Text className="text-platinum font-display text-lg leading-5">
+                    Términos legales
                   </Text>
-                  <Text className="text-zinc-400 font-montserrat-medium text-xs mt-0.5">
+                  <Text className="text-ash font-montserrat text-xs mt-0.5">
                     TransferBlack · Córdoba, Argentina
                   </Text>
                 </View>
               </View>
 
-              <View className="bg-gold/15 border border-gold/30 px-2.5 py-1 rounded-full">
+              <View className="bg-[#241E11] border border-gold/40 px-2.5 py-1 rounded-full">
                 <Text className="text-gold font-montserrat-bold text-[10px]">
                   v{DRIVER_LEGAL_CONTRACT.version}
                 </Text>
               </View>
             </View>
 
-            <Text className="text-zinc-400 font-montserrat-medium text-xs leading-4">
+            <Text className="text-ash font-montserrat text-xs leading-4">
               Contrato de intermediación y condiciones de servicio para operar en la plataforma.
             </Text>
           </View>
@@ -102,35 +104,35 @@ export const TermsAcceptanceModal: React.FC<TermsAcceptanceModalProps> = ({
             {DRIVER_LEGAL_CONTRACT.clauses.map((clause) => (
               <View
                 key={clause.id}
-                className={`mb-3 p-4 rounded-2xl border ${
+                className={`mb-3 p-4 rounded-3xl border ${
                   clause.important
-                    ? 'bg-gold/[0.08] border-gold/30'
-                    : 'bg-white/[0.03] border-white/10'
+                    ? 'bg-[#241E11]/60 border-gold/35'
+                    : 'bg-surface border-charcoal'
                 }`}
               >
                 <View className="flex-row items-center justify-between mb-1.5">
-                  <Text className="text-white font-montserrat-bold text-xs flex-1">
+                  <Text className="text-platinum font-montserrat-bold text-xs flex-1">
                     {clause.title}
                   </Text>
                   {clause.important && (
-                    <View className="bg-gold/20 px-2 py-0.5 rounded border border-gold/40 ml-2">
+                    <View className="bg-[#241E11] px-2.5 py-0.5 rounded-full border border-gold/40 ml-2">
                       <Text className="text-gold font-montserrat-bold text-[9px]">
                         IMPORTANTE
                       </Text>
                     </View>
                   )}
                 </View>
-                <Text className="text-zinc-300 font-montserrat-medium text-xs mb-1.5 leading-4">
+                <Text className="text-platinum/90 font-montserrat-medium text-xs mb-1.5 leading-4">
                   {clause.summary}
                 </Text>
-                <Text className="text-zinc-400 font-montserrat text-[11px] leading-5">
+                <Text className="text-ash font-montserrat text-[11px] leading-5">
                   {clause.content}
                 </Text>
               </View>
             ))}
 
             <View className="p-3 items-center">
-              <Text className="text-zinc-500 font-montserrat-medium text-[11px] text-center">
+              <Text className="text-ash-muted font-montserrat-medium text-[11px] text-center">
                 Vigencia: {DRIVER_LEGAL_CONTRACT.effectiveDate} · {DRIVER_LEGAL_CONTRACT.jurisdiction}
               </Text>
               <View className="flex-row items-center justify-center gap-4 mt-3">
@@ -165,7 +167,7 @@ export const TermsAcceptanceModal: React.FC<TermsAcceptanceModalProps> = ({
           </ScrollView>
 
           {/* Sticky Bottom Actions */}
-          <View className="px-5 pt-3 pb-2 border-t border-white/10 bg-obsidian">
+          <View className="px-5 pt-3 pb-2 border-t border-charcoal bg-obsidian">
             {/* Explicit Acceptance Checkbox */}
             <Pressable
               onPress={() => {
@@ -175,18 +177,18 @@ export const TermsAcceptanceModal: React.FC<TermsAcceptanceModalProps> = ({
               accessibilityRole="checkbox"
               accessibilityState={{ checked: hasAgreed }}
               accessibilityLabel="Acepto los Términos y Condiciones y Deslinde de Responsabilidad"
-              className="flex-row items-center p-3.5 mb-3 rounded-2xl bg-white/[0.04] border border-white/10 active:opacity-80"
+              className="flex-row items-center p-3.5 mb-3 rounded-2xl bg-surface border border-charcoal active:opacity-80"
             >
               <View
                 className={`w-5 h-5 rounded-md border items-center justify-center mr-3 ${
                   hasAgreed
                     ? 'bg-gold border-gold'
-                    : 'bg-zinc-800 border-zinc-600'
+                    : 'bg-field border-charcoal'
                 }`}
               >
-                {hasAgreed && <Ionicons name="checkmark" size={14} color="#0A0A0C" />}
+                {hasAgreed && <Ionicons name="checkmark" size={14} color={THEME_COLORS.obsidian} />}
               </View>
-              <Text className="text-zinc-200 font-montserrat-medium text-xs flex-1 leading-4">
+              <Text className="text-platinum font-montserrat-medium text-xs flex-1 leading-4">
                 He leído y acepto el{' '}
                 <Text className="text-gold font-montserrat-bold">
                   Contrato de Intermediación
@@ -197,38 +199,28 @@ export const TermsAcceptanceModal: React.FC<TermsAcceptanceModalProps> = ({
 
             {/* Action Buttons */}
             <View className="flex-row gap-3">
-              <TouchableOpacity
-                onPress={handleCancel}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel="Cancelar y no conectar"
-                className="flex-1 h-12 rounded-xl bg-zinc-800/80 border border-zinc-700/60 items-center justify-center"
-              >
-                <Text className="text-zinc-300 font-montserrat-semibold text-xs">
-                  Desconectar
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={handleConfirm}
-                disabled={!hasAgreed}
-                activeOpacity={0.85}
-                accessibilityRole="button"
-                accessibilityLabel="Aceptar términos y continuar conexión"
-                className={`flex-1 h-12 rounded-xl items-center justify-center border shadow-lg ${
-                  hasAgreed
-                    ? 'bg-gold border-gold'
-                    : 'bg-zinc-800/40 border-zinc-700/30 opacity-40'
-                }`}
-              >
-                <Text
-                  className={`font-montserrat-bold text-xs ${
-                    hasAgreed ? 'text-obsidian' : 'text-zinc-500'
-                  }`}
+              <View className="flex-1">
+                <TouchableOpacity
+                  onPress={handleCancel}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancelar y no conectar"
+                  className="w-full min-h-[56px] rounded-full bg-field border border-charcoal items-center justify-center"
                 >
-                  Aceptar y Conectar
-                </Text>
-              </TouchableOpacity>
+                  <Text className="text-platinum font-montserrat-bold text-sm">
+                    Desconectar
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <View className="flex-1">
+                <Button
+                  label="Aceptar"
+                  onPress={handleConfirm}
+                  disabled={!hasAgreed}
+                  accessibilityLabel="Aceptar términos y continuar conexión"
+                />
+              </View>
             </View>
           </View>
         </View>

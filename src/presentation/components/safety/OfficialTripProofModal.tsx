@@ -3,17 +3,15 @@ import {
   Modal,
   View,
   Text,
-  TouchableOpacity,
   ScrollView,
-  Platform,
-  StyleSheet,
 } from 'react-native';
-import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { THEME_COLORS } from '../../../core/constants/theme';
 import { Trip } from '../../../core/trip/interface/trip.interface';
 import { UserProfile } from '../../../core/auth/interface/auth.interface';
+import { Button } from '../ui/Button';
+import { CircleIconButton } from '../ui/CircleIconButton';
 
 interface OfficialTripProofModalProps {
   visible: boolean;
@@ -52,85 +50,69 @@ export const OfficialTripProofModal: React.FC<OfficialTripProofModalProps> = ({
       onRequestClose={onClose}
     >
       <View className="flex-1 bg-black/80 justify-end">
-        <View className="bg-[#0B0C10] rounded-t-[32px] border-t border-white/20 max-h-[90%] pb-8 shadow-2xl relative overflow-hidden">
-          {/* Blur Glass Layer */}
-          <BlurView
-            intensity={Platform.OS === 'ios' ? 70 : 90}
-            tint="dark"
-            style={StyleSheet.absoluteFill}
-          />
-          <View
-            pointerEvents="none"
-            style={StyleSheet.absoluteFill}
-            className="bg-[#0A0A0C]/90"
-          />
-
-          {/* Top highlight line */}
-          <View
-            pointerEvents="none"
-            className="absolute top-0 left-8 right-8 h-[1px] bg-white/30 rounded-full"
-          />
-
+        <View className="bg-surface rounded-t-[32px] border-t border-charcoal max-h-[90%] pb-6 shadow-2xl">
           {/* Handle */}
-          <View className="w-10 h-1 bg-white/25 rounded-full self-center mt-3 mb-2" />
+          <View className="w-12 h-1 bg-charcoal rounded-full self-center mt-3 mb-4" />
 
           {/* Header */}
-          <View className="px-5 pt-2 pb-3.5 flex-row items-center justify-between border-b border-white/10">
-            <TouchableOpacity
+          <View className="px-5 pb-4 flex-row items-center justify-between border-b border-charcoal">
+            <View className="flex-row items-center flex-1 mr-3">
+              <View className="w-11 h-11 rounded-2xl bg-field border border-charcoal items-center justify-center mr-3">
+                <Ionicons name="shield-checkmark-outline" size={20} color={THEME_COLORS.gold} />
+              </View>
+              <View className="flex-1">
+                <Text className="text-platinum font-display text-lg">
+                  Comprobante oficial
+                </Text>
+                <Text className="text-ash font-montserrat text-xs mt-0.5">
+                  Fuerzas de seguridad y control de tránsito
+                </Text>
+              </View>
+            </View>
+
+            <CircleIconButton
+              icon="close"
+              accessibilityLabel="Cerrar comprobante"
               onPress={() => {
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 onClose();
               }}
-              accessibilityLabel="Cerrar comprobante"
-              accessibilityRole="button"
-              className="w-10 h-10 items-center justify-center rounded-2xl bg-white/5 border border-white/15"
-            >
-              <Ionicons name="close" size={20} color={THEME_COLORS.platinum} />
-            </TouchableOpacity>
-
-            <View className="items-center flex-1 pr-10">
-              <Text className="text-white font-montserrat-bold text-sm uppercase tracking-wider text-center">
-                Comprobante Oficial de Viaje
-              </Text>
-              <Text className="text-ash font-montserrat text-[11px] text-center">
-                Fuerzas de Seguridad y Control de Tránsito
-              </Text>
-            </View>
+            />
           </View>
 
           <ScrollView
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 24 }}
+            contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12 }}
           >
             {trip && trip.status !== 'completed' ? (
               <>
                 {/* Status Certificate Banner */}
-                <View className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4 mb-4 flex-row items-center">
-                  <View className="w-11 h-11 rounded-full bg-emerald-500/20 border border-emerald-500/40 items-center justify-center mr-3.5">
-                    <Ionicons name="shield-checkmark" size={22} color="#10B981" />
+                <View className="bg-[#0B261C] border border-success/35 rounded-3xl p-4 mb-4 flex-row items-center">
+                  <View className="w-11 h-11 rounded-2xl bg-success/15 border border-success/35 items-center justify-center mr-3.5">
+                    <Ionicons name="shield-checkmark" size={22} color={THEME_COLORS.success} />
                   </View>
                   <View className="flex-1">
-                    <Text className="font-montserrat-bold text-xs text-emerald-400 uppercase tracking-wide">
-                      Servicio Activo Habilitado
+                    <Text className="font-montserrat-bold text-[11px] text-success uppercase tracking-[1.2px]">
+                      Servicio activo habilitado
                     </Text>
-                    <Text className="font-montserrat-medium text-xs text-white mt-0.5">
-                      Código de Viaje: {tripCode}
+                    <Text className="font-montserrat-semibold text-sm text-platinum mt-0.5">
+                      Código: {tripCode}
                     </Text>
-                    <Text className="font-montserrat text-[10px] text-ash mt-0.5">
+                    <Text className="font-montserrat text-[11px] text-ash mt-0.5">
                       Emisión: {nowFormatted} hs
                     </Text>
                   </View>
                 </View>
 
                 {/* Details Section */}
-                <View className="bg-white/[0.04] border border-white/10 rounded-2xl p-4 mb-4">
-                  <Text className="font-montserrat-bold text-[10px] uppercase tracking-wider text-gold mb-3">
-                    Datos del Conductor y Vehículo
+                <View className="bg-obsidian/70 border border-charcoal rounded-3xl p-4 mb-4">
+                  <Text className="font-montserrat-semibold text-[11px] uppercase tracking-[1.2px] text-gold mb-3">
+                    Datos del conductor y vehículo
                   </Text>
 
                   <View className="mb-2.5">
-                    <Text className="font-montserrat text-[11px] text-ash">Conductor Titular:</Text>
-                    <Text className="font-montserrat-semibold text-sm text-white">
+                    <Text className="font-montserrat text-[11px] text-ash">Conductor titular:</Text>
+                    <Text className="font-montserrat-bold text-sm text-platinum">
                       {driverFullName}
                     </Text>
                   </View>
@@ -138,7 +120,7 @@ export const OfficialTripProofModal: React.FC<OfficialTripProofModalProps> = ({
                   <View className="flex-row justify-between mb-2.5">
                     <View className="flex-1 mr-2">
                       <Text className="font-montserrat text-[11px] text-ash">DNI / Documento:</Text>
-                      <Text className="font-montserrat-semibold text-xs text-white">
+                      <Text className="font-montserrat-semibold text-xs text-platinum">
                         {driverDni}
                       </Text>
                     </View>
@@ -150,28 +132,28 @@ export const OfficialTripProofModal: React.FC<OfficialTripProofModalProps> = ({
                     </View>
                   </View>
 
-                  <View className="h-[1px] bg-white/10 my-2" />
+                  <View className="h-[1px] bg-charcoal my-2.5" />
 
-                  <Text className="font-montserrat-bold text-[10px] uppercase tracking-wider text-gold mb-3">
-                    Datos del Pasajero y Recorrido
+                  <Text className="font-montserrat-semibold text-[11px] uppercase tracking-[1.2px] text-gold mb-3">
+                    Datos del pasajero y recorrido
                   </Text>
 
                   <View className="mb-2.5">
-                    <Text className="font-montserrat text-[11px] text-ash">Pasajero Autorizado:</Text>
-                    <Text className="font-montserrat-semibold text-sm text-white">
+                    <Text className="font-montserrat text-[11px] text-ash">Pasajero autorizado:</Text>
+                    <Text className="font-montserrat-bold text-sm text-platinum">
                       {passengerName}
                     </Text>
                   </View>
 
                   <View className="mb-2.5">
-                    <Text className="font-montserrat text-[11px] text-ash">Punto de Retiro:</Text>
+                    <Text className="font-montserrat text-[11px] text-ash">Punto de retiro:</Text>
                     <Text className="font-montserrat-medium text-xs text-platinum">
                       {pickupAddress}
                     </Text>
                   </View>
 
                   <View className="mb-1">
-                    <Text className="font-montserrat text-[11px] text-ash">Destino de Traslado:</Text>
+                    <Text className="font-montserrat text-[11px] text-ash">Destino de traslado:</Text>
                     <Text className="font-montserrat-medium text-xs text-platinum">
                       {dropoffAddress}
                     </Text>
@@ -179,14 +161,14 @@ export const OfficialTripProofModal: React.FC<OfficialTripProofModalProps> = ({
                 </View>
 
                 {/* Legal Framework Certificate Notice */}
-                <View className="bg-white/[0.02] border border-white/[0.08] rounded-2xl p-3.5 mb-4">
+                <View className="bg-field border border-charcoal rounded-2xl p-4 mb-4">
                   <View className="flex-row items-center mb-1.5">
                     <Ionicons name="information-circle-outline" size={16} color={THEME_COLORS.gold} />
-                    <Text className="font-montserrat-bold text-[11px] text-white ml-2">
-                      Validez Legal de Transporte Privado
+                    <Text className="font-montserrat-bold text-xs text-platinum ml-2">
+                      Validez legal de transporte privado
                     </Text>
                   </View>
-                  <Text className="font-montserrat text-[11px] text-ash leading-4">
+                  <Text className="font-montserrat text-xs text-ash leading-4">
                     Este traslado se realiza bajo modalidad privada entre particulares mediante
                     intermediación de plataforma tecnológica TransferBlack, con seguimiento
                     satelital continuo y seguro de responsabilidad civil vigente.
@@ -195,22 +177,22 @@ export const OfficialTripProofModal: React.FC<OfficialTripProofModalProps> = ({
               </>
             ) : (
               /* Empty state: No active trip */
-              <View className="items-center py-8 px-4">
-                <View className="w-16 h-16 rounded-full bg-white/5 border border-white/15 items-center justify-center mb-4">
-                  <Ionicons name="document-text-outline" size={30} color={THEME_COLORS.gold} />
+              <View className="items-center py-8 px-4 rounded-3xl bg-obsidian/60 border border-charcoal mb-4">
+                <View className="w-16 h-16 rounded-2xl bg-field border border-charcoal items-center justify-center mb-4">
+                  <Ionicons name="document-text-outline" size={28} color={THEME_COLORS.gold} />
                 </View>
-                <Text className="font-montserrat-bold text-base text-white text-center mb-2">
-                  Sin Viaje Activo
+                <Text className="font-display text-lg text-platinum text-center mb-2">
+                  Sin viaje activo
                 </Text>
-                <Text className="font-montserrat text-xs text-ash text-center leading-5 max-w-[90%] mb-6">
+                <Text className="font-montserrat text-xs text-ash text-center leading-5 max-w-[90%] mb-5">
                   Este comprobante digital se genera y valida automáticamente en tiempo real cuando
                   tenés un viaje en curso para que puedas exhibirlo ante cualquier control policial o de tránsito.
                 </Text>
-                <View className="w-full bg-white/[0.03] border border-white/10 rounded-2xl p-4">
-                  <Text className="font-montserrat-bold text-[11px] text-gold mb-1 uppercase tracking-wide">
-                    Conductor Habilitado
+                <View className="w-full bg-field border border-charcoal rounded-2xl p-4">
+                  <Text className="font-montserrat-bold text-[11px] text-gold mb-1 uppercase tracking-[1.2px]">
+                    Conductor habilitado
                   </Text>
-                  <Text className="font-montserrat-semibold text-sm text-white">
+                  <Text className="font-montserrat-bold text-sm text-platinum">
                     {driverFullName}
                   </Text>
                   <Text className="font-montserrat text-xs text-ash mt-0.5">
@@ -220,18 +202,13 @@ export const OfficialTripProofModal: React.FC<OfficialTripProofModalProps> = ({
               </View>
             )}
 
-            <TouchableOpacity
+            <Button
+              label="Cerrar comprobante"
               onPress={() => {
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 onClose();
               }}
-              activeOpacity={0.85}
-              className="w-full h-12 rounded-2xl bg-white/10 border border-white/15 items-center justify-center mt-2"
-            >
-              <Text className="font-montserrat-semibold text-xs text-white">
-                Cerrar Comprobante
-              </Text>
-            </TouchableOpacity>
+            />
           </ScrollView>
         </View>
       </View>

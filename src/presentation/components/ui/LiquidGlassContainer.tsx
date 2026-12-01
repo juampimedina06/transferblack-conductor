@@ -40,24 +40,24 @@ export const LiquidGlassContainer: React.FC<LiquidGlassContainerProps> = ({
   const getHighlightColor = () => {
     switch (variant) {
       case 'gold':
-        return 'rgba(212, 175, 55, 0.45)';
+        return 'rgba(223, 190, 106, 0.45)';
       case 'danger':
-        return 'rgba(239, 68, 68, 0.45)';
+        return 'rgba(248, 113, 113, 0.45)';
       case 'success':
-        return 'rgba(16, 185, 129, 0.45)';
+        return 'rgba(52, 211, 153, 0.45)';
       default:
-        return 'rgba(255, 255, 255, 0.28)';
+        return 'rgba(255, 255, 255, 0.22)';
     }
   };
 
   const getGlowColorHex = () => {
     switch (variant) {
       case 'gold':
-        return '#D4AF37';
+        return '#DFBE6A';
       case 'danger':
-        return '#EF4444';
+        return '#F87171';
       case 'success':
-        return '#10B981';
+        return '#34D399';
       default:
         return '#FFFFFF';
     }
@@ -128,24 +128,24 @@ const styles = StyleSheet.create({
     }),
   },
   defaultVariant: {
-    backgroundColor: 'rgba(15, 16, 22, 0.88)',
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: 'rgba(22, 20, 28, 0.94)',
+    borderColor: '#2E2B38',
   },
   elevatedVariant: {
-    backgroundColor: 'rgba(20, 21, 29, 0.94)',
-    borderColor: 'rgba(255, 255, 255, 0.18)',
+    backgroundColor: 'rgba(33, 30, 41, 0.96)',
+    borderColor: '#3A3647',
   },
   goldVariant: {
-    backgroundColor: 'rgba(18, 17, 24, 0.92)',
-    borderColor: 'rgba(212, 175, 55, 0.38)',
+    backgroundColor: 'rgba(22, 20, 28, 0.95)',
+    borderColor: 'rgba(223, 190, 106, 0.42)',
   },
   dangerVariant: {
-    backgroundColor: 'rgba(28, 12, 16, 0.92)',
-    borderColor: 'rgba(239, 68, 68, 0.38)',
+    backgroundColor: 'rgba(41, 18, 22, 0.94)',
+    borderColor: 'rgba(248, 113, 113, 0.38)',
   },
   successVariant: {
-    backgroundColor: 'rgba(10, 24, 18, 0.92)',
-    borderColor: 'rgba(16, 185, 129, 0.38)',
+    backgroundColor: 'rgba(11, 38, 28, 0.94)',
+    borderColor: 'rgba(52, 211, 153, 0.38)',
   },
   specularHighlight: {
     position: 'absolute',

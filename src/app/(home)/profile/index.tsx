@@ -14,6 +14,7 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { transferApi } from '@/core/api/transferApi';
 import type { UserProfileResponse } from '@/core/auth/interface/auth.interface';
@@ -27,9 +28,10 @@ import { getDriverMe } from '@/core/driver/actions/driver.actions';
 import { ProfileAvatarImage } from '@/presentation/components/profile/ProfileAvatarImage';
 import { ProfileSkeleton } from '@/presentation/components/profile/ProfileSkeleton';
 import { VehicleCard } from '@/presentation/components/profile/VehicleCard';
-import { ProfileOptionItem } from '@/presentation/components/profile/ProfileOptionItem';
 import { DriverDocumentsModal } from '@/presentation/components/compliance/DriverDocumentsModal';
 import { DeleteAccountModal } from '@/presentation/components/profile/DeleteAccountModal';
+import { CircleIconButton } from '@/presentation/components/ui/CircleIconButton';
+import { Button } from '@/presentation/components/ui/Button';
 import { usePushNotifications } from '@/presentation/hooks/usePushNotifications';
 import { useProfileAvatar } from '@/presentation/profile/hooks/useProfileAvatar';
 import {
@@ -235,31 +237,52 @@ export default function DriverProfileScreen() {
     router.push('/(home)/profile/settings' as any);
   };
 
+  const documentStatusLabel =
+    complianceStatus === 'suspended_documents'
+      ? 'Vencido'
+      : hasActiveGraceDocs
+        ? 'Prórroga'
+        : complianceStatus === 'expiring_soon'
+          ? 'Por vencer'
+          : 'Al día';
+
+  const documentCardStyle =
+    complianceStatus === 'suspended_documents'
+      ? {
+          container: 'bg-[#291216] border-danger/40',
+          label: 'text-danger',
+        }
+      : hasActiveGraceDocs || complianceStatus === 'expiring_soon'
+        ? {
+            container: 'bg-[#261E0F] border-gold/40',
+            label: 'text-gold',
+          }
+        : {
+            container: 'bg-[#0B261C] border-success/35',
+            label: 'text-success',
+          };
+
+  const formattedRating = ratingAverage.replace('.', ',');
+
   return (
     <View className="flex-1 bg-obsidian">
       <StatusBar style="light" />
 
       <SafeAreaView className="flex-1" edges={['top', 'bottom']}>
-        {/* Header limpio y minimalista */}
-        <View className="flex-row items-center justify-between px-5 py-3">
-          <TouchableOpacity
+        {/* Header */}
+        <View className="flex-row items-center px-5 py-3">
+          <CircleIconButton
+            icon="arrow-back"
+            accessibilityLabel="Volver a la pantalla principal"
             onPress={() => {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               router.back();
             }}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            accessibilityRole="button"
-            accessibilityLabel="Volver a la pantalla principal"
-            className="w-11 h-11 rounded-full bg-white/[0.06] items-center justify-center"
-          >
-            <Ionicons name="arrow-back" size={20} color={THEME_COLORS.platinum} />
-          </TouchableOpacity>
+          />
 
-          <Text className="text-white font-montserrat-semibold text-base">
+          <Text className="text-platinum font-display text-2xl ml-4">
             Perfil
           </Text>
-
-          <View className="w-11" />
         </View>
 
         {/* Content */}
@@ -267,31 +290,28 @@ export default function DriverProfileScreen() {
           <ProfileSkeleton />
         ) : error ? (
           <View className="flex-1 items-center justify-center px-6">
-            <View className="rounded-2xl p-6 bg-[#12131A] border border-white/10 items-center w-full max-w-[340px]">
-              <Ionicons name="alert-circle-outline" size={32} color="#F87171" />
-              <Text className="text-white font-montserrat-semibold text-base mt-3 mb-1 text-center">
+            <View className="rounded-3xl p-6 bg-surface border border-charcoal items-center w-full max-w-[340px]">
+              <View className="w-12 h-12 rounded-2xl bg-danger/10 border border-danger/30 items-center justify-center">
+                <Ionicons name="alert-circle-outline" size={26} color={THEME_COLORS.danger} />
+              </View>
+              <Text className="text-platinum font-display text-lg mt-4 mb-1.5 text-center">
                 No se pudo cargar el perfil
               </Text>
               <Text className="text-ash font-montserrat text-xs text-center mb-5 leading-5">
                 Revisá tu conexión a internet e intentá nuevamente.
               </Text>
-              <TouchableOpacity
-                activeOpacity={0.85}
+              <Button
+                label="Reintentar"
                 onPress={() => {
                   void refetch();
                 }}
-                className="bg-gold w-full py-3.5 rounded-xl items-center justify-center"
-              >
-                <Text className="text-obsidian font-montserrat-bold text-xs uppercase tracking-wider">
-                  Reintentar
-                </Text>
-              </TouchableOpacity>
+              />
             </View>
           </View>
         ) : (
           <ScrollView
             className="flex-1"
-            contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40 }}
+            contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 36 }}
             showsVerticalScrollIndicator={false}
             refreshControl={
               <RefreshControl
@@ -304,23 +324,23 @@ export default function DriverProfileScreen() {
               />
             }
           >
-            {/* Identidad abierta sobre el fondo (sin tarjeta pesada) */}
-            <View className="items-center pt-2 pb-6">
+            {/* Identidad horizontal con avatar dorado */}
+            <View className="flex-row items-center pt-1 pb-5">
               <TouchableOpacity
                 activeOpacity={0.85}
                 onPress={handleAvatarPress}
                 disabled={isAvatarBusy}
                 accessibilityRole="button"
                 accessibilityLabel="Cambiar foto de perfil"
-                className="relative mb-4"
+                className="relative mr-4"
               >
-                <View className="w-24 h-24 rounded-full p-0.5 border border-gold/60 bg-[#12131A] overflow-hidden items-center justify-center">
+                <View className="w-[84px] h-[84px] rounded-full p-[2px] border-2 border-gold bg-surface overflow-hidden items-center justify-center">
                   <View className="w-full h-full rounded-full overflow-hidden items-center justify-center relative">
                     <ProfileAvatarImage
                       avatarUrl={avatarUrl}
                       expiresAt={user?.avatar_url_expires_at}
                       initials={fullName.slice(0, 2).toUpperCase()}
-                      initialsClassName="text-gold font-montserrat-bold text-2xl"
+                      initialsClassName="text-gold font-display text-2xl"
                       onRefreshUrl={refreshAvatarUrl}
                     />
                     {isAvatarBusy && (
@@ -331,158 +351,240 @@ export default function DriverProfileScreen() {
                   </View>
                 </View>
 
-                <View className="absolute bottom-0 right-0 bg-gold border-2 border-obsidian w-7 h-7 rounded-full items-center justify-center">
-                  <Ionicons name="camera" size={13} color="#0A0A0C" />
+                <View className="absolute -bottom-0.5 -right-0.5 bg-gold border-2 border-obsidian w-8 h-8 rounded-full items-center justify-center">
+                  <Ionicons name="camera-outline" size={15} color={THEME_COLORS.obsidian} />
                 </View>
               </TouchableOpacity>
 
-              {isUploading && (
-                <TouchableOpacity
-                  activeOpacity={0.75}
-                  onPress={cancelUpload}
-                  accessibilityRole="button"
-                  accessibilityLabel="Cancelar subida de foto"
-                  className="mb-2 px-3 py-1 rounded-full bg-white/10"
-                >
-                  <Text className="text-platinum font-montserrat-medium text-xs">
-                    Subiendo foto... Cancelar
-                  </Text>
-                </TouchableOpacity>
-              )}
-
-              <Text className="text-white font-montserrat-bold text-2xl text-center">
-                {fullName}
-              </Text>
-              {driverEmail ? (
-                <Text className="text-ash font-montserrat text-xs text-center mt-1">
-                  {driverEmail}
+              <View className="flex-1">
+                <Text className="text-gold font-montserrat-bold text-[11px] uppercase tracking-[1.5px]">
+                  CONDUCTOR · BLACK
                 </Text>
-              ) : null}
-
-              {/* Métricas limpias sin caja extra */}
-              <View className="flex-row items-center justify-center mt-6 pt-5 border-t border-white/[0.08] w-full">
-                <View className="flex-1 items-center">
-                  <View className="flex-row items-center">
-                    <Ionicons name="star" size={14} color={THEME_COLORS.gold} />
-                    <Text
-                      className="text-white font-montserrat-bold text-lg ml-1"
-                      style={{ fontVariant: ['tabular-nums'] }}
-                    >
-                      {ratingAverage}
-                    </Text>
-                  </View>
-                  <Text className="text-ash font-montserrat text-[11px] mt-0.5">
-                    Calificación
-                  </Text>
-                </View>
-
-                <View className="w-[1px] h-7 bg-white/10" />
-
-                <View className="flex-1 items-center">
+                <Text
+                  className="text-platinum font-montserrat-bold text-xl mt-0.5"
+                  numberOfLines={1}
+                >
+                  {fullName}
+                </Text>
+                {driverEmail ? (
                   <Text
-                    className="text-white font-montserrat-bold text-lg"
-                    style={{ fontVariant: ['tabular-nums'] }}
+                    className="text-ash font-montserrat text-sm mt-0.5"
+                    numberOfLines={1}
                   >
-                    {ratingCount}
+                    {driverEmail}
                   </Text>
-                  <Text className="text-ash font-montserrat text-[11px] mt-0.5">
-                    {ratingCount === 1 ? 'Evaluación' : 'Evaluaciones'}
-                  </Text>
-                </View>
+                ) : null}
 
-                <View className="w-[1px] h-7 bg-white/10" />
-
-                <View className="flex-1 items-center">
-                  <Text className="text-gold font-montserrat-bold text-sm uppercase tracking-wider">
-                    Black
-                  </Text>
-                  <Text className="text-ash font-montserrat text-[11px] mt-1">
-                    Categoría
-                  </Text>
-                </View>
+                {isUploading && (
+                  <TouchableOpacity
+                    activeOpacity={0.75}
+                    onPress={cancelUpload}
+                    accessibilityRole="button"
+                    accessibilityLabel="Cancelar subida de foto"
+                    className="self-start mt-2 px-3 py-1 rounded-full bg-field border border-charcoal"
+                  >
+                    <Text className="text-platinum font-montserrat-medium text-xs">
+                      Subiendo foto... Cancelar
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
             </View>
 
-            {/* Sección Vehículo */}
-            <View className="mb-6">
-              <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-widest mb-2.5 px-1">
-                Vehículo
-              </Text>
+            {/* Línea divisoria dorada con degradé */}
+            <View className="w-full h-[1px] mb-5">
+              <Svg width="100%" height="1">
+                <Defs>
+                  <LinearGradient id="profile-gold-divider" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <Stop offset="0%" stopColor={THEME_COLORS.gold} stopOpacity="0" />
+                    <Stop offset="50%" stopColor={THEME_COLORS.gold} stopOpacity="0.65" />
+                    <Stop offset="100%" stopColor={THEME_COLORS.gold} stopOpacity="0" />
+                  </LinearGradient>
+                </Defs>
+                <Rect x="0" y="0" width="100%" height="1" fill="url(#profile-gold-divider)" />
+              </Svg>
+            </View>
+
+            {/* Grilla 2 columnas: Calificación y Documentos */}
+            <View className="flex-row gap-3 mb-4">
+              <View className="flex-1 rounded-3xl bg-surface border border-charcoal p-4 justify-between min-h-[136px]">
+                <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px]">
+                  CALIFICACIÓN
+                </Text>
+
+                <View className="flex-row items-center my-2">
+                  <Text
+                    className="text-gold font-display text-[32px] leading-10"
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
+                    {formattedRating}
+                  </Text>
+                  <Ionicons
+                    name="star"
+                    size={20}
+                    color={THEME_COLORS.gold}
+                    style={{ marginLeft: 8 }}
+                  />
+                </View>
+
+                <Text className="text-ash font-montserrat text-xs">
+                  {ratingCount} {ratingCount === 1 ? 'evaluación' : 'evaluaciones'}
+                </Text>
+              </View>
+
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => {
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  handleDocumentsPress();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Documentos: ${documentStatusLabel}`}
+                className={`flex-1 rounded-3xl border p-4 justify-between min-h-[136px] ${documentCardStyle.container}`}
+              >
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px]">
+                    DOCUMENTOS
+                  </Text>
+                  <Ionicons name="chevron-forward" size={16} color={THEME_COLORS.platinum} />
+                </View>
+
+                <Text className={`font-montserrat-bold text-xl my-1 ${documentCardStyle.label}`}>
+                  {documentStatusLabel}
+                </Text>
+
+                <Text className="text-ash font-montserrat text-xs leading-4">
+                  Licencia, seguro y habilitaciones
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Tarjeta Vehículo Activo */}
+            <View className="mb-4">
               <VehicleCard vehicle={vehicle} />
             </View>
 
-            {/* Sección Cuenta — Lista agrupada limpia estilo iOS / Uber */}
-            <View className="mb-8">
-              <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-widest mb-2.5 px-1">
-                Cuenta y preferencias
-              </Text>
-              <View className="rounded-2xl bg-[#12131A] border border-white/10 overflow-hidden">
-                <ProfileOptionItem
-                  title="Mis documentos"
-                  subtitle="Licencia, seguro y habilitaciones"
-                  iconName="document-text-outline"
-                  onPress={handleDocumentsPress}
-                  badge={
-                    complianceStatus === 'suspended_documents'
-                      ? 'Vencido'
-                      : hasActiveGraceDocs
-                        ? 'Prórroga'
-                        : complianceStatus === 'expiring_soon'
-                          ? 'Por vencer'
-                          : 'Al día'
-                  }
-                  showDivider
-                />
-                <ProfileOptionItem
-                  title="Soporte 24/7"
-                  subtitle="Atención para conductores"
-                  iconName="headset-outline"
-                  onPress={handleSupportPress}
-                  showDivider
-                />
-                <ProfileOptionItem
-                  title="Configuración"
-                  subtitle="Alertas, sonido, vibración, navegación y permisos"
-                  iconName="settings-outline"
-                  onPress={handleSettingsPress}
-                  badge={isPushRegistered ? 'Activa' : undefined}
-                  showDivider
-                />
-                <ProfileOptionItem
-                  title="Política de privacidad"
-                  subtitle="Uso de datos, ubicación y permisos"
-                  iconName="shield-checkmark-outline"
-                  onPress={() => {
-                    void openLegalUrl(DRIVER_PRIVACY_URL);
-                  }}
-                  showDivider
-                />
-                <ProfileOptionItem
-                  title="Términos y condiciones"
-                  subtitle="Condiciones para conductores"
-                  iconName="document-outline"
-                  onPress={() => {
-                    void openLegalUrl(DRIVER_TERMS_URL);
-                  }}
-                />
-              </View>
+            {/* Grilla 2 columnas: Alertas y ajustes + Soporte */}
+            <View className="flex-row gap-3 mb-7">
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={handleSettingsPress}
+                accessibilityRole="button"
+                accessibilityLabel="Alertas y ajustes"
+                className="flex-1 rounded-3xl bg-surface border border-charcoal p-4 justify-between min-h-[144px]"
+              >
+                <View className="flex-row items-center justify-between">
+                  <Ionicons name="notifications-outline" size={20} color={THEME_COLORS.ash} />
+                  <View
+                    className={`px-2.5 py-1 rounded-full border ${
+                      isPushRegistered
+                        ? 'bg-[#0B261C] border-success/40'
+                        : 'bg-[#261E0F] border-gold/40'
+                    }`}
+                  >
+                    <Text
+                      className={`font-montserrat-bold text-[10px] tracking-wider uppercase ${
+                        isPushRegistered ? 'text-success' : 'text-gold'
+                      }`}
+                    >
+                      {isPushRegistered ? 'ACTIVAS' : 'AJUSTAR'}
+                    </Text>
+                  </View>
+                </View>
+
+                <View className="mt-4">
+                  <Text className="text-platinum font-montserrat-bold text-[15px]">
+                    Alertas y ajustes
+                  </Text>
+                  <Text className="text-ash font-montserrat text-xs mt-1 leading-4">
+                    Sonido, vibración y navegación
+                  </Text>
+                </View>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => {
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  handleSupportPress();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Soporte 24/7"
+                className="flex-1 rounded-3xl bg-surface border border-charcoal p-4 justify-between min-h-[144px]"
+              >
+                <View className="flex-row items-center justify-between">
+                  <Ionicons name="headset-outline" size={20} color={THEME_COLORS.ash} />
+                  <View className="px-2.5 py-1 rounded-full bg-field border border-charcoal">
+                    <Text className="text-platinum font-montserrat-semibold text-[11px]">
+                      24/7
+                    </Text>
+                  </View>
+                </View>
+
+                <View className="mt-4">
+                  <Text className="text-platinum font-montserrat-bold text-[15px]">
+                    Soporte
+                  </Text>
+                  <Text className="text-ash font-montserrat text-xs mt-1 leading-4">
+                    Atención para conductores
+                  </Text>
+                </View>
+              </TouchableOpacity>
             </View>
 
-            {/* Acciones de sesión sobrias */}
+            {/* Botón Cerrar sesión + enlaces legales */}
             <View>
               <TouchableOpacity
-                activeOpacity={0.78}
+                activeOpacity={0.8}
                 onPress={handleLogoutPress}
                 disabled={isLoggingOut}
                 accessibilityRole="button"
                 accessibilityLabel="Cerrar sesión"
-                className="w-full py-3.5 rounded-2xl bg-white/[0.04] border border-red-500/30 flex-row items-center justify-center mb-3"
+                className={`w-full min-h-[56px] rounded-full bg-[#2B1419] border border-danger/35 flex-row items-center justify-center ${
+                  isLoggingOut ? 'opacity-60' : ''
+                }`}
               >
-                <Ionicons name="log-out-outline" size={18} color="#F87171" />
-                <Text className="text-red-400 font-montserrat-semibold text-sm ml-2">
+                {isLoggingOut ? (
+                  <ActivityIndicator size="small" color={THEME_COLORS.danger} />
+                ) : null}
+                <Text className={`text-danger font-montserrat-bold text-base ${isLoggingOut ? 'ml-2' : ''}`}>
                   {isLoggingOut ? 'Cerrando sesión...' : 'Cerrar sesión'}
                 </Text>
               </TouchableOpacity>
+
+              <Text className="text-ash font-montserrat text-xs text-center mt-3 leading-4">
+                Antes de salir te desconectamos: no recibís más viajes.
+              </Text>
+
+              <View className="flex-row items-center justify-center gap-6 mt-5">
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  onPress={() => {
+                    void openLegalUrl(DRIVER_PRIVACY_URL);
+                  }}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityRole="link"
+                  accessibilityLabel="Política de privacidad"
+                >
+                  <Text className="text-ash font-montserrat-medium text-xs">
+                    Privacidad
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  onPress={() => {
+                    void openLegalUrl(DRIVER_TERMS_URL);
+                  }}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityRole="link"
+                  accessibilityLabel="Términos y condiciones"
+                >
+                  <Text className="text-ash font-montserrat-medium text-xs">
+                    Términos y condiciones
+                  </Text>
+                </TouchableOpacity>
+              </View>
 
               <TouchableOpacity
                 activeOpacity={0.7}
@@ -490,9 +592,9 @@ export default function DriverProfileScreen() {
                 disabled={isLoggingOut}
                 accessibilityRole="button"
                 accessibilityLabel="Eliminar cuenta"
-                className="w-full py-2.5 items-center justify-center"
+                className="w-full py-3 mt-3 items-center justify-center"
               >
-                <Text className="text-zinc-500 font-montserrat text-xs">
+                <Text className="text-ash-muted font-montserrat text-xs">
                   Eliminar cuenta
                 </Text>
               </TouchableOpacity>

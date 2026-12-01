@@ -18,6 +18,7 @@ import Constants from 'expo-constants';
 import * as Haptics from 'expo-haptics';
 
 import { THEME_COLORS } from '@/core/constants/theme';
+import { CircleIconButton } from '@/presentation/components/ui/CircleIconButton';
 import {
   checkBackgroundLocationPermission,
   requestBackgroundLocationPermission,
@@ -34,7 +35,6 @@ import {
 import { offerAlarmService } from '@/presentation/trip/services/offerAlarmService';
 
 interface SettingToggleRowProps {
-  icon: keyof typeof Ionicons.glyphMap;
   title: string;
   subtitle: string;
   value: boolean;
@@ -43,7 +43,6 @@ interface SettingToggleRowProps {
 }
 
 const SettingToggleRow: React.FC<SettingToggleRowProps> = ({
-  icon,
   title,
   subtitle,
   value,
@@ -51,20 +50,15 @@ const SettingToggleRow: React.FC<SettingToggleRowProps> = ({
   showDivider = false,
 }) => (
   <View
-    className={`flex-row items-center justify-between px-4 py-3.5 ${
-      showDivider ? 'border-b border-white/[0.07]' : ''
+    className={`flex-row items-center justify-between px-4 py-4 ${
+      showDivider ? 'border-b border-charcoal' : ''
     }`}
   >
-    <View className="flex-row items-center flex-1 mr-3">
-      <View className="w-9 h-9 rounded-xl bg-white/[0.06] items-center justify-center mr-3">
-        <Ionicons name={icon} size={18} color={THEME_COLORS.platinum} />
-      </View>
-      <View className="flex-1">
-        <Text className="text-white font-montserrat-semibold text-sm">{title}</Text>
-        <Text className="text-ash font-montserrat text-xs mt-0.5 leading-4">
-          {subtitle}
-        </Text>
-      </View>
+    <View className="flex-1 mr-4">
+      <Text className="text-platinum font-montserrat-bold text-[15px]">{title}</Text>
+      <Text className="text-ash font-montserrat text-xs mt-1 leading-4">
+        {subtitle}
+      </Text>
     </View>
 
     <Switch
@@ -73,9 +67,9 @@ const SettingToggleRow: React.FC<SettingToggleRowProps> = ({
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onValueChange(next);
       }}
-      trackColor={{ false: '#27272A', true: 'rgba(212, 175, 55, 0.45)' }}
-      thumbColor={value ? THEME_COLORS.gold : '#A1A1AA'}
-      ios_backgroundColor="#27272A"
+      trackColor={{ false: THEME_COLORS.charcoal, true: THEME_COLORS.gold }}
+      thumbColor={value ? THEME_COLORS.platinum : THEME_COLORS.ash}
+      ios_backgroundColor={THEME_COLORS.charcoal}
       accessibilityLabel={title}
     />
   </View>
@@ -105,23 +99,23 @@ const PermissionStatusRow: React.FC<PermissionStatusRowProps> = ({
     activeOpacity={0.75}
     accessibilityRole="button"
     accessibilityLabel={`${title}: ${statusLabel}`}
-    className={`flex-row items-center justify-between px-4 py-3.5 min-h-[56px] ${
-      showDivider ? 'border-b border-white/[0.07]' : ''
+    className={`flex-row items-center justify-between px-4 py-4 min-h-[60px] ${
+      showDivider ? 'border-b border-charcoal' : ''
     }`}
   >
     <View className="flex-row items-center flex-1 mr-3">
-      <View className="w-9 h-9 rounded-xl bg-white/[0.06] items-center justify-center mr-3">
+      <View className="w-10 h-10 rounded-2xl bg-field border border-charcoal items-center justify-center mr-3">
         <Ionicons
           name={icon}
           size={18}
-          color={isGranted ? '#34D399' : THEME_COLORS.gold}
+          color={isGranted ? THEME_COLORS.success : THEME_COLORS.gold}
         />
       </View>
       <View className="flex-1">
-        <Text className="text-white font-montserrat-semibold text-sm">{title}</Text>
+        <Text className="text-platinum font-montserrat-bold text-sm">{title}</Text>
         <Text
           className={`font-montserrat-medium text-xs mt-0.5 ${
-            isGranted ? 'text-emerald-400' : 'text-amber-400'
+            isGranted ? 'text-success' : 'text-gold'
           }`}
         >
           {statusLabel}
@@ -129,7 +123,9 @@ const PermissionStatusRow: React.FC<PermissionStatusRowProps> = ({
       </View>
     </View>
 
-    <Text className="text-gold font-montserrat-semibold text-xs">{actionLabel}</Text>
+    <View className="px-3 py-1.5 rounded-full bg-field border border-charcoal">
+      <Text className="text-gold font-montserrat-semibold text-xs">{actionLabel}</Text>
+    </View>
   </TouchableOpacity>
 );
 
@@ -139,7 +135,7 @@ const SOUND_TONE_OPTIONS: {
   description: string;
 }[] = [
   { value: 'transfer_black', label: 'Transfer Black', description: 'Tono principal' },
-  { value: 'transfer_black_male', label: 'Transfer Black (Hombre)', description: 'Voz masculina secundaria' },
+  { value: 'transfer_black_male', label: 'Transfer Black (Hombre)', description: 'Voz secundaria' },
 ];
 
 const VIBRATION_OPTIONS: { value: VibrationIntensity; label: string }[] = [
@@ -245,26 +241,20 @@ export default function DriverSettingsScreen(): React.JSX.Element {
       <StatusBar style="light" />
 
       <SafeAreaView className="flex-1" edges={['top', 'bottom']}>
-        {/* Header limpio */}
-        <View className="flex-row items-center justify-between px-5 py-3">
-          <TouchableOpacity
+        {/* Header */}
+        <View className="flex-row items-center px-5 py-3">
+          <CircleIconButton
+            icon="arrow-back"
+            accessibilityLabel="Volver al perfil"
             onPress={() => {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               router.back();
             }}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            accessibilityRole="button"
-            accessibilityLabel="Volver al perfil"
-            className="w-11 h-11 rounded-full bg-white/[0.06] items-center justify-center"
-          >
-            <Ionicons name="arrow-back" size={20} color={THEME_COLORS.platinum} />
-          </TouchableOpacity>
+          />
 
-          <Text className="text-white font-montserrat-semibold text-base">
+          <Text className="text-platinum font-display text-2xl ml-4">
             Configuración
           </Text>
-
-          <View className="w-11" />
         </View>
 
         <ScrollView
@@ -274,25 +264,24 @@ export default function DriverSettingsScreen(): React.JSX.Element {
         >
           {/* 1. ALERTAS DE VIAJE */}
           <View className="mb-6">
-            <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-widest mb-2.5 px-1">
-              Alertas de viaje
+            <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.5px] mb-3 px-1">
+              ALERTAS DE VIAJE
             </Text>
-            <View className="rounded-2xl bg-[#12131A] border border-white/10 overflow-hidden">
+            <View className="rounded-3xl bg-surface border border-charcoal overflow-hidden">
               <SettingToggleRow
-                icon="volume-high-outline"
                 title="Sonido al recibir oferta"
-                subtitle="Tono de aviso cuando entra una solicitud de viaje"
+                subtitle="Aviso cuando entra una solicitud"
                 value={settings.offerSoundEnabled}
                 onValueChange={(val) => settings.setSetting('offerSoundEnabled', val)}
-                showDivider
+                showDivider={!settings.offerSoundEnabled}
               />
 
               {settings.offerSoundEnabled && (
-                <View className="px-4 py-3.5 border-b border-white/[0.07]">
-                  <Text className="text-white/80 font-montserrat-medium text-xs mb-2.5">
-                    Tono exclusivo Transfer Black
+                <View className="px-4 pb-4 pt-1 border-b border-charcoal">
+                  <Text className="text-ash font-montserrat text-xs mb-2.5">
+                    Tono
                   </Text>
-                  <View className="flex-row flex-wrap gap-2">
+                  <View className="flex-row gap-2.5">
                     {SOUND_TONE_OPTIONS.map((option) => {
                       const selected = settings.offerSoundTone === option.value;
                       return (
@@ -312,28 +301,23 @@ export default function DriverSettingsScreen(): React.JSX.Element {
                           accessibilityRole="button"
                           accessibilityState={{ selected }}
                           accessibilityLabel={`${option.label}: ${option.description}`}
-                          className={`w-[48%] min-h-[54px] px-3 py-2 rounded-xl justify-center border ${
+                          className={`flex-1 min-h-[76px] px-3.5 py-3 rounded-2xl justify-center border ${
                             selected
-                              ? 'bg-gold/15 border-gold/60'
-                              : 'bg-white/[0.04] border-white/10'
+                              ? 'bg-[#241E11] border-gold'
+                              : 'bg-field border-charcoal'
                           }`}
                         >
-                          <View className="flex-row items-center justify-between">
-                            <Text
-                              className={`font-montserrat-semibold text-xs ${
-                                selected ? 'text-gold' : 'text-white/85'
-                              }`}
-                            >
-                              {option.label}
-                            </Text>
-                            <Ionicons
-                              name={selected ? 'volume-high' : 'play-outline'}
-                              size={13}
-                              color={selected ? THEME_COLORS.gold : 'rgba(255,255,255,0.45)'}
-                            />
-                          </View>
                           <Text
-                            className="text-ash font-montserrat text-[10px] mt-0.5"
+                            className={`font-montserrat-bold text-sm leading-5 ${
+                              selected ? 'text-gold' : 'text-platinum'
+                            }`}
+                          >
+                            {option.label}
+                          </Text>
+                          <Text
+                            className={`font-montserrat text-xs mt-1 ${
+                              selected ? 'text-gold/75' : 'text-ash'
+                            }`}
                             numberOfLines={1}
                           >
                             {option.description}
@@ -346,20 +330,19 @@ export default function DriverSettingsScreen(): React.JSX.Element {
               )}
 
               <SettingToggleRow
-                icon="phone-portrait-outline"
-                title="Vibración al recibir oferta"
+                title="Vibración"
                 subtitle="Vibra mientras tenés una solicitud pendiente"
                 value={settings.offerVibrationEnabled}
                 onValueChange={(val) => settings.setSetting('offerVibrationEnabled', val)}
-                showDivider
+                showDivider={!settings.offerVibrationEnabled}
               />
 
               {settings.offerVibrationEnabled && (
-                <View className="px-4 py-3.5 border-b border-white/[0.07]">
-                  <Text className="text-white/80 font-montserrat-medium text-xs mb-2.5">
-                    Intensidad de vibración
+                <View className="px-4 pb-4 pt-1 border-b border-charcoal">
+                  <Text className="text-ash font-montserrat text-xs mb-2.5">
+                    Intensidad
                   </Text>
-                  <View className="flex-row gap-2">
+                  <View className="flex-row gap-2.5">
                     {VIBRATION_OPTIONS.map((option) => {
                       const selected = settings.offerVibrationIntensity === option.value;
                       return (
@@ -372,15 +355,15 @@ export default function DriverSettingsScreen(): React.JSX.Element {
                           activeOpacity={0.8}
                           accessibilityRole="button"
                           accessibilityState={{ selected }}
-                          className={`flex-1 h-10 rounded-xl items-center justify-center border ${
+                          className={`flex-1 h-11 rounded-full items-center justify-center border ${
                             selected
-                              ? 'bg-gold/15 border-gold/60'
-                              : 'bg-white/[0.04] border-white/10'
+                              ? 'bg-[#241E11] border-gold'
+                              : 'bg-field border-charcoal'
                           }`}
                         >
                           <Text
-                            className={`font-montserrat-semibold text-xs ${
-                              selected ? 'text-gold' : 'text-white/65'
+                            className={`font-montserrat-semibold text-sm ${
+                              selected ? 'text-gold' : 'text-platinum'
                             }`}
                           >
                             {option.label}
@@ -394,46 +377,39 @@ export default function DriverSettingsScreen(): React.JSX.Element {
 
               {Platform.OS === 'android' && (
                 <SettingToggleRow
-                  icon="layers-outline"
                   title="Tarjeta flotante de oferta"
                   subtitle="Muestra la oferta encima de Waze o WhatsApp"
                   value={settings.offerOverlayEnabled}
                   onValueChange={(val) => settings.setSetting('offerOverlayEnabled', val)}
-                  showDivider
                 />
               )}
 
-              <TouchableOpacity
-                onPress={() => {
-                  void handleTestOfferAlert();
-                }}
-                disabled={isTestingAlert}
-                activeOpacity={0.75}
-                accessibilityRole="button"
-                accessibilityLabel="Probar sonido y vibración de oferta"
-                className="flex-row items-center justify-center py-3.5 min-h-[48px]"
-              >
-                <Ionicons
-                  name="play-circle-outline"
-                  size={18}
-                  color={THEME_COLORS.gold}
-                  style={{ marginRight: 8 }}
-                />
-                <Text className="text-gold font-montserrat-semibold text-xs">
-                  {isTestingAlert ? 'Probando alerta...' : 'Probar alerta ahora'}
-                </Text>
-              </TouchableOpacity>
+              <View className="px-4 pb-4 pt-1">
+                <TouchableOpacity
+                  onPress={() => {
+                    void handleTestOfferAlert();
+                  }}
+                  disabled={isTestingAlert}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Probar sonido y vibración de oferta"
+                  className="w-full h-12 rounded-full bg-field border border-charcoal items-center justify-center"
+                >
+                  <Text className="text-gold font-montserrat-bold text-sm">
+                    {isTestingAlert ? 'Probando alerta...' : 'Probar alerta ahora'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
 
           {/* 2. NAVEGACIÓN Y CONDUCCIÓN */}
           <View className="mb-6">
-            <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-widest mb-2.5 px-1">
-              Navegación y conducción
+            <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.5px] mb-3 px-1">
+              NAVEGACIÓN Y CONDUCCIÓN
             </Text>
-            <View className="rounded-2xl bg-[#12131A] border border-white/10 overflow-hidden">
+            <View className="rounded-3xl bg-surface border border-charcoal overflow-hidden">
               <SettingToggleRow
-                icon="navigate-outline"
                 title="Indicaciones por voz"
                 subtitle="Guía hablada giro a giro en Google Navigation"
                 value={settings.navigationVoiceEnabled}
@@ -442,7 +418,6 @@ export default function DriverSettingsScreen(): React.JSX.Element {
               />
 
               <SettingToggleRow
-                icon="bluetooth-outline"
                 title="Audio por Bluetooth"
                 subtitle="Enviar voz de navegación al estéreo del vehículo"
                 value={settings.navigationBluetoothAudio}
@@ -452,7 +427,6 @@ export default function DriverSettingsScreen(): React.JSX.Element {
 
               {Platform.OS === 'android' && (
                 <SettingToggleRow
-                  icon="ellipse-outline"
                   title="Esfera flotante al minimizar"
                   subtitle="Acceso rápido con el logo mientras estás en línea"
                   value={settings.floatingBubbleEnabled}
@@ -467,7 +441,6 @@ export default function DriverSettingsScreen(): React.JSX.Element {
               )}
 
               <SettingToggleRow
-                icon="hand-left-outline"
                 title="Respuesta táctil"
                 subtitle="Vibración suave al tocar controles principales"
                 value={settings.hapticFeedbackEnabled}
@@ -478,12 +451,11 @@ export default function DriverSettingsScreen(): React.JSX.Element {
 
           {/* 3. SEGURIDAD Y RETAGUARDIA */}
           <View className="mb-6">
-            <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-widest mb-2.5 px-1">
-              Seguridad y compañeros
+            <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.5px] mb-3 px-1">
+              SEGURIDAD Y COMPAÑEROS
             </Text>
-            <View className="rounded-2xl bg-[#12131A] border border-white/10 overflow-hidden">
+            <View className="rounded-3xl bg-surface border border-charcoal overflow-hidden">
               <SettingToggleRow
-                icon="shield-half-outline"
                 title="Alertas de respaldo cercanas"
                 subtitle="Recibir pedidos de retaguardia de otros conductores"
                 value={settings.peerSafetyAlertsEnabled}
@@ -491,11 +463,11 @@ export default function DriverSettingsScreen(): React.JSX.Element {
                 showDivider
               />
 
-              <View className="px-4 py-3.5">
-                <Text className="text-white/80 font-montserrat-medium text-xs mb-2.5">
+              <View className="px-4 py-4">
+                <Text className="text-ash font-montserrat text-xs mb-2.5">
                   Radio de tu aviso silencioso (cara feliz)
                 </Text>
-                <View className="flex-row gap-2">
+                <View className="flex-row gap-2.5">
                   {RADIUS_OPTIONS.map((option) => {
                     const selected = settings.peerSafetyRadiusKm === option.value;
                     return (
@@ -508,15 +480,15 @@ export default function DriverSettingsScreen(): React.JSX.Element {
                         activeOpacity={0.8}
                         accessibilityRole="button"
                         accessibilityState={{ selected }}
-                        className={`flex-1 h-10 rounded-xl items-center justify-center border ${
+                        className={`flex-1 h-11 rounded-full items-center justify-center border ${
                           selected
-                            ? 'bg-gold/15 border-gold/60'
-                            : 'bg-white/[0.04] border-white/10'
+                            ? 'bg-[#241E11] border-gold'
+                            : 'bg-field border-charcoal'
                         }`}
                       >
                         <Text
-                          className={`font-montserrat-semibold text-xs ${
-                            selected ? 'text-gold' : 'text-white/65'
+                          className={`font-montserrat-semibold text-sm ${
+                            selected ? 'text-gold' : 'text-platinum'
                           }`}
                         >
                           {option.label}
@@ -531,10 +503,10 @@ export default function DriverSettingsScreen(): React.JSX.Element {
 
           {/* 4. PERMISOS Y SISTEMA */}
           <View className="mb-8">
-            <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-widest mb-2.5 px-1">
-              Permisos y sistema
+            <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.5px] mb-3 px-1">
+              PERMISOS Y SISTEMA
             </Text>
-            <View className="rounded-2xl bg-[#12131A] border border-white/10 overflow-hidden">
+            <View className="rounded-3xl bg-surface border border-charcoal overflow-hidden">
               <PermissionStatusRow
                 icon="notifications-outline"
                 title="Notificaciones push"
@@ -599,17 +571,17 @@ export default function DriverSettingsScreen(): React.JSX.Element {
           {/* Pie: Restablecer + Versión */}
           <TouchableOpacity
             onPress={handleResetDefaults}
-            activeOpacity={0.75}
+            activeOpacity={0.8}
             accessibilityRole="button"
             accessibilityLabel="Restablecer configuración predeterminada"
-            className="w-full py-3.5 rounded-2xl bg-white/[0.04] border border-white/10 items-center justify-center mb-4"
+            className="w-full h-12 rounded-full bg-field border border-charcoal items-center justify-center mb-4"
           >
-            <Text className="text-white/75 font-montserrat-semibold text-xs">
+            <Text className="text-platinum font-montserrat-semibold text-sm">
               Restablecer valores predeterminados
             </Text>
           </TouchableOpacity>
 
-          <Text className="text-zinc-500 font-montserrat text-[11px] text-center">
+          <Text className="text-ash-muted font-montserrat text-xs text-center">
             Transfer Black Conductor · v{appVersion}
           </Text>
         </ScrollView>

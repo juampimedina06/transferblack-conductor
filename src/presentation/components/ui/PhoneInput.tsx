@@ -126,35 +126,44 @@ export const PhoneInput = forwardRef<React.ComponentRef<typeof TextInput>, Phone
 
     return (
       <View className="mb-5">
-        {label && <Text className="mb-2 text-sm font-montserrat-medium text-platinum">{label}</Text>}
+        {label && (
+          <Text className="mb-2 text-base font-montserrat-bold text-platinum">{label}</Text>
+        )}
 
         <View className="flex-row gap-2.5 items-center">
           {/* Country Selector Button */}
           <TouchableOpacity
             activeOpacity={0.8}
             onPress={() => setIsModalOpen(true)}
-            className={`h-14 px-3 rounded-xl border flex-row items-center justify-between bg-charcoal ${
-              error ? 'border-red-500' : isModalOpen ? 'border-gold' : 'border-charcoal'
+            accessibilityRole="button"
+            accessibilityLabel={`Código de país ${selectedCountry.country} ${selectedCountry.code}`}
+            className={`h-[52px] px-3.5 rounded-2xl border flex-row items-center justify-center gap-1.5 ${
+              error
+                ? 'border-danger bg-danger/10'
+                : isModalOpen
+                  ? 'border-gold bg-field'
+                  : 'border-charcoal bg-field'
             }`}
-            style={{ width: 110 }}
+            style={{ minWidth: 96 }}
           >
-            <View className="flex-row items-center gap-1.5">
-              <Text className="text-lg">{selectedCountry.flag}</Text>
-              <Text className="text-white font-montserrat-semibold text-sm">
-                {selectedCountry.code}
-              </Text>
-            </View>
+            <Text className="text-platinum font-montserrat-bold text-base">
+              {selectedCountry.code}
+            </Text>
             <Ionicons
-              name="chevron-down"
-              size={14}
-              color={isModalOpen ? THEME_COLORS.gold : THEME_COLORS.ash}
+              name="caret-down"
+              size={11}
+              color={isModalOpen ? THEME_COLORS.gold : THEME_COLORS.platinum}
             />
           </TouchableOpacity>
 
           {/* National Number Input */}
           <View
-            className={`flex-1 h-14 flex-row items-center rounded-xl border px-4 bg-charcoal ${
-              error ? 'border-red-500 bg-red-900/20' : isFocused ? 'border-gold' : 'border-charcoal'
+            className={`flex-1 h-[52px] flex-row items-center rounded-2xl border px-4 ${
+              error
+                ? 'border-danger bg-danger/10'
+                : isFocused
+                  ? 'border-gold bg-field'
+                  : 'border-charcoal bg-field'
             }`}
           >
             <TextInput
@@ -181,7 +190,7 @@ export const PhoneInput = forwardRef<React.ComponentRef<typeof TextInput>, Phone
           </View>
         </View>
 
-        {error && <Text className="mt-1 text-xs text-red-400 font-montserrat">{error}</Text>}
+        {error && <Text className="mt-1 text-xs text-danger font-montserrat">{error}</Text>}
 
         {/* Modal Selección de País */}
         <Modal
@@ -199,16 +208,20 @@ export const PhoneInput = forwardRef<React.ComponentRef<typeof TextInput>, Phone
             />
 
             {/* Bottom Sheet */}
-            <View className="bg-obsidian border-t border-charcoal/90 rounded-t-3xl max-h-[70%] p-6 pb-10">
+            <View className="bg-surface border-t border-charcoal rounded-t-3xl max-h-[70%] p-6 pb-10">
+              <View className="w-10 h-1 rounded-full bg-charcoal self-center mb-4" />
               <View className="flex-row items-center justify-between pb-4 mb-3 border-b border-charcoal">
-                <Text className="text-lg font-montserrat-bold text-platinum">
-                  Código de País
+                <Text className="text-xl font-display text-platinum">
+                  Código de país
                 </Text>
                 <TouchableOpacity
                   onPress={() => setIsModalOpen(false)}
                   hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Cerrar selector de país"
+                  className="h-9 w-9 items-center justify-center rounded-full bg-field border border-charcoal"
                 >
-                  <Ionicons name="close" size={22} color={THEME_COLORS.ash} />
+                  <Ionicons name="close" size={18} color={THEME_COLORS.platinum} />
                 </TouchableOpacity>
               </View>
 
@@ -218,12 +231,12 @@ export const PhoneInput = forwardRef<React.ComponentRef<typeof TextInput>, Phone
                   return (
                     <TouchableOpacity
                       key={item.code + item.country}
-                      activeOpacity={0.7}
+                      activeOpacity={0.75}
                       onPress={() => handleSelectCountry(item)}
-                      className={`py-3.5 px-4 mb-2 rounded-xl flex-row items-center justify-between border ${
+                      className={`py-3.5 px-4 mb-2 rounded-2xl flex-row items-center justify-between border ${
                         isSelected
                           ? 'bg-gold/15 border-gold/40'
-                          : 'bg-charcoal/40 border-charcoal/60'
+                          : 'bg-field border-charcoal'
                       }`}
                     >
                       <View className="flex-row items-center gap-3">

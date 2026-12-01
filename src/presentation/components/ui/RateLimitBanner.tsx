@@ -25,12 +25,12 @@ export const RateLimitBanner: React.FC<RateLimitBannerProps> = ({
     <View
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
-      className={`flex-row items-center bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-3 mb-4 ${className}`}
+      className={`flex-row items-center bg-[#261E0F] border border-gold/40 rounded-2xl px-4 py-3 mb-4 ${className}`}
     >
-      <View className="w-8 h-8 rounded-full bg-amber-500/20 items-center justify-center mr-3">
-        <Ionicons name="time-outline" size={18} color="#F59E0B" />
+      <View className="w-8 h-8 rounded-xl bg-gold/15 border border-gold/30 items-center justify-center mr-3">
+        <Ionicons name="time-outline" size={18} color="#DFBE6A" />
       </View>
-      <Text className="flex-1 text-amber-200 font-montserrat-medium text-xs leading-5">
+      <Text className="flex-1 text-platinum font-montserrat-medium text-xs leading-5">
         {displayMessage}
       </Text>
     </View>

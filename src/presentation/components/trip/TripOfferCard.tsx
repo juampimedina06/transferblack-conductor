@@ -15,6 +15,8 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+
 import { THEME_COLORS } from '../../../core/constants/theme';
 import {
   TripOfferPayload,
@@ -22,6 +24,7 @@ import {
   getPaymentMethodInfo,
 } from '../../../core/trip/interface/trip.interface';
 import { useOfferTimer } from '../../trip/hooks/useOfferTimer';
+import { VisualGradient } from '../ui/VisualGradient';
 import { AppleIntelligenceOfferAura } from './ui/AppleIntelligenceOfferAura';
 
 export interface TripOfferCardProps {
@@ -153,13 +156,13 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
     return (
       <View
         onLayout={(e) => onHeightChange?.(e.nativeEvent.layout.height)}
-        className="absolute bottom-0 left-0 right-0 w-full z-50 rounded-t-[28px] border-t border-white/10 bg-[#14161B] px-5 pt-3"
+        className="absolute bottom-0 left-0 right-0 w-full z-50 rounded-t-[28px] border-t border-charcoal bg-surface px-5 pt-3"
         style={{ paddingBottom: Math.max(bottomInset, 20) }}
       >
-        <View className="w-10 h-1 bg-white/20 rounded-full self-center mb-4" />
-        <View className="w-32 h-4 bg-white/10 rounded-md mb-2" />
-        <View className="w-48 h-11 bg-white/10 rounded-lg mb-4" />
-        <View className="w-full h-14 bg-white/10 rounded-2xl" />
+        <View className="w-10 h-1 bg-charcoal rounded-full self-center mb-4" />
+        <View className="w-32 h-4 bg-field rounded-md mb-2" />
+        <View className="w-48 h-11 bg-field rounded-lg mb-4" />
+        <View className="w-full h-14 bg-field rounded-full" />
       </View>
     );
   }
@@ -173,21 +176,23 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
         onLayout={(e) => onHeightChange?.(e.nativeEvent.layout.height)}
         entering={reduceMotion ? FadeIn : FadeInDown.duration(220)}
         exiting={reduceMotion ? undefined : FadeOutDown.duration(180)}
-        className="absolute bottom-0 left-0 right-0 w-full z-50 rounded-t-[28px] border-t border-white/10 bg-[#14161B] px-5 pt-3 shadow-2xl"
+        className="absolute bottom-0 left-0 right-0 w-full z-50 rounded-t-[28px] border-t border-charcoal bg-surface px-5 pt-3 shadow-2xl overflow-hidden"
         style={{ paddingBottom: Math.max(bottomInset, 18) }}
       >
-        {/* Handle sutil */}
-        <View className="w-10 h-1 rounded-full bg-white/20 self-center mb-3" />
+        <VisualGradient tone="sheet" />
 
-        {/* 1. CABECERA FINANCIERA (GANANCIA NETA) + OMITIR Y PÍLDORAS A LA DERECHA */}
+        {/* Handle sutil */}
+        <View className="w-11 h-1 rounded-full bg-charcoal self-center mb-3.5" />
+
+        {/* 1. CABECERA FINANCIERA (GANANCIA NETA) + PÍLDORAS A LA DERECHA */}
         <View className="flex-row items-start justify-between">
           <View className="flex-1 mr-3">
-            <View className="flex-row items-center flex-wrap gap-1.5 mb-0.5">
-              <Text className="font-montserrat-bold text-xs tracking-wider text-white/90 uppercase">
+            <View className="flex-row items-center flex-wrap gap-1.5 mb-1">
+              <Text className="font-montserrat-semibold text-[11px] tracking-[1.4px] text-ash uppercase">
                 Ganancia neta
               </Text>
               {isScheduledOffer && (
-                <View className="flex-row items-center bg-white/[0.08] px-2 py-0.5 rounded-full">
+                <View className="flex-row items-center bg-field border border-charcoal px-2 py-0.5 rounded-full">
                   <Ionicons name="calendar-outline" size={10} color={THEME_COLORS.gold} />
                   <Text className="font-montserrat-semibold text-[10px] text-gold ml-1">
                     {scheduledTimeLabel ? `Reserva ${scheduledTimeLabel}` : 'Reserva'}
@@ -195,8 +200,8 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
                 </View>
               )}
               {queueCount > 0 && (
-                <View className="bg-white/[0.08] px-2 py-0.5 rounded-full">
-                  <Text className="font-montserrat-semibold text-[10px] text-white/75">
+                <View className="bg-field border border-charcoal px-2 py-0.5 rounded-full">
+                  <Text className="font-montserrat-semibold text-[10px] text-platinum">
                     +{queueCount}
                   </Text>
                 </View>
@@ -204,7 +209,7 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
             </View>
 
             <Text
-              className="font-montserrat-bold text-[42px] leading-[48px] text-[#34D399] tracking-tight"
+              className="font-display text-[38px] leading-[44px] text-platinum tracking-tight"
               style={{ fontVariant: ['tabular-nums'] }}
               numberOfLines={1}
               adjustsFontSizeToFit
@@ -213,7 +218,7 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
             </Text>
 
             <Text
-              className="font-montserrat-medium text-[13px] text-white/55 mt-0.5"
+              className="font-montserrat text-[13px] text-ash mt-1"
               style={{ fontVariant: ['tabular-nums'] }}
             >
               Valor del servicio: ${totalFareAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
@@ -221,35 +226,17 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
           </View>
 
           <View className="items-end">
-            {/* Botón Omitir separado del CTA principal para evitar toques accidentales */}
-            <TouchableOpacity
-              onPress={() => {
-                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                onReject();
-              }}
-              disabled={isAccepting}
-              activeOpacity={0.75}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
-              accessibilityLabel="Omitir oferta de viaje"
-              className="px-4 py-1.5 rounded-full bg-white/[0.08] border border-white/15 mb-2.5 active:bg-white/15"
-            >
-              <Text className="font-montserrat-semibold text-xs text-white/90">
-                Omitir
-              </Text>
-            </TouchableOpacity>
-
-            {/* Píldora discreta de método de pago */}
+            {/* Píldora de método de pago */}
             <View
-              className={`px-3 py-1 rounded-full border mb-1.5 ${
+              className={`px-3.5 py-1 rounded-full border mb-2 ${
                 isCashOffer
-                  ? 'bg-emerald-500/15 border-emerald-400/35'
-                  : 'bg-gold/15 border-gold/35'
+                  ? 'bg-success/10 border-success/45'
+                  : 'bg-gold/10 border-gold/45'
               }`}
             >
               <Text
-                className={`font-montserrat-bold text-[11px] uppercase tracking-wider ${
-                  isCashOffer ? 'text-[#34D399]' : 'text-gold'
+                className={`font-montserrat-bold text-[11px] uppercase tracking-[1.2px] ${
+                  isCashOffer ? 'text-success' : 'text-gold'
                 }`}
               >
                 {isCashOffer ? 'Efectivo' : 'Pago Digital'}
@@ -257,48 +244,68 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
             </View>
 
             {/* Píldora de categoría VIP */}
-            <View className="flex-row items-center px-2.5 py-1 rounded-full bg-gold/12 border border-gold/35">
-              <Ionicons name="diamond" size={11} color={THEME_COLORS.gold} />
-              <Text className="font-montserrat-bold text-[10px] tracking-wider text-gold uppercase ml-1">
+            <View className="flex-row items-center px-3 py-1 rounded-full bg-gold/10 border border-gold/40 mb-1.5">
+              <Text className="font-montserrat-bold text-[11px] tracking-[1.2px] text-gold uppercase">
                 {categoryLabel}
               </Text>
             </View>
+
+            {/* Contador de vigencia */}
+            <Text
+              className="font-montserrat text-[11px] text-ash"
+              style={{ fontVariant: ['tabular-nums'] }}
+            >
+              Vence en{' '}
+              <Text className={`font-display ${isUrgent ? 'text-danger' : 'text-gold'}`}>
+                {remainingSeconds} s
+              </Text>
+            </Text>
           </View>
         </View>
 
-        <View className="h-px bg-white/[0.07] my-4" />
+        {/* Divisor dorado con degradé */}
+        <View className="w-full h-[2px] my-4">
+          <Svg width="100%" height="2">
+            <Defs>
+              <LinearGradient id="offer-gold-divider" x1="0%" y1="0%" x2="100%" y2="0%">
+                <Stop offset="0%" stopColor={THEME_COLORS.gold} stopOpacity="0" />
+                <Stop offset="50%" stopColor="#F3E5AB" stopOpacity="0.9" />
+                <Stop offset="100%" stopColor={THEME_COLORS.gold} stopOpacity="0" />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="2" fill="url(#offer-gold-divider)" />
+          </Svg>
+        </View>
 
-        {/* 2. LÍNEA DE TIEMPO VERTICAL UNIFICADA (TIEMPOS, DISTANCIAS Y DIRECCIONES) */}
+        {/* 2. LÍNEA DE TIEMPO VERTICAL UNIFICADA */}
         <View className="mb-4">
           {/* Punto A: Retiro (Verde) */}
           <View className="flex-row items-stretch">
-            <View className="w-7 items-center mr-3">
-              <View className="w-6 h-6 rounded-full bg-emerald-500/15 border border-emerald-400/80 items-center justify-center mt-0.5">
-                <View className="w-2.5 h-2.5 rounded-full bg-[#34D399]" />
-              </View>
-              <View className="w-[1.5px] flex-1 min-h-[24px] bg-white/15 my-1" />
+            <View className="w-6 items-center mr-3">
+              <View className="w-3.5 h-3.5 rounded-full bg-success mt-1" />
+              <View className="w-[1.5px] flex-1 min-h-[24px] bg-charcoal my-1.5" />
             </View>
 
             <View className="flex-1 pb-3.5">
               <View className="flex-row items-baseline flex-wrap">
                 <Text
-                  className="font-montserrat-bold text-lg text-white"
+                  className="font-montserrat-bold text-[15px] text-platinum"
                   style={{ fontVariant: ['tabular-nums'] }}
                 >
                   ~{pickupEta} min
                 </Text>
                 {pickupDistance != null && (
                   <Text
-                    className="font-montserrat-medium text-sm text-white/55 ml-1.5"
+                    className="font-montserrat text-[13px] text-ash ml-1.5"
                     style={{ fontVariant: ['tabular-nums'] }}
                   >
-                    ({pickupDistance} km)
+                    · {pickupDistance} km
                   </Text>
                 )}
               </View>
               <Text
                 numberOfLines={2}
-                className="font-montserrat-medium text-[13px] text-white/75 leading-5 mt-0.5"
+                className="font-montserrat text-[13px] text-ash leading-5 mt-0.5"
               >
                 {offer?.pickup?.address || 'Punto de encuentro fijado'}
               </Text>
@@ -311,22 +318,22 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
               key={`${stop.latitude}-${stop.longitude}-${idx}`}
               className="flex-row items-stretch"
             >
-              <View className="w-7 items-center mr-3">
-                <View className="w-6 h-6 rounded-full bg-gold/15 border border-gold/60 items-center justify-center mt-0.5">
+              <View className="w-6 items-center mr-3">
+                <View className="w-5 h-5 rounded-full bg-field border border-gold/60 items-center justify-center mt-0.5">
                   <Text className="font-montserrat-bold text-[10px] text-gold">
                     {idx + 1}
                   </Text>
                 </View>
-                <View className="w-[1.5px] flex-1 min-h-[18px] bg-white/15 my-1" />
+                <View className="w-[1.5px] flex-1 min-h-[18px] bg-charcoal my-1" />
               </View>
 
               <View className="flex-1 pb-3">
-                <Text className="font-montserrat-semibold text-xs text-white/55">
+                <Text className="font-montserrat-semibold text-xs text-ash">
                   Parada {idx + 1}
                 </Text>
                 <Text
                   numberOfLines={1}
-                  className="font-montserrat-medium text-[13px] text-white/80 mt-0.5"
+                  className="font-montserrat text-[13px] text-platinum mt-0.5"
                 >
                   {stop.address || `Parada intermedia ${idx + 1}`}
                 </Text>
@@ -336,30 +343,28 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
 
           {/* Punto B: Destino (Dorado) */}
           <View className="flex-row items-start">
-            <View className="w-7 items-center mr-3">
-              <View className="w-6 h-6 rounded-full bg-gold/15 border border-gold/80 items-center justify-center mt-0.5">
-                <Ionicons name="location" size={13} color={THEME_COLORS.gold} />
-              </View>
+            <View className="w-6 items-center mr-3">
+              <View className="w-3.5 h-3.5 rounded-full bg-gold mt-1" />
             </View>
 
             <View className="flex-1">
               <View className="flex-row items-baseline flex-wrap">
                 <Text
-                  className="font-montserrat-bold text-lg text-white"
+                  className="font-montserrat-bold text-[15px] text-platinum"
                   style={{ fontVariant: ['tabular-nums'] }}
                 >
                   ~{durationMin} min
                 </Text>
                 <Text
-                  className="font-montserrat-medium text-sm text-white/55 ml-1.5"
+                  className="font-montserrat text-[13px] text-ash ml-1.5"
                   style={{ fontVariant: ['tabular-nums'] }}
                 >
-                  ({tripDistanceKm})
+                  · {tripDistanceKm}
                 </Text>
               </View>
               <Text
                 numberOfLines={2}
-                className="font-montserrat-medium text-[13px] text-white/75 leading-5 mt-0.5"
+                className="font-montserrat text-[13px] text-ash leading-5 mt-0.5"
               >
                 {offer?.dropoff?.address || 'Destino fijado por el pasajero'}
               </Text>
@@ -367,102 +372,94 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
           </View>
         </View>
 
-        <View className="h-px bg-white/[0.07] mb-3.5" />
-
         {/* 3. PASAJERO */}
-        <View className="flex-row items-center justify-between mb-4">
+        <View className="flex-row items-center justify-between mb-5">
           <View className="flex-row items-center flex-1 mr-2">
-            <View className="w-8 h-8 rounded-full bg-white/[0.09] border border-white/15 items-center justify-center mr-2.5">
-              <Text className="text-white font-montserrat-bold text-xs">
+            <View className="w-11 h-11 rounded-full bg-field border border-charcoal items-center justify-center mr-3">
+              <Text className="text-platinum font-montserrat-bold text-sm">
                 {passengerInitial}
               </Text>
             </View>
-            <Text
-              numberOfLines={1}
-              className="font-montserrat-semibold text-sm text-white flex-shrink mr-2"
-            >
-              {passengerName}
-            </Text>
-            <View className="flex-row items-center">
-              <Ionicons name="star" size={12} color="#9CA3AF" />
+            <View className="flex-1">
               <Text
-                className="font-montserrat-medium text-xs text-white/65 ml-1"
-                style={{ fontVariant: ['tabular-nums'] }}
+                numberOfLines={1}
+                className="font-montserrat-bold text-[15px] text-platinum"
               >
-                {Number(ratingAvg).toFixed(1)}
+                {passengerName}
               </Text>
+              <View className="flex-row items-center mt-0.5">
+                <Ionicons name="star" size={12} color={THEME_COLORS.gold} />
+                <Text
+                  className="font-montserrat-semibold text-xs text-gold ml-1"
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  {Number(ratingAvg).toFixed(1).replace('.', ',')}
+                </Text>
+              </View>
             </View>
           </View>
 
-          <View className="flex-row items-center bg-gold/10 border border-gold/30 px-2.5 py-1 rounded-full">
-            <Ionicons name="shield-checkmark" size={12} color={THEME_COLORS.gold} />
-            <Text className="font-montserrat-semibold text-[11px] text-white/85 ml-1">
+          <View className="px-3.5 py-1.5 rounded-full bg-surface border border-gold/45">
+            <Text className="font-montserrat-semibold text-xs text-gold">
               Verificado
             </Text>
           </View>
         </View>
 
-        {/* 4. BOTÓN PRINCIPAL CON BARRA DE PROGRESO Y CONTADOR INTEGRADO */}
-        <TouchableOpacity
-          onPress={() => {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-            onAccept();
-          }}
-          disabled={isAccepting}
-          activeOpacity={0.88}
-          accessibilityRole="button"
-          accessibilityLabel={`Aceptar viaje VIP por $${netEarningsAmount.toLocaleString('es-AR')} netos, quedan ${remainingSeconds} segundos`}
-          accessibilityState={{ disabled: isAccepting }}
-          className="w-full h-14 rounded-2xl bg-[#8F741D] items-center justify-center overflow-hidden relative"
-        >
-          {/* Barra de progreso principal que se vacía con el tiempo */}
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              progressFillStyle,
-              {
-                position: 'absolute',
-                left: 0,
-                top: 0,
-                bottom: 0,
-                backgroundColor: isUrgent ? '#EAB308' : THEME_COLORS.gold,
-              },
-            ]}
-          />
+        {/* 4. BOTONES INFERIORES: OMITIR + ACEPTAR VIAJE VIP */}
+        <View className="flex-row items-center gap-3">
+          <TouchableOpacity
+            onPress={() => {
+              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              onReject();
+            }}
+            disabled={isAccepting}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Omitir oferta de viaje"
+            className="flex-[0.38] h-14 rounded-full bg-field border border-charcoal items-center justify-center"
+          >
+            <Text className="font-montserrat-bold text-[15px] text-platinum">
+              Omitir
+            </Text>
+          </TouchableOpacity>
 
-          {/* Filete inferior luminoso de lectura rápida */}
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              progressFillStyle,
-              {
-                position: 'absolute',
-                left: 0,
-                bottom: 0,
-                height: 3,
-                backgroundColor: '#FEF3C7',
-              },
-            ]}
-          />
+          <TouchableOpacity
+            onPress={() => {
+              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              onAccept();
+            }}
+            disabled={isAccepting}
+            activeOpacity={0.88}
+            accessibilityRole="button"
+            accessibilityLabel={`Aceptar viaje VIP por $${netEarningsAmount.toLocaleString('es-AR')} netos, quedan ${remainingSeconds} segundos`}
+            accessibilityState={{ disabled: isAccepting }}
+            className="flex-[0.62] h-14 rounded-full bg-[#8F741D] items-center justify-center overflow-hidden relative"
+          >
+            {/* Barra de progreso principal que se vacía con el tiempo */}
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                progressFillStyle,
+                {
+                  position: 'absolute',
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  backgroundColor: isUrgent ? '#EAB308' : THEME_COLORS.gold,
+                },
+              ]}
+            />
 
-          {isAccepting ? (
-            <ActivityIndicator color="#0E1015" size="small" />
-          ) : (
-            <View className="w-full flex-row items-center justify-center px-4">
-              <Text className="font-montserrat-bold text-[15px] text-[#0E1015] tracking-wider uppercase">
-                ACEPTAR VIAJE VIP
+            {isAccepting ? (
+              <ActivityIndicator color={THEME_COLORS.obsidian} size="small" />
+            ) : (
+              <Text className="font-montserrat-bold text-[15px] text-obsidian">
+                Aceptar viaje VIP
               </Text>
-              <View className="absolute right-3 min-w-[34px] h-8 px-2 rounded-lg bg-black/20 items-center justify-center">
-                <Text
-                  className="font-montserrat-bold text-sm text-[#0E1015]"
-                  style={{ fontVariant: ['tabular-nums'] }}
-                >
-                  {remainingSeconds}
-                </Text>
-              </View>
-            </View>
-          )}
-        </TouchableOpacity>
+            )}
+          </TouchableOpacity>
+        </View>
       </Animated.View>
     </>
   );

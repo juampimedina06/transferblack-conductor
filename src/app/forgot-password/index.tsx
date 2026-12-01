@@ -10,7 +10,6 @@ import {
   Platform,
   ScrollView,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,6 +23,7 @@ import {
 import { useForgotPasswordStore } from '../../presentation/auth/store/useForgotPasswordStore';
 import { useRateLimit } from '../../presentation/auth/hooks/useRateLimit';
 import { Button } from '../../presentation/components/ui/Button';
+import { CircleIconButton } from '../../presentation/components/ui/CircleIconButton';
 import { Input } from '../../presentation/components/ui/Input';
 import { AmbientGlow } from '../../presentation/components/ui/AmbientGlow';
 import { RateLimitBanner } from '../../presentation/components/ui/RateLimitBanner';
@@ -110,9 +110,9 @@ export default function ForgotPasswordRequestScreen(): React.JSX.Element {
   };
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-obsidian">
+    <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-obsidian relative overflow-hidden">
       {/* Ambient background glow */}
-      <AmbientGlow position="top-left" height={360} opacity={0.22} />
+      <AmbientGlow position="top-left" height={360} opacity={0.12} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1"
@@ -124,38 +124,34 @@ export default function ForgotPasswordRequestScreen(): React.JSX.Element {
         >
           {/* Top navigation */}
           <View className="pt-2 pb-6">
-            <TouchableOpacity
+            <CircleIconButton
               onPress={handleBack}
-              accessibilityRole="button"
               accessibilityLabel="Volver al inicio de sesión"
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              className="w-11 h-11 items-center justify-center rounded-2xl bg-white/5 border border-white/10 active:scale-95"
-            >
-              <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
-            </TouchableOpacity>
+            />
           </View>
 
           {/* Header */}
+          {/* Image slot: cabecera / ilustración de recuperar contraseña (reemplazar con asset) */}
           <View className="items-center mt-2 mb-8">
-            <View className="w-20 h-20 rounded-3xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 items-center justify-center mb-6 shadow-lg shadow-black/40">
-              <Ionicons name="lock-closed" size={38} color={THEME_COLORS.gold} />
+            <View className="w-20 h-20 rounded-full bg-field border-2 border-gold items-center justify-center mb-8 shadow-lg shadow-black/40">
+              <Ionicons name="lock-closed" size={36} color={THEME_COLORS.gold} />
             </View>
-            <Text className="text-3xl font-montserrat-bold text-white text-center mb-3">
+            <Text className="text-3xl font-display text-platinum text-center mb-3">
               ¿Olvidaste tu contraseña?
             </Text>
-            <Text className="text-ash font-montserrat text-sm text-center px-4 leading-6">
+            <Text className="text-ash font-montserrat text-base text-center px-2 leading-6">
               Ingresá el correo asociado a tu cuenta de conductor y te enviaremos un código para restablecerla.
             </Text>
           </View>
 
           {/* Form */}
-          <View className="mt-4">
+          <View className="mt-2">
             <Controller
               control={control}
               name="email"
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
-                  label="Correo Electrónico"
+                  label="Correo electrónico"
                   placeholder="conductor@transferblack.com"
                   keyboardType="email-address"
                   autoCapitalize="none"
@@ -168,7 +164,7 @@ export default function ForgotPasswordRequestScreen(): React.JSX.Element {
               )}
             />
 
-            <View className="mt-6">
+            <View className="mt-4">
               {isRateLimited ? (
                 <RateLimitBanner message={rateLimitMessage} secondsLeft={secondsLeft} />
               ) : null}
@@ -185,9 +181,8 @@ export default function ForgotPasswordRequestScreen(): React.JSX.Element {
 
           {/* Footer security info */}
           <View className="mt-auto pt-12 pb-4 flex-row items-center justify-center">
-            <Ionicons name="shield-checkmark" size={14} color={THEME_COLORS.gold} style={{ marginRight: 6 }} />
-            <Text className="text-neutral-500 font-montserrat-medium text-xs tracking-wider">
-              TRANSFERBLACK · SEGURIDAD Y PRIVACIDAD
+            <Text className="text-ash font-montserrat-medium text-xs tracking-widest uppercase">
+              TRANSFER BLACK · SEGURIDAD Y PRIVACIDAD
             </Text>
           </View>
         </ScrollView>

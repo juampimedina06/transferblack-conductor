@@ -55,34 +55,28 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
     Boolean(previewUri?.toLowerCase().endsWith('.pdf'));
   const isImage = !isPdf && Boolean(previewUri);
 
-  const borderColor = isComplete
-    ? 'rgba(52, 211, 153, 0.35)'
+  const cardStyleClass = isComplete
+    ? 'bg-surface border-success/40'
     : hasError
-      ? 'rgba(239, 68, 68, 0.45)'
+      ? 'bg-surface border-danger/50'
       : isIncompleteAfterUpload
-        ? 'rgba(245, 158, 11, 0.45)'
+        ? 'bg-surface border-gold/50'
         : isNextSuggested
-          ? 'rgba(212, 175, 55, 0.55)'
-          : 'rgba(255, 255, 255, 0.1)';
-
-  const backgroundColor = isComplete
-    ? 'rgba(16, 22, 20, 0.92)'
-    : isNextSuggested
-      ? 'rgba(24, 21, 16, 0.95)'
-      : 'rgba(18, 19, 26, 0.92)';
+          ? 'bg-surface border-gold/60'
+          : 'bg-surface border-charcoal';
 
   const getSubtitle = (): { text: string; colorClass: string } => {
     if (isUploading) {
       return { text: 'Subiendo archivo...', colorClass: 'text-gold' };
     }
     if (hasError) {
-      return { text: 'Error al subir · Tocá para reintentar', colorClass: 'text-red-400' };
+      return { text: 'Error al subir · Tocá para reintentar', colorClass: 'text-danger' };
     }
     if (isComplete) {
       const exp = formatDisplayDate(metadata?.expiresAt);
       return {
         text: exp ? `Listo · Vence ${exp}` : 'Documento completo',
-        colorClass: 'text-emerald-400',
+        colorClass: 'text-success',
       };
     }
     if (isIncompleteAfterUpload) {
@@ -90,7 +84,7 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
         text: catalog.requiresDocumentNumber
           ? 'Faltan fechas o N° de trámite'
           : 'Faltan fechas de vigencia',
-        colorClass: 'text-amber-400',
+        colorClass: 'text-gold',
       };
     }
     return { text: catalog.shortHint, colorClass: 'text-ash' };
@@ -103,13 +97,12 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
       <TouchableOpacity
         activeOpacity={0.78}
         onPress={() => setIsModalOpen(true)}
-        className="p-3.5 mb-3 rounded-2xl border flex-row items-center"
-        style={{ backgroundColor, borderColor }}
+        className={`p-4 mb-3 rounded-3xl border flex-row items-center ${cardStyleClass}`}
         accessibilityRole="button"
         accessibilityLabel={`${catalog.label}, ${subtitle.text}`}
       >
         {/* Left: Thumbnail o ícono de documento */}
-        <View className="w-12 h-12 rounded-xl overflow-hidden items-center justify-center mr-3.5 relative bg-obsidian border border-white/10">
+        <View className="w-12 h-12 rounded-2xl overflow-hidden items-center justify-center mr-3.5 relative bg-field border border-charcoal">
           {isUploading ? (
             <ActivityIndicator size="small" color={THEME_COLORS.gold} />
           ) : isImage && previewUri ? (
@@ -120,7 +113,7 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
               transition={200}
             />
           ) : isPdf && isUploaded ? (
-            <Ionicons name="document-text" size={22} color="#F59E0B" />
+            <Ionicons name="document-text" size={22} color={THEME_COLORS.gold} />
           ) : (
             <Ionicons
               name={catalog.icon}
@@ -130,18 +123,18 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
           )}
 
           {isComplete && (
-            <View className="absolute bottom-0 right-0 bg-emerald-500 rounded-tl-lg px-1 py-0.5">
-              <Ionicons name="checkmark" size={10} color="#0A0A0C" />
+            <View className="absolute bottom-0 right-0 bg-success rounded-tl-lg px-1 py-0.5">
+              <Ionicons name="checkmark" size={10} color={THEME_COLORS.obsidian} />
             </View>
           )}
           {isIncompleteAfterUpload && (
-            <View className="absolute bottom-0 right-0 bg-amber-500 rounded-tl-lg px-1 py-0.5">
-              <Ionicons name="alert" size={10} color="#0A0A0C" />
+            <View className="absolute bottom-0 right-0 bg-gold rounded-tl-lg px-1 py-0.5">
+              <Ionicons name="alert" size={10} color={THEME_COLORS.obsidian} />
             </View>
           )}
           {hasError && (
-            <View className="absolute bottom-0 right-0 bg-red-500 rounded-tl-lg px-1 py-0.5">
-              <Ionicons name="close" size={10} color="#FFFFFF" />
+            <View className="absolute bottom-0 right-0 bg-danger rounded-tl-lg px-1 py-0.5">
+              <Ionicons name="close" size={10} color={THEME_COLORS.obsidian} />
             </View>
           )}
         </View>
@@ -149,7 +142,7 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
         {/* Center: Título + estado/guía */}
         <View className="flex-1 pr-2">
           <Text
-            className="text-platinum font-montserrat-semibold text-sm leading-5"
+            className="text-platinum font-montserrat-bold text-sm leading-5"
             numberOfLines={1}
           >
             {catalog.label}
@@ -165,20 +158,20 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
         {/* Right: Pill de acción + chevron */}
         <View className="flex-row items-center">
           {isComplete ? (
-            <View className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 mr-1.5">
-              <Text className="text-emerald-400 font-montserrat-semibold text-[11px]">
+            <View className="px-2.5 py-1 rounded-full bg-success/15 border border-success/35 mr-1.5">
+              <Text className="text-success font-montserrat-semibold text-[11px]">
                 Listo
               </Text>
             </View>
           ) : isIncompleteAfterUpload ? (
-            <View className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 mr-1.5">
-              <Text className="text-amber-400 font-montserrat-semibold text-[11px]">
+            <View className="px-2.5 py-1 rounded-full bg-gold/15 border border-gold/40 mr-1.5">
+              <Text className="text-gold font-montserrat-semibold text-[11px]">
                 Completar
               </Text>
             </View>
           ) : hasError ? (
-            <View className="px-2.5 py-1 rounded-full bg-red-500/15 border border-red-500/40 mr-1.5">
-              <Text className="text-red-400 font-montserrat-semibold text-[11px]">
+            <View className="px-2.5 py-1 rounded-full bg-danger/15 border border-danger/40 mr-1.5">
+              <Text className="text-danger font-montserrat-semibold text-[11px]">
                 Reintentar
               </Text>
             </View>
@@ -189,7 +182,7 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
               </Text>
             </View>
           ) : (
-            <View className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 mr-1.5">
+            <View className="px-2.5 py-1 rounded-full bg-field border border-charcoal mr-1.5">
               <Text className="text-platinum font-montserrat-medium text-[11px]">
                 Subir
               </Text>

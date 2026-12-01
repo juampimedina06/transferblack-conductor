@@ -19,6 +19,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { THEME_COLORS } from '../../../core/constants/theme';
 import { DocumentType } from '../../onboarding/store/useOnboardingStore';
+import { Button } from './Button';
+import { CircleIconButton } from './CircleIconButton';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const FRAME_WIDTH = Math.min(SCREEN_WIDTH - 48, 360);
@@ -262,43 +264,33 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
             >
               <View className="flex-row items-center justify-between mb-3">
                 {/* Botón Volver a la cámara */}
-                <TouchableOpacity
+                <CircleIconButton
                   onPress={handleDiscardPhoto}
-                  activeOpacity={0.7}
-                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                  className="w-11 h-11 rounded-2xl bg-white/10 border border-white/20 items-center justify-center active:scale-95"
-                  accessibilityRole="button"
                   accessibilityLabel="Volver a la cámara para sacar otra foto"
-                >
-                  <Ionicons name="arrow-back" size={20} color="#FFF" />
-                </TouchableOpacity>
+                />
 
                 {/* Paso actual */}
-                <View className="bg-white/5 border border-gold/40 px-3.5 py-1.5 rounded-full">
+                <View className="bg-surface/90 border border-gold/40 px-3.5 py-1.5 rounded-full">
                   <Text className="text-gold font-montserrat-bold text-xs tracking-wider uppercase">
                     Paso {stepIndex} de {totalSteps}
                   </Text>
                 </View>
 
                 {/* Botón Ayuda */}
-                <TouchableOpacity
+                <CircleIconButton
+                  icon="help-circle-outline"
+                  iconColor={THEME_COLORS.gold}
                   onPress={() => setShowHelpModal(true)}
-                  activeOpacity={0.7}
-                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                  className="w-11 h-11 rounded-2xl bg-white/10 border border-white/20 items-center justify-center active:scale-95"
-                  accessibilityRole="button"
                   accessibilityLabel="Ver ayuda del documento"
-                >
-                  <Ionicons name="help-circle-outline" size={22} color={THEME_COLORS.gold} />
-                </TouchableOpacity>
+                />
               </View>
 
               {/* Título de verificación */}
-              <View className="bg-black/60 border border-white/15 rounded-2xl p-3.5 shadow-xl shadow-black">
+              <View className="bg-surface/90 border border-charcoal rounded-3xl p-4 shadow-xl shadow-black">
                 <View className="flex-row items-center justify-between mb-1">
                   <View className="flex-row items-center gap-2">
                     <View className="w-2.5 h-2.5 rounded-full bg-gold" />
-                    <Text className="text-sm font-montserrat-bold text-white">
+                    <Text className="text-sm font-montserrat-bold text-platinum">
                       Verificá tu fotografía
                     </Text>
                   </View>
@@ -306,7 +298,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                     {docInfo.title}
                   </Text>
                 </View>
-                <Text className="text-ash font-montserrat text-[11px] leading-4">
+                <Text className="text-ash font-montserrat text-xs leading-4">
                   Asegurate de que los números, firmas y bordes sean 100% legibles antes de confirmar.
                 </Text>
               </View>
@@ -314,7 +306,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
 
             {/* Bottom Controls flotantes fijados al fondo con alta elevación */}
             <View
-              className="absolute bottom-0 left-0 right-0 z-50 px-6 pt-4 bg-black/95 border-t border-white/15"
+              className="absolute bottom-0 left-0 right-0 z-50 px-6 pt-4 bg-surface/95 border-t border-charcoal"
               style={{
                 paddingBottom: Math.max(insets.bottom, 24),
                 elevation: 30,
@@ -339,11 +331,11 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                 >
                   <View
                     pointerEvents="none"
-                    className="w-16 h-16 rounded-full bg-red-500/20 border-2 border-red-500 items-center justify-center shadow-lg shadow-black"
+                    className="w-16 h-16 rounded-full bg-danger/15 border-2 border-danger items-center justify-center shadow-lg shadow-black"
                   >
-                    <Ionicons name="close" size={32} color="#EF4444" />
+                    <Ionicons name="close" size={32} color={THEME_COLORS.danger} />
                   </View>
-                  <Text pointerEvents="none" className="text-red-400 font-montserrat-semibold text-xs mt-1.5">
+                  <Text pointerEvents="none" className="text-danger font-montserrat-semibold text-xs mt-1.5">
                     Sacar otra
                   </Text>
                 </Pressable>
@@ -362,11 +354,11 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                 >
                   <View
                     pointerEvents="none"
-                    className="w-16 h-16 rounded-full bg-emerald-500 border-2 border-emerald-400 items-center justify-center shadow-lg shadow-black"
+                    className="w-16 h-16 rounded-full bg-success border-2 border-success items-center justify-center shadow-lg shadow-black"
                   >
-                    <Ionicons name="checkmark" size={36} color="#FFFFFF" />
+                    <Ionicons name="checkmark" size={36} color={THEME_COLORS.obsidian} />
                   </View>
-                  <Text pointerEvents="none" className="text-emerald-400 font-montserrat-semibold text-xs mt-1.5">
+                  <Text pointerEvents="none" className="text-success font-montserrat-semibold text-xs mt-1.5">
                     Subir foto
                   </Text>
                 </Pressable>
@@ -387,27 +379,27 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
               />
             ) : (
               <View className="flex-1 items-center justify-center p-6 bg-obsidian">
-                <Ionicons name="camera-outline" size={64} color={THEME_COLORS.gold} />
-                <Text className="text-xl font-montserrat-bold text-platinum text-center mt-4">
-                  Permiso de Cámara
+                <View className="w-20 h-20 rounded-full bg-field border-2 border-gold items-center justify-center mb-6">
+                  <Ionicons name="camera-outline" size={38} color={THEME_COLORS.gold} />
+                </View>
+                <Text className="text-2xl font-display text-platinum text-center">
+                  Permiso de cámara
                 </Text>
-                <Text className="text-sm font-montserrat text-ash text-center mt-2 mb-6">
+                <Text className="text-base font-montserrat text-ash text-center mt-2 mb-8 leading-6 px-2">
                   Para fotografiar tu documento con el visor inteligente necesitamos acceso a la cámara.
                 </Text>
-                <TouchableOpacity
-                  onPress={requestPermission}
-                  className="bg-gold py-3 px-8 rounded-xl mb-3"
-                >
-                  <Text className="text-obsidian font-montserrat-bold text-sm">Habilitar Cámara</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={handlePickFromGallery}
-                  className="py-3 px-6 rounded-xl border border-charcoal"
-                >
-                  <Text className="text-platinum font-montserrat-medium text-sm">
-                    Seleccionar de Galería
-                  </Text>
-                </TouchableOpacity>
+                <View className="w-full gap-3">
+                  <Button
+                    label="Habilitar cámara"
+                    variant="primary"
+                    onPress={requestPermission}
+                  />
+                  <Button
+                    label="Seleccionar de galería"
+                    variant="outline"
+                    onPress={handlePickFromGallery}
+                  />
+                </View>
               </View>
             )}
 
@@ -417,16 +409,13 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
               <View>
                 <View className="flex-row items-center justify-between mb-4">
                   {/* Back Button */}
-                  <TouchableOpacity
+                  <CircleIconButton
                     onPress={handleCloseModal}
-                    activeOpacity={0.7}
-                    className="w-10 h-10 rounded-full bg-obsidian/70 border border-charcoal/80 items-center justify-center"
-                  >
-                    <Ionicons name="chevron-back" size={20} color={THEME_COLORS.platinum} />
-                  </TouchableOpacity>
+                    accessibilityLabel="Cerrar escáner"
+                  />
 
                   {/* Step Pill */}
-                  <View className="bg-obsidian/80 border border-gold/40 px-3.5 py-1.5 rounded-full">
+                  <View className="bg-surface/90 border border-gold/40 px-3.5 py-1.5 rounded-full">
                     <Text className="text-gold font-montserrat-bold text-xs tracking-wider uppercase">
                       Paso {stepIndex} de {totalSteps}
                     </Text>
@@ -435,20 +424,22 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                   {/* Help Button */}
                   <TouchableOpacity
                     onPress={() => setShowHelpModal(true)}
-                    activeOpacity={0.7}
-                    className="px-3 py-1.5 rounded-full bg-obsidian/70 border border-charcoal/80 flex-row items-center gap-1"
+                    activeOpacity={0.75}
+                    accessibilityRole="button"
+                    accessibilityLabel="Ver ayuda del documento"
+                    className="h-11 px-3.5 rounded-full bg-field border border-charcoal flex-row items-center gap-1.5"
                   >
-                    <Ionicons name="help-circle-outline" size={16} color={THEME_COLORS.gold} />
+                    <Ionicons name="help-circle-outline" size={18} color={THEME_COLORS.gold} />
                     <Text className="text-platinum font-montserrat-semibold text-xs">Ayuda</Text>
                   </TouchableOpacity>
                 </View>
 
                 {/* Document Title & Subtitle */}
                 <View className="px-1">
-                  <Text className="text-2xl font-montserrat-bold text-white mb-1.5">
+                  <Text className="text-2xl font-display text-platinum mb-1.5">
                     {docInfo.title}
                   </Text>
-                  <Text className="text-ash font-montserrat text-xs leading-4">
+                  <Text className="text-ash font-montserrat text-sm leading-5">
                     {docInfo.subtitle}
                   </Text>
                 </View>
@@ -458,22 +449,22 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
               <View className="items-center justify-center my-auto">
                 <View
                   style={{ width: FRAME_WIDTH, height: FRAME_HEIGHT }}
-                  className="relative items-center justify-center rounded-2xl bg-black/25 border border-white/20"
+                  className="relative items-center justify-center rounded-3xl bg-black/25 border border-platinum/20"
                 >
                   {/* Corner 1: Top-Left */}
-                  <View className="absolute -top-1 -left-1 w-7 h-7 border-t-4 border-l-4 border-white rounded-tl-xl" />
+                  <View className="absolute -top-1 -left-1 w-7 h-7 border-t-4 border-l-4 border-gold rounded-tl-xl" />
                   {/* Corner 2: Top-Right */}
-                  <View className="absolute -top-1 -right-1 w-7 h-7 border-t-4 border-r-4 border-white rounded-tr-xl" />
+                  <View className="absolute -top-1 -right-1 w-7 h-7 border-t-4 border-r-4 border-gold rounded-tr-xl" />
                   {/* Corner 3: Bottom-Left */}
-                  <View className="absolute -bottom-1 -left-1 w-7 h-7 border-b-4 border-l-4 border-white rounded-bl-xl" />
+                  <View className="absolute -bottom-1 -left-1 w-7 h-7 border-b-4 border-l-4 border-gold rounded-bl-xl" />
                   {/* Corner 4: Bottom-Right */}
-                  <View className="absolute -bottom-1 -right-1 w-7 h-7 border-b-4 border-r-4 border-white rounded-br-xl" />
+                  <View className="absolute -bottom-1 -right-1 w-7 h-7 border-b-4 border-r-4 border-gold rounded-br-xl" />
 
                   {/* Center Watermark & Guide */}
                   <View className="items-center px-4">
-                    <Ionicons name="id-card-outline" size={54} color="rgba(255,255,255,0.22)" />
-                    <View className="w-48 h-[1px] bg-white/20 my-2" />
-                    <Text className="text-white/40 font-montserrat-bold text-[11px] tracking-widest text-center uppercase">
+                    <Ionicons name="id-card-outline" size={54} color="rgba(241,242,246,0.22)" />
+                    <View className="w-48 h-[1px] bg-platinum/20 my-2" />
+                    <Text className="text-platinum/45 font-montserrat-bold text-[11px] tracking-widest text-center uppercase">
                       {docInfo.watermark}
                     </Text>
                   </View>
@@ -481,8 +472,8 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
 
                 {/* Viewfinder Status & Tips */}
                 <View className="items-center mt-4">
-                  <View className="flex-row items-center bg-obsidian/85 border border-charcoal/90 px-3 py-1 rounded-full mb-1.5">
-                    <View className="w-2 h-2 rounded-full bg-red-500 mr-2" />
+                  <View className="flex-row items-center bg-surface/90 border border-charcoal px-3.5 py-1.5 rounded-full mb-1.5">
+                    <View className="w-2 h-2 rounded-full bg-gold mr-2" />
                     <Text className="text-platinum font-montserrat-medium text-xs">
                       Documento requerido
                     </Text>
@@ -499,10 +490,12 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                   {/* Galería Button */}
                   <TouchableOpacity
                     onPress={handlePickFromGallery}
-                    activeOpacity={0.7}
+                    activeOpacity={0.75}
+                    accessibilityRole="button"
+                    accessibilityLabel="Elegir imagen desde galería"
                     className="items-center"
                   >
-                    <View className="w-14 h-14 rounded-full bg-obsidian/85 border border-charcoal/90 items-center justify-center mb-1">
+                    <View className="w-14 h-14 rounded-full bg-field border border-charcoal items-center justify-center mb-1">
                       <Ionicons name="images-outline" size={22} color={THEME_COLORS.platinum} />
                     </View>
                     <Text className="text-ash font-montserrat-medium text-xs">Galería</Text>
@@ -513,6 +506,8 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                     onPress={handleCapture}
                     disabled={isCapturing}
                     activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Tomar foto del documento"
                     className="items-center justify-center"
                   >
                     <View
@@ -522,7 +517,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                         borderRadius: 39,
                         borderWidth: 3,
                         borderColor: THEME_COLORS.gold,
-                        backgroundColor: 'rgba(197, 160, 89, 0.15)',
+                        backgroundColor: THEME_COLORS.goldMuted,
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}
@@ -537,13 +532,13 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                           justifyContent: 'center',
                           shadowColor: THEME_COLORS.gold,
                           shadowOffset: { width: 0, height: 0 },
-                          shadowOpacity: 0.6,
+                          shadowOpacity: 0.5,
                           shadowRadius: 10,
                           elevation: 8,
                         }}
                       >
                         {isCapturing ? (
-                          <ActivityIndicator size="small" color="#0A0A0C" />
+                          <ActivityIndicator size="small" color={THEME_COLORS.obsidian} />
                         ) : (
                           <View className="w-5 h-5 rounded-full border-2 border-obsidian/40" />
                         )}
@@ -554,14 +549,16 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                   {/* Flash / Torch Toggle Button */}
                   <TouchableOpacity
                     onPress={() => setFlashEnabled((prev) => !prev)}
-                    activeOpacity={0.7}
+                    activeOpacity={0.75}
+                    accessibilityRole="button"
+                    accessibilityLabel={flashEnabled ? 'Desactivar flash' : 'Activar flash'}
                     className="items-center"
                   >
                     <View
                       className={`w-14 h-14 rounded-full items-center justify-center mb-1 border ${
                         flashEnabled
                           ? 'bg-gold/20 border-gold'
-                          : 'bg-obsidian/85 border-charcoal/90'
+                          : 'bg-field border-charcoal'
                       }`}
                     >
                       <Ionicons
@@ -577,7 +574,7 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                 {/* Security Footnote */}
                 <View className="flex-row items-center justify-center gap-1.5">
                   <Ionicons name="shield-checkmark" size={14} color={THEME_COLORS.gold} />
-                  <Text className="text-ash/90 font-montserrat text-xs">
+                  <Text className="text-ash font-montserrat text-xs">
                     Validación segura de documentación vehicular VIP
                   </Text>
                 </View>
@@ -599,60 +596,64 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
               onPress={() => setShowHelpModal(false)}
               className="absolute inset-0 bg-black/80"
             />
-            <View className="bg-obsidian border-t border-charcoal/90 rounded-t-3xl max-h-[85%] p-6 pb-10">
+            <View className="bg-surface border-t border-charcoal rounded-t-3xl max-h-[85%] p-6 pb-10">
+              <View className="w-10 h-1 rounded-full bg-charcoal self-center mb-4" />
               {/* Header */}
-              <View className="flex-row items-center justify-between pb-3 mb-4 border-b border-charcoal">
-                <View className="flex-row items-center gap-2">
-                  <View className="w-8 h-8 rounded-full bg-gold/15 items-center justify-center">
+              <View className="flex-row items-center justify-between pb-4 mb-4 border-b border-charcoal">
+                <View className="flex-row items-center gap-2.5">
+                  <View className="w-9 h-9 rounded-full bg-gold/15 border border-gold/30 items-center justify-center">
                     <Ionicons name="information-circle" size={20} color={THEME_COLORS.gold} />
                   </View>
-                  <Text className="text-lg font-montserrat-bold text-platinum">
-                    Guía de Documento
+                  <Text className="text-xl font-display text-platinum">
+                    Guía de documento
                   </Text>
                 </View>
                 <TouchableOpacity
                   onPress={() => setShowHelpModal(false)}
                   hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Cerrar guía"
+                  className="h-9 w-9 items-center justify-center rounded-full bg-field border border-charcoal"
                 >
-                  <Ionicons name="close" size={22} color={THEME_COLORS.ash} />
+                  <Ionicons name="close" size={18} color={THEME_COLORS.platinum} />
                 </TouchableOpacity>
               </View>
 
               <ScrollView showsVerticalScrollIndicator={false}>
                 {/* Title & Badge */}
                 <View className="mb-4">
-                  <Text className="text-xl font-montserrat-bold text-gold mb-1">
+                  <Text className="text-xl font-display text-gold mb-1.5">
                     {docInfo.title}
                   </Text>
-                  <Text className="text-ash font-montserrat text-xs leading-4">
+                  <Text className="text-ash font-montserrat text-sm leading-5">
                     {docInfo.whatIsIt}
                   </Text>
                 </View>
 
                 {/* Dónde tramitarlo */}
-                <View className="bg-charcoal/40 p-4 rounded-xl border border-charcoal mb-4">
-                  <Text className="text-xs font-montserrat-bold text-platinum uppercase tracking-wider mb-1">
+                <View className="bg-field p-4 rounded-2xl border border-charcoal mb-4">
+                  <Text className="text-xs font-montserrat-semibold text-ash uppercase tracking-widest mb-1.5">
                     ¿Dónde se obtiene o tramita?
                   </Text>
-                  <Text className="text-xs text-ash font-montserrat leading-5">
+                  <Text className="text-sm text-platinum/90 font-montserrat leading-5">
                     {docInfo.whereToGet}
                   </Text>
                 </View>
 
                 {/* Consejos para una toma válida */}
-                <View className="bg-charcoal/40 p-4 rounded-xl border border-charcoal mb-6">
-                  <Text className="text-xs font-montserrat-bold text-platinum uppercase tracking-wider mb-2">
+                <View className="bg-field p-4 rounded-2xl border border-charcoal mb-6">
+                  <Text className="text-xs font-montserrat-semibold text-ash uppercase tracking-widest mb-2.5">
                     Requisitos para la foto
                   </Text>
                   {docInfo.tips.map((tip, idx) => (
-                    <View key={idx} className="flex-row items-start gap-2 mb-1.5">
+                    <View key={idx} className="flex-row items-start gap-2.5 mb-2">
                       <Ionicons
                         name="checkmark-circle"
-                        size={15}
+                        size={16}
                         color={THEME_COLORS.gold}
                         style={{ marginTop: 2 }}
                       />
-                      <Text className="text-xs text-platinum font-montserrat flex-1 leading-4">
+                      <Text className="text-sm text-platinum font-montserrat flex-1 leading-5">
                         {tip}
                       </Text>
                     </View>
@@ -660,14 +661,11 @@ export const DocumentScannerModal: React.FC<DocumentScannerModalProps> = ({
                 </View>
 
                 {/* Dismiss button */}
-                <TouchableOpacity
+                <Button
+                  label="Entendido, volver a la cámara"
+                  variant="primary"
                   onPress={() => setShowHelpModal(false)}
-                  className="bg-gold h-13 py-3.5 rounded-xl items-center justify-center"
-                >
-                  <Text className="text-obsidian font-montserrat-bold text-sm">
-                    Entendido, volver a la cámara
-                  </Text>
-                </TouchableOpacity>
+                />
               </ScrollView>
             </View>
           </View>

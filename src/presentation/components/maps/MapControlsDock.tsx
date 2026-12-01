@@ -90,13 +90,7 @@ export const MapControlsDock = ({
         className="absolute right-4 z-40 items-center"
         style={animatedStyle}
       >
-        <View className="w-[52px] bg-[#0A0B10]/90 rounded-[26px] border border-white/15 items-center py-2 shadow-2xl shadow-black relative overflow-hidden">
-          {/* Top Specular Edge Highlight matching Security Screen */}
-          <View className="absolute top-0 left-2 right-2 h-[1px] bg-white/25 pointer-events-none" />
-
-          {/* Micro Drag Handle */}
-          <View className="w-5 h-1 rounded-full bg-white/25 mb-1.5 mt-0.5 pointer-events-none" />
-
+        <View className="w-[50px] bg-surface rounded-full border border-charcoal items-center py-2.5 shadow-2xl shadow-black/70">
           {/* Button 1: Toggle Route Polyline */}
           <TouchableOpacity
             activeOpacity={0.75}
@@ -104,9 +98,7 @@ export const MapControlsDock = ({
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               onTogglePolyline();
             }}
-            className={`w-10 h-10 rounded-2xl items-center justify-center ${
-              isPolyline ? 'bg-gold/15 border border-gold/30' : 'bg-white/[0.04]'
-            }`}
+            className="w-11 h-11 rounded-full items-center justify-center"
             accessibilityRole="button"
             accessibilityLabel={isPolyline ? 'Ocultar ruta' : 'Mostrar ruta'}
           >
@@ -117,9 +109,6 @@ export const MapControlsDock = ({
             />
           </TouchableOpacity>
 
-          {/* Sutil Divider */}
-          <View className="w-6 h-[1px] bg-white/10 my-1.5 pointer-events-none" />
-
           {/* Button 2: Toggle Follow Driver */}
           <TouchableOpacity
             activeOpacity={0.75}
@@ -127,9 +116,7 @@ export const MapControlsDock = ({
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               onToggleFollowUser();
             }}
-            className={`w-10 h-10 rounded-2xl items-center justify-center ${
-              isFollowingUser ? 'bg-gold/15 border border-gold/30' : 'bg-white/[0.04]'
-            }`}
+            className="w-11 h-11 rounded-full items-center justify-center my-1"
             accessibilityRole="button"
             accessibilityLabel={isFollowingUser ? 'Desactivar seguimiento' : 'Activar seguimiento'}
           >
@@ -140,9 +127,6 @@ export const MapControlsDock = ({
             />
           </TouchableOpacity>
 
-          {/* Sutil Divider */}
-          <View className="w-6 h-[1px] bg-white/10 my-1.5 pointer-events-none" />
-
           {/* Button 3: Recenter Map */}
           <TouchableOpacity
             activeOpacity={0.75}
@@ -150,14 +134,14 @@ export const MapControlsDock = ({
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               onRecenter();
             }}
-            className="w-10 h-10 rounded-2xl items-center justify-center bg-white/[0.04] active:bg-white/10"
+            className="w-11 h-11 rounded-full items-center justify-center"
             accessibilityRole="button"
             accessibilityLabel="Centrar mapa en mi ubicación"
           >
             <Ionicons
               name="locate-outline"
               size={20}
-              color={THEME_COLORS.platinum}
+              color={THEME_COLORS.gold}
             />
           </TouchableOpacity>
         </View>

@@ -30,10 +30,12 @@ export const OfflineBanner: React.FC = () => {
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
       style={{ top: Math.max(insets.top, 8) + 4 }}
-      className="absolute left-4 right-4 z-[999] flex-row items-center rounded-2xl bg-red-950/95 border border-red-500/50 px-3.5 py-2.5 shadow-lg shadow-black"
+      className="absolute left-4 right-4 z-[999] flex-row items-center rounded-3xl bg-[#291216] border border-danger/45 px-4 py-3 shadow-lg shadow-black"
     >
-      <Ionicons name="cloud-offline-outline" size={18} color="#FCA5A5" />
-      <Text className="text-red-100 font-montserrat-semibold text-xs ml-2.5 flex-1">
+      <View className="w-8 h-8 rounded-xl bg-danger/15 items-center justify-center mr-3">
+        <Ionicons name="cloud-offline-outline" size={18} color="#F87171" />
+      </View>
+      <Text className="text-platinum font-montserrat-semibold text-xs flex-1 leading-4">
         Sin conexión a internet. Reintentaremos automáticamente al recuperar señal.
       </Text>
     </View>

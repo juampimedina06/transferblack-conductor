@@ -1,4 +1,4 @@
-﻿export const THEME_COLORS = {
+export const THEME_COLORS = {
   obsidian: '#0A090C',
   obsidianCard: '#16141C',
   obsidianGlass: 'rgba(15, 16, 22, 0.88)',

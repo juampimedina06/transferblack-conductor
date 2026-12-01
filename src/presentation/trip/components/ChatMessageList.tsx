@@ -29,7 +29,7 @@ const ChatListFooter: React.FC<ChatListFooterProps> = ({ isFetchingNextPage }) =
 
   return (
     <View className="py-4 items-center">
-      <ActivityIndicator size="small" color="#D4AF37" />
+      <ActivityIndicator size="small" color="#DFBE6A" />
     </View>
   );
 };

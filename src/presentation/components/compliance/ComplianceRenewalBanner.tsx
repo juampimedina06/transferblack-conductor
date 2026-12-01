@@ -97,7 +97,7 @@ export const ComplianceRenewalBanner: React.FC = () => {
     return (
       <>
         <View className="w-full px-4 mb-2 z-40">
-          <View className="bg-[#182235]/95 rounded-2xl p-3.5 shadow-lg shadow-black/60 flex-row items-center border border-sky-400/50">
+          <View className="bg-surface rounded-3xl p-3.5 shadow-lg shadow-black/60 flex-row items-center border border-sky-400/40">
             <TouchableOpacity
               activeOpacity={0.88}
               onPress={handleOpenRenewal}
@@ -105,21 +105,21 @@ export const ComplianceRenewalBanner: React.FC = () => {
               accessibilityLabel="Ver documentos en plazo de gracia"
               className="flex-row items-center flex-1 mr-2"
             >
-              <View className="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/30 items-center justify-center mr-3">
+              <View className="w-10 h-10 rounded-2xl bg-sky-500/15 border border-sky-400/30 items-center justify-center mr-3">
                 <Ionicons name="shield-checkmark-outline" size={20} color="#38BDF8" />
               </View>
               <View className="flex-1">
                 <View className="flex-row items-center justify-between flex-wrap gap-1">
-                  <Text className="text-sky-300 font-montserrat-bold text-xs uppercase tracking-wider">
+                  <Text className="text-sky-300 font-montserrat-bold text-[11px] uppercase tracking-[1px]">
                     Plazo de gracia
                   </Text>
-                  <View className="bg-sky-500/20 border border-sky-400/30 px-2 py-0.5 rounded-full">
+                  <View className="bg-sky-500/15 border border-sky-400/30 px-2.5 py-0.5 rounded-full">
                     <Text className="text-sky-200 font-montserrat-bold text-[10px]">
                       {pillText}
                     </Text>
                   </View>
                 </View>
-                <Text className="text-zinc-200 font-montserrat-medium text-[11px] leading-4 mt-0.5">
+                <Text className="text-ash font-montserrat text-[11px] leading-4 mt-1">
                   Podés seguir operando normalmente. Tocá para renovar o cerrá este aviso.
                 </Text>
               </View>
@@ -130,9 +130,9 @@ export const ComplianceRenewalBanner: React.FC = () => {
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               accessibilityRole="button"
               accessibilityLabel="Cerrar cartel de prórroga"
-              className="w-9 h-9 rounded-full bg-white/10 items-center justify-center ml-1"
+              className="w-9 h-9 rounded-full bg-field border border-charcoal items-center justify-center ml-1"
             >
-              <Ionicons name="close" size={17} color="#E2E8F0" />
+              <Ionicons name="close" size={16} color="#F1F2F6" />
             </TouchableOpacity>
           </View>
         </View>
@@ -151,7 +151,7 @@ export const ComplianceRenewalBanner: React.FC = () => {
   return (
     <>
       <View className="w-full px-4 mb-2 z-40">
-        <View className="bg-amber-500/90 rounded-2xl p-3.5 shadow-lg shadow-black/60 flex-row items-center border border-amber-400">
+        <View className="bg-[#261E0F] rounded-3xl p-3.5 shadow-lg shadow-black/60 flex-row items-center border border-gold/45">
           <TouchableOpacity
             activeOpacity={0.88}
             onPress={handleOpenRenewal}
@@ -159,21 +159,21 @@ export const ComplianceRenewalBanner: React.FC = () => {
             accessibilityLabel="Ver renovación documental"
             className="flex-row items-center flex-1 mr-2"
           >
-            <View className="w-9 h-9 rounded-xl bg-amber-950/40 items-center justify-center mr-3">
-              <Ionicons name="document-text" size={20} color="#FFF" />
+            <View className="w-10 h-10 rounded-2xl bg-gold/15 border border-gold/35 items-center justify-center mr-3">
+              <Ionicons name="document-text-outline" size={20} color="#DFBE6A" />
             </View>
             <View className="flex-1">
-              <View className="flex-row items-center justify-between">
-                <Text className="text-white font-montserrat-bold text-xs uppercase tracking-wider">
-                  Renovación Documental
+              <View className="flex-row items-center justify-between flex-wrap gap-1">
+                <Text className="text-gold font-montserrat-bold text-[11px] uppercase tracking-[1px]">
+                  Renovación documental
                 </Text>
-                <View className="bg-black/30 px-2 py-0.5 rounded-full">
-                  <Text className="text-white font-montserrat-bold text-[10px]">
+                <View className="bg-gold/15 border border-gold/30 px-2.5 py-0.5 rounded-full">
+                  <Text className="text-gold font-montserrat-bold text-[10px]">
                     {days === 0 ? 'Vence hoy' : `${days} día${days === 1 ? '' : 's'} restantes`}
                   </Text>
                 </View>
               </View>
-              <Text className="text-white/90 font-montserrat-medium text-[11px] leading-4 mt-0.5">
+              <Text className="text-platinum/85 font-montserrat text-[11px] leading-4 mt-1">
                 Tenés documentación próxima a vencer. Renovala para seguir operando sin pausas.
               </Text>
             </View>
@@ -184,9 +184,9 @@ export const ComplianceRenewalBanner: React.FC = () => {
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             accessibilityRole="button"
             accessibilityLabel="Cerrar aviso de renovación documental"
-            className="w-9 h-9 rounded-full bg-black/25 items-center justify-center ml-1"
+            className="w-9 h-9 rounded-full bg-field border border-charcoal items-center justify-center ml-1"
           >
-            <Ionicons name="close" size={17} color="#FFFFFF" />
+            <Ionicons name="close" size={16} color="#F1F2F6" />
           </TouchableOpacity>
         </View>
       </View>

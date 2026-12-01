@@ -3,11 +3,14 @@ import { View, Text, ScrollView, Alert, KeyboardAvoidingView, Platform } from 'r
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { profileSchema, ProfileFormData } from '../../presentation/onboarding/schemas/onboarding.schema';
 import { useOnboardingStore } from '../../presentation/onboarding/store/useOnboardingStore';
 import { useOnboardingMutations } from '../../presentation/onboarding/hooks/useOnboardingMutations';
+import { AmbientGlow } from '../../presentation/components/ui/AmbientGlow';
 import { Input } from '../../presentation/components/ui/Input';
 import { Button } from '../../presentation/components/ui/Button';
+import { CircleIconButton } from '../../presentation/components/ui/CircleIconButton';
 import { Select } from '../../presentation/components/ui/Select';
 import { DatePickerInput } from '../../presentation/components/ui/DatePickerInput';
 import { PhoneInput } from '../../presentation/components/ui/PhoneInput';
@@ -26,9 +29,30 @@ const DOCUMENT_TYPE_OPTIONS = [
 ];
 
 export default function ProfileScreen() {
+  const insets = useSafeAreaInsets();
   const user = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
   const { profileData, isHydrated, setProfileData, setCurrentStep } = useOnboardingStore();
   const { updateProfile } = useOnboardingMutations();
+
+  const handleExitToLogin = () => {
+    Alert.alert(
+      'Volver al inicio de sesión',
+      '¿Querés salir del registro para iniciar sesión con otra cuenta? Tu progreso queda guardado.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Salir',
+          style: 'destructive',
+          onPress: () => {
+            void logout().finally(() => {
+              router.replace('/auth/login' as any);
+            });
+          },
+        },
+      ]
+    );
+  };
 
   // Chaining input refs
   const lastNameRef = React.useRef<any>(null);
@@ -89,203 +113,221 @@ export default function ProfileScreen() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="flex-1 bg-obsidian"
-    >
-      <ScrollView
-        className="flex-1 px-6"
-        contentContainerStyle={{
-          paddingTop: Platform.OS === 'android' ? 36 : 24,
-          paddingBottom: 100,
-        }}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
+    <SafeAreaView edges={['top']} className="flex-1 bg-obsidian relative overflow-hidden">
+      <AmbientGlow position="top" height={320} opacity={0.1} />
+
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        className="flex-1"
       >
-        {/* Progress Stepper */}
-        <View className="mb-6">
-          <View className="flex-row items-center justify-between mb-2">
-            <Text className="text-gold font-montserrat-semibold text-xs tracking-wider uppercase">
-              Paso 1 de 3
+        <ScrollView
+          className="flex-1 px-5"
+          contentContainerStyle={{
+            paddingTop: 12,
+            paddingBottom: 28,
+          }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Top Row: Back + Step indicator */}
+          <View className="flex-row items-center justify-between mb-5">
+            <CircleIconButton
+              onPress={handleExitToLogin}
+              accessibilityLabel="Volver al inicio de sesión"
+            />
+            <Text className="text-ash font-montserrat-semibold text-xs tracking-widest uppercase">
+              PASO 1 DE 3
             </Text>
-            <Text className="text-ash font-montserrat text-xs">
-              Datos Personales
+          </View>
+
+          {/* Progress Stepper */}
+          <View className="mb-7">
+            <View className="flex-row gap-2 h-1 w-full mb-2.5">
+              <View className="flex-1 bg-gold rounded-full" />
+              <View className="flex-1 bg-charcoal rounded-full" />
+              <View className="flex-1 bg-charcoal rounded-full" />
+            </View>
+            <View className="flex-row items-center justify-between">
+              <Text className="text-gold font-montserrat-semibold text-xs">
+                Datos personales
+              </Text>
+              <Text className="text-ash font-montserrat text-xs">
+                Vehículo · Unidad
+              </Text>
+            </View>
+          </View>
+
+          {/* Header Title */}
+          <View className="mb-7">
+            <Text className="text-3xl font-display text-platinum mb-2.5">
+              Perfil del conductor
+            </Text>
+            <Text className="text-ash font-montserrat text-base leading-6">
+              Completá tus datos personales para avanzar con la certificación exclusiva de Transfer Black.
             </Text>
           </View>
-          <View className="flex-row gap-2 h-1.5 w-full">
-            <View className="flex-1 bg-gold rounded-full" />
-            <View className="flex-1 bg-charcoal rounded-full" />
-            <View className="flex-1 bg-charcoal rounded-full" />
+
+          {/* Form Fields */}
+          <Controller
+            control={control}
+            name="first_name"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <Input
+                label="Nombre"
+                placeholder="Ej: Juan Pablo"
+                autoCapitalize="words"
+                autoComplete="given-name"
+                textContentType="givenName"
+                returnKeyType="next"
+                onSubmitEditing={() => lastNameRef.current?.focus()}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                value={value}
+                error={errors.first_name?.message}
+              />
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="last_name"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <Input
+                ref={lastNameRef}
+                label="Apellido"
+                placeholder="Ej: Pérez"
+                autoCapitalize="words"
+                autoComplete="family-name"
+                textContentType="familyName"
+                returnKeyType="next"
+                onSubmitEditing={() => phoneRef.current?.focus()}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                value={value}
+                error={errors.last_name?.message}
+              />
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="phone_number"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <PhoneInput
+                ref={phoneRef}
+                label="Número de teléfono"
+                value={value}
+                onChangePhone={onChange}
+                onBlur={onBlur}
+                returnKeyType="next"
+                error={errors.phone_number?.message}
+              />
+            )}
+          />
+
+          {/* Date Picker Input for Birth Date */}
+          <Controller
+            control={control}
+            name="birth_date"
+            render={({ field: { onChange, value } }) => (
+              <DatePickerInput
+                label="Fecha de nacimiento"
+                placeholder="Seleccionar fecha"
+                value={value}
+                onChangeDate={onChange}
+                maxYear={currentYear - 18}
+                minYear={1950}
+                error={errors.birth_date?.message}
+              />
+            )}
+          />
+
+          {/* Select for Gender */}
+          <Controller
+            control={control}
+            name="gender"
+            render={({ field: { onChange, value } }) => (
+              <Select
+                label="Género"
+                placeholder="Seleccionar género"
+                options={GENDER_OPTIONS}
+                value={value}
+                onSelect={onChange}
+                error={errors.gender?.message}
+              />
+            )}
+          />
+
+          <View className="flex-row gap-3">
+            <View className="w-1/2">
+              <Controller
+                control={control}
+                name="document_type"
+                render={({ field: { onChange, value } }) => (
+                  <Select
+                    label="Tipo de doc."
+                    placeholder="Tipo"
+                    options={DOCUMENT_TYPE_OPTIONS}
+                    value={value}
+                    onSelect={onChange}
+                    error={errors.document_type?.message}
+                  />
+                )}
+              />
+            </View>
+            <View className="flex-1">
+              <Controller
+                control={control}
+                name="document_number"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    ref={docNumRef}
+                    label="Número"
+                    placeholder="Sin puntos"
+                    keyboardType="numeric"
+                    returnKeyType="next"
+                    onSubmitEditing={() => addressRef.current?.focus()}
+                    onBlur={onBlur}
+                    onChangeText={onChange}
+                    value={value}
+                    error={errors.document_number?.message}
+                  />
+                )}
+              />
+            </View>
           </View>
-        </View>
 
-        {/* Header Title */}
-        <View className="mb-6">
-          <Text className="text-2xl font-montserrat-bold text-platinum mb-1.5">
-            Perfil del Conductor
-          </Text>
-          <Text className="text-ash font-montserrat text-sm leading-5">
-            Completá tus datos personales para avanzar con la certificación exclusiva de TransferBlack.
-          </Text>
-        </View>
+          <Controller
+            control={control}
+            name="address_text"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <Input
+                ref={addressRef}
+                label="Domicilio actual"
+                placeholder="Calle, número, ciudad"
+                autoCapitalize="words"
+                autoComplete="street-address"
+                textContentType="fullStreetAddress"
+                returnKeyType="done"
+                onSubmitEditing={() => {
+                  void handleSubmit(onSubmit)();
+                }}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                value={value}
+                error={errors.address_text?.message}
+              />
+            )}
+          />
+        </ScrollView>
 
-        {/* Form Fields */}
-        <Controller
-          control={control}
-          name="first_name"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <Input
-              label="Nombre"
-              placeholder="Ej: Juan Pablo"
-              autoCapitalize="words"
-              autoComplete="given-name"
-              textContentType="givenName"
-              returnKeyType="next"
-              onSubmitEditing={() => lastNameRef.current?.focus()}
-              onBlur={onBlur}
-              onChangeText={onChange}
-              value={value}
-              error={errors.first_name?.message}
-            />
-          )}
-        />
-
-        <Controller
-          control={control}
-          name="last_name"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <Input
-              ref={lastNameRef}
-              label="Apellido"
-              placeholder="Ej: Pérez"
-              autoCapitalize="words"
-              autoComplete="family-name"
-              textContentType="familyName"
-              returnKeyType="next"
-              onSubmitEditing={() => phoneRef.current?.focus()}
-              onBlur={onBlur}
-              onChangeText={onChange}
-              value={value}
-              error={errors.last_name?.message}
-            />
-          )}
-        />
-
-        <Controller
-          control={control}
-          name="phone_number"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <PhoneInput
-              ref={phoneRef}
-              label="Número de Teléfono"
-              value={value}
-              onChangePhone={onChange}
-              onBlur={onBlur}
-              returnKeyType="next"
-              error={errors.phone_number?.message}
-            />
-          )}
-        />
-
-        {/* Date Picker Input for Birth Date */}
-        <Controller
-          control={control}
-          name="birth_date"
-          render={({ field: { onChange, value } }) => (
-            <DatePickerInput
-              label="Fecha de Nacimiento"
-              placeholder="Seleccionar fecha"
-              value={value}
-              onChangeDate={onChange}
-              maxYear={currentYear - 18}
-              minYear={1950}
-              error={errors.birth_date?.message}
-            />
-          )}
-        />
-
-        {/* Select for Gender */}
-        <Controller
-          control={control}
-          name="gender"
-          render={({ field: { onChange, value } }) => (
-            <Select
-              label="Género"
-              placeholder="Seleccionar género"
-              options={GENDER_OPTIONS}
-              value={value}
-              onSelect={onChange}
-              error={errors.gender?.message}
-            />
-          )}
-        />
-
-        <View className="flex-row gap-3">
-          <View className="w-1/2">
-            <Controller
-              control={control}
-              name="document_type"
-              render={({ field: { onChange, value } }) => (
-                <Select
-                  label="Tipo de Doc."
-                  placeholder="Tipo"
-                  options={DOCUMENT_TYPE_OPTIONS}
-                  value={value}
-                  onSelect={onChange}
-                  error={errors.document_type?.message}
-                />
-              )}
-            />
-          </View>
-          <View className="flex-1">
-            <Controller
-              control={control}
-              name="document_number"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
-                  ref={docNumRef}
-                  label="Número"
-                  placeholder="Sin puntos"
-                  keyboardType="numeric"
-                  returnKeyType="next"
-                  onSubmitEditing={() => addressRef.current?.focus()}
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  value={value}
-                  error={errors.document_number?.message}
-                />
-              )}
-            />
-          </View>
-        </View>
-
-        <Controller
-          control={control}
-          name="address_text"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <Input
-              ref={addressRef}
-              label="Domicilio Actual"
-              placeholder="Calle, número, ciudad"
-              autoCapitalize="words"
-              autoComplete="street-address"
-              textContentType="fullStreetAddress"
-              returnKeyType="done"
-              onSubmitEditing={() => {
-                void handleSubmit(onSubmit)();
-              }}
-              onBlur={onBlur}
-              onChangeText={onChange}
-              value={value}
-              error={errors.address_text?.message}
-            />
-          )}
-        />
-
-        {/* Action Button */}
-        <View className="mt-4 mb-8">
+        {/* Sticky Action Footer */}
+        <View
+          className="px-5 pt-3 border-t border-charcoal/70 bg-obsidian"
+          style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+        >
           <Button
-            label="Continuar a Vehículo"
+            label="Continuar"
             variant="primary"
             isLoading={updateProfile.isPending}
             onPress={() => {
@@ -293,8 +335,8 @@ export default function ProfileScreen() {
             }}
           />
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 

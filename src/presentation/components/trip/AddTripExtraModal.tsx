@@ -13,7 +13,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { THEME_COLORS } from '../../../core/constants/theme';
-import { LiquidGlassContainer } from '../ui/LiquidGlassContainer';
+import { CircleIconButton } from '../ui/CircleIconButton';
+import { VisualGradient } from '../ui/VisualGradient';
 import { useDriverTripStore, TripExtraItem } from '../../trip/store/useDriverTripStore';
 
 interface AddTripExtraModalProps {
@@ -114,31 +115,27 @@ export const AddTripExtraModal: React.FC<AddTripExtraModalProps> = ({
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           >
-            <View className="bg-obsidian border-t border-white/10 rounded-t-[32px] p-5 max-h-[90vh]">
+            <View className="bg-surface border-t border-charcoal rounded-t-[32px] p-5 max-h-[90vh]">
               {/* Header */}
-              <View className="flex-row items-center justify-between pb-4 border-b border-white/10">
-                <View className="flex-row items-center gap-2.5">
-                  <View className="w-10 h-10 rounded-xl bg-gold/15 items-center justify-center border border-gold/30">
-                    <Ionicons name="add-circle" size={22} color={THEME_COLORS.gold} />
+              <View className="flex-row items-center justify-between pb-4 border-b border-charcoal">
+                <View className="flex-row items-center gap-3 flex-1 pr-2">
+                  <View className="w-10 h-10 rounded-xl bg-field items-center justify-center border border-gold/35">
+                    <Ionicons name="add-circle-outline" size={22} color={THEME_COLORS.gold} />
                   </View>
-                  <View>
-                    <Text className="text-white font-montserrat-bold text-lg">
-                      Agregar Peaje o Extra
+                  <View className="flex-1">
+                    <Text className="text-platinum font-display text-lg">
+                      Agregar peaje o extra
                     </Text>
                     <Text className="text-ash font-montserrat text-xs">
                       100% percibido por el conductor sin comisión
                     </Text>
                   </View>
                 </View>
-                <TouchableOpacity
-                  onPress={onClose}
-                  className="w-9 h-9 rounded-full bg-white/5 items-center justify-center"
-                  accessibilityRole="button"
+                <CircleIconButton
+                  icon="close"
                   accessibilityLabel="Cerrar modal"
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <Ionicons name="close" size={20} color={THEME_COLORS.ash} />
-                </TouchableOpacity>
+                  onPress={onClose}
+                />
               </View>
 
               <ScrollView
@@ -147,7 +144,7 @@ export const AddTripExtraModal: React.FC<AddTripExtraModalProps> = ({
                 className="pt-4"
               >
                 {/* Category Pills */}
-                <Text className="text-zinc-400 font-montserrat-semibold text-xs uppercase tracking-wider mb-2">
+                <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px] mb-2">
                   Tipo de cargo
                 </Text>
                 <View className="flex-row flex-wrap gap-2 mb-4">
@@ -157,23 +154,23 @@ export const AddTripExtraModal: React.FC<AddTripExtraModalProps> = ({
                       <TouchableOpacity
                         key={cat.id}
                         onPress={() => handleSelectCategory(cat.id)}
-                        className={`flex-row items-center px-3.5 py-2.5 rounded-xl border ${
+                        className={`flex-row items-center px-3.5 py-2.5 rounded-full border ${
                           isSelected
-                            ? 'bg-gold/20 border-gold'
-                            : 'bg-white/5 border-white/10'
+                            ? 'bg-gold/15 border-gold'
+                            : 'bg-field border-charcoal'
                         }`}
                         accessibilityRole="button"
                         accessibilityLabel={`Categoría ${cat.label}`}
                       >
                         <Ionicons
                           name={cat.icon}
-                          size={16}
+                          size={15}
                           color={isSelected ? THEME_COLORS.gold : THEME_COLORS.ash}
                           style={{ marginRight: 6 }}
                         />
                         <Text
                           className={`font-montserrat-semibold text-xs ${
-                            isSelected ? 'text-gold' : 'text-zinc-300'
+                            isSelected ? 'text-gold' : 'text-platinum'
                           }`}
                         >
                           {cat.label}
@@ -184,22 +181,22 @@ export const AddTripExtraModal: React.FC<AddTripExtraModalProps> = ({
                 </View>
 
                 {/* Amount Section */}
-                <Text className="text-zinc-400 font-montserrat-semibold text-xs uppercase tracking-wider mb-2">
+                <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px] mb-2">
                   Monto a agregar ($ ARS)
                 </Text>
-                <View className="flex-row items-center bg-black/50 border border-white/15 rounded-2xl px-4 py-3 mb-3">
-                  <Text className="text-gold font-montserrat-bold text-2xl mr-2">$</Text>
+                <View className="flex-row items-center bg-field border border-charcoal rounded-2xl px-4 py-3 mb-3">
+                  <Text className="text-gold font-display text-2xl mr-2">$</Text>
                   <TextInput
                     value={amountStr}
                     onChangeText={(val) => {
                       setAmountStr(val);
                       setErrorMsg(null);
                     }}
-                    placeholder="0.00"
-                    placeholderTextColor="#52525B"
+                    placeholder="0"
+                    placeholderTextColor={THEME_COLORS.ashMuted}
                     keyboardType="numeric"
                     inputMode="decimal"
-                    className="flex-1 text-white font-montserrat-bold text-2xl"
+                    className="flex-1 text-platinum font-display text-2xl"
                     style={{ fontVariant: ['tabular-nums'] }}
                   />
                 </View>
@@ -210,11 +207,11 @@ export const AddTripExtraModal: React.FC<AddTripExtraModalProps> = ({
                     <TouchableOpacity
                       key={preset}
                       onPress={() => handleSelectPreset(preset)}
-                      className="flex-1 py-2 rounded-xl bg-white/5 border border-white/10 items-center justify-center active:bg-gold/20"
+                      className="flex-1 py-2.5 rounded-full bg-field border border-charcoal items-center justify-center active:opacity-80"
                       accessibilityRole="button"
                       accessibilityLabel={`Sumar ${preset} pesos`}
                     >
-                      <Text className="text-zinc-300 font-montserrat-medium text-xs">
+                      <Text className="text-platinum font-montserrat-semibold text-xs">
                         +${preset.toLocaleString('es-AR')}
                       </Text>
                     </TouchableOpacity>
@@ -222,34 +219,31 @@ export const AddTripExtraModal: React.FC<AddTripExtraModalProps> = ({
                 </View>
 
                 {/* Notes Input */}
-                <Text className="text-zinc-400 font-montserrat-semibold text-xs uppercase tracking-wider mb-2">
+                <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px] mb-2">
                   Detalle o comprobante (opcional)
                 </Text>
                 <TextInput
                   value={notes}
                   onChangeText={setNotes}
                   placeholder={currentCategory.placeholder}
-                  placeholderTextColor="#52525B"
+                  placeholderTextColor={THEME_COLORS.ashMuted}
                   maxLength={120}
-                  className="bg-black/50 border border-white/15 rounded-2xl p-3.5 text-white font-montserrat text-xs mb-3"
+                  className="bg-field border border-charcoal rounded-2xl p-3.5 text-platinum font-montserrat text-xs mb-4"
                 />
 
                 {/* Information Callout */}
-                <LiquidGlassContainer
-                  variant="gold"
-                  className="rounded-2xl p-3.5 mb-5 flex-row items-center border border-gold/20"
-                >
-                  <Ionicons name="information-circle" size={20} color={THEME_COLORS.gold} />
-                  <Text className="text-zinc-300 font-montserrat text-[11px] ml-2 flex-1 leading-4">
+                <View className="rounded-2xl p-3.5 mb-5 flex-row items-center bg-field border border-gold/30">
+                  <Ionicons name="information-circle-outline" size={20} color={THEME_COLORS.gold} />
+                  <Text className="text-ash font-montserrat text-[11px] ml-2.5 flex-1 leading-4">
                     Este importe se sumará automáticamente al recibo final del viaje y al total a cobrar en efectivo si aplica.
                   </Text>
-                </LiquidGlassContainer>
+                </View>
 
                 {/* Error message */}
                 {errorMsg && (
-                  <View className="bg-red-950/60 border border-red-500/40 rounded-xl p-2.5 mb-4 flex-row items-center">
-                    <Ionicons name="alert-circle" size={16} color="#F87171" />
-                    <Text className="text-red-400 font-montserrat text-xs ml-2">
+                  <View className="bg-danger/10 border border-danger/40 rounded-2xl p-3 mb-4 flex-row items-center">
+                    <Ionicons name="alert-circle" size={16} color={THEME_COLORS.danger} />
+                    <Text className="text-danger font-montserrat text-xs ml-2">
                       {errorMsg}
                     </Text>
                   </View>
@@ -258,12 +252,13 @@ export const AddTripExtraModal: React.FC<AddTripExtraModalProps> = ({
                 {/* Submit Action */}
                 <TouchableOpacity
                   onPress={handleSave}
-                  className="w-full h-14 rounded-2xl bg-gold items-center justify-center mb-2 active:opacity-90 shadow-lg shadow-gold/20"
+                  className="w-full h-14 rounded-full bg-gold items-center justify-center mb-2 overflow-hidden active:opacity-90"
                   accessibilityRole="button"
                   accessibilityLabel="Guardar e imputar cargo adicional"
                 >
-                  <Text className="text-obsidian font-montserrat-bold text-base tracking-wide">
-                    Guardar e Imputar Cargo
+                  <VisualGradient tone="electrum" />
+                  <Text className="text-obsidian font-montserrat-bold text-base">
+                    Guardar e imputar cargo
                   </Text>
                 </TouchableOpacity>
               </ScrollView>

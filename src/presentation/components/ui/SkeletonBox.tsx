@@ -30,7 +30,7 @@ export function SkeletonBox({ className, style, ...rest }: SkeletonBoxProps) {
     opacity: opacity.value,
   }));
 
-  const combinedClassName = className ? `bg-charcoal/50 rounded-md ${className}` : 'bg-charcoal/50 rounded-md';
+  const combinedClassName = className ? `bg-field rounded-md ${className}` : 'bg-field rounded-md';
 
   return (
     <Animated.View

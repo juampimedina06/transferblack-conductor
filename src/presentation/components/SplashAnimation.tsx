@@ -103,7 +103,7 @@ export const SplashAnimation = ({ onAnimationEnd }: SplashAnimationProps) => {
 
       {/* Título Principal */}
       <Animated.Text 
-        className="font-montserrat-bold text-[44px] text-gold text-center uppercase tracking-widest mb-6"
+        className="font-display text-[42px] text-gold text-center uppercase tracking-widest mb-6"
         style={[titleStyle, styles.glow]}
       >
         TRANSFER{'\n'}BLACK
@@ -117,10 +117,10 @@ export const SplashAnimation = ({ onAnimationEnd }: SplashAnimationProps) => {
 
       {/* Subtítulo Premium */}
       <Animated.Text 
-        className="font-montserrat text-platinum uppercase"
+        className="font-montserrat-semibold text-platinum uppercase"
         style={[subtitleStyle, styles.subtitleSpacing]}
       >
-        Driver
+        Conductor
       </Animated.Text>
 
     </View>
@@ -131,15 +131,15 @@ const styles = StyleSheet.create({
   watermark: {
     width: '100%',
     height: '100%',
-    tintColor: '#D4AF37', // Tinte dorado para que haga match perfecto con el look
+    tintColor: '#DFBE6A', // Tinte dorado v2 para que haga match con el look obsidian
   },
   glow: {
-    textShadowColor: 'rgba(212, 175, 55, 0.5)',
+    textShadowColor: 'rgba(223, 190, 106, 0.45)',
     textShadowOffset: { width: 0, height: 4 },
     textShadowRadius: 20,
   },
   subtitleSpacing: {
-    fontSize: 14,
-    letterSpacing: 12, // Letter spacing extremo para el look VIP
+    fontSize: 13,
+    letterSpacing: 10,
   }
 });

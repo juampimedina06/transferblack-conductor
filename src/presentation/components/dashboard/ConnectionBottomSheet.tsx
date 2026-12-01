@@ -28,7 +28,8 @@ import { useDriverTripStore } from '../../trip/store/useDriverTripStore';
 import { DocumentExpirationBlockModal } from '../compliance/DocumentExpirationBlockModal';
 import { TermsAcceptanceModal } from '../legal/TermsAcceptanceModal';
 import { TripOfferCard } from '../trip/TripOfferCard';
-import { AmbientGlow } from '../ui/AmbientGlow';
+import { VisualGradient } from '../ui/VisualGradient';
+import { THEME_COLORS } from '../../../core/constants/theme';
 
 interface ConnectionBottomSheetProps {
   isAvailable: boolean;
@@ -284,57 +285,44 @@ export const ConnectionBottomSheet = ({ isAvailable, onToggleAvailability, onHei
     );
   }
 
-  // --- MODE 2: SEARCHING / OFFLINE STATUS BAR ---
+  // --- MODE 2: SEARCHING / OFFLINE STATUS CARD ---
   return (
     <View
       onLayout={(e) => onHeightChange?.(e.nativeEvent.layout.height)}
       key="connection-bottom-bar"
-      className={`absolute bottom-0 left-0 right-0 w-full bg-[#090A0F]/96 rounded-t-[32px] border-t shadow-2xl shadow-black z-50 overflow-hidden ${isAvailable
-          ? isSuspended
-            ? 'border-amber-500/40'
-            : 'border-emerald-500/40'
-          : 'border-gold/45'
-        }`}
-      style={{ paddingBottom: Math.max(insets.bottom, 18) }}
+      className="absolute bottom-0 left-0 right-0 z-50 px-3"
+      style={{ paddingBottom: Math.max(insets.bottom, 14) }}
     >
-      {/* Top Specular Edge Glass Highlight */}
-      <View
-        className={`absolute top-0 left-10 right-10 h-[1px] pointer-events-none ${isAvailable
-            ? isSuspended
-              ? 'bg-amber-400/50'
-              : 'bg-emerald-400/50'
-            : 'bg-gold/55'
+      <View className="w-full rounded-[28px] bg-surface border border-charcoal overflow-hidden shadow-2xl shadow-black">
+        <VisualGradient tone="sheet" />
+
+        {/* Subtle Top Accent Line */}
+        <View
+          className={`absolute top-0 left-10 right-10 h-[1.5px] pointer-events-none ${
+            isAvailable
+              ? isSuspended
+                ? 'bg-gold/70'
+                : 'bg-success/70'
+              : 'bg-gold/80'
           }`}
-      />
+        />
 
-      {/* Ambient Glow Flare */}
-      <AmbientGlow
-        position="top-left"
-        height={200}
-        opacity={0.18}
-        color={isAvailable ? (isSuspended ? '#F59E0B' : '#10B981') : '#D4AF37'}
-      />
-
-      {/* Drag Indicator Pill */}
-      <View className="w-11 h-1 rounded-full bg-white/25 self-center mt-2.5 mb-2" />
-
-      <View className="w-full px-5 py-2">
-        <View className="w-full flex-row items-center justify-between">
-          {/* Left: Status with Radar Beacon or Executive Emblem */}
-          <View className="flex-row items-center flex-1 pr-3">
+        <View className="w-full px-5 pt-5 pb-4">
+          {/* Top Status Row */}
+          <View className="flex-row items-center">
             {isAvailable ? (
-              <View key="radar-active" className="w-13 h-13 w-[50px] h-[50px] items-center justify-center mr-3.5 relative">
+              <View key="radar-active" className="w-14 h-14 items-center justify-center mr-4 relative">
                 <Animated.View
                   style={[
                     radarWave1Style,
                     {
                       position: 'absolute',
-                      width: 34,
-                      height: 34,
-                      borderRadius: 17,
+                      width: 38,
+                      height: 38,
+                      borderRadius: 19,
                       backgroundColor: isSuspended
-                        ? 'rgba(245, 158, 11, 0.35)'
-                        : 'rgba(16, 185, 129, 0.35)',
+                        ? 'rgba(223, 190, 106, 0.35)'
+                        : 'rgba(52, 211, 153, 0.35)',
                     },
                   ]}
                 />
@@ -343,45 +331,47 @@ export const ConnectionBottomSheet = ({ isAvailable, onToggleAvailability, onHei
                     radarWave2Style,
                     {
                       position: 'absolute',
-                      width: 34,
-                      height: 34,
-                      borderRadius: 17,
+                      width: 38,
+                      height: 38,
+                      borderRadius: 19,
                       backgroundColor: isSuspended
-                        ? 'rgba(245, 158, 11, 0.22)'
-                        : 'rgba(16, 185, 129, 0.22)',
+                        ? 'rgba(223, 190, 106, 0.22)'
+                        : 'rgba(52, 211, 153, 0.22)',
                     },
                   ]}
                 />
                 <View
-                  className={`w-9 h-9 rounded-full items-center justify-center border ${isSuspended
-                      ? 'bg-amber-500/20 border-amber-400'
-                      : 'bg-emerald-500/20 border-emerald-400'
-                    }`}
+                  className={`w-12 h-12 rounded-2xl items-center justify-center border ${
+                    isSuspended
+                      ? 'bg-field border-gold/50'
+                      : 'bg-field border-success/50'
+                  }`}
                 >
                   <Ionicons
                     name="radio"
-                    size={16}
-                    color={isSuspended ? '#FBBF24' : '#34D399'}
+                    size={20}
+                    color={isSuspended ? THEME_COLORS.gold : THEME_COLORS.success}
                   />
                 </View>
               </View>
             ) : (
               <View
                 key="radar-inactive"
-                className="w-[50px] h-[50px] rounded-2xl bg-gold/15 border border-gold/40 items-center justify-center mr-3.5 shadow-md shadow-black"
+                className="w-14 h-14 rounded-2xl bg-field border border-charcoal items-center justify-center mr-4"
               >
-                <Ionicons name="car-sport" size={22} color="#D4AF37" />
+                <Ionicons name="car-outline" size={24} color={THEME_COLORS.gold} />
               </View>
             )}
 
             <View className="flex-1">
               <Text
-                className={`font-montserrat-bold text-[9px] uppercase tracking-widest mb-0.5 ${isAvailable
+                className={`font-montserrat-semibold text-[11px] uppercase tracking-[1.4px] mb-0.5 ${
+                  isAvailable
                     ? isSuspended
-                      ? 'text-amber-400'
-                      : 'text-emerald-400'
+                      ? 'text-gold'
+                      : 'text-success'
                     : 'text-gold'
-                  }`}
+                }`}
               >
                 {isAvailable
                   ? isSuspended
@@ -389,25 +379,25 @@ export const ConnectionBottomSheet = ({ isAvailable, onToggleAvailability, onHei
                     : 'RADAR EJECUTIVO ACTIVO'
                   : 'CENTRAL TRANSFERBLACK'}
               </Text>
-              <Text className="text-white font-montserrat-bold text-base tracking-wide">
-                {isAvailable ? (isSuspended ? 'EN LÍNEA (PAUSADO)' : 'EN LÍNEA') : 'DESCONECTADO'}
+              <Text className="text-platinum font-display text-[22px] leading-tight">
+                {isAvailable ? (isSuspended ? 'En línea (Pausado)' : 'En línea') : 'Desconectado'}
               </Text>
-              <Text className="text-ash font-montserrat text-xs mt-0.5" numberOfLines={1}>
+              <Text className="text-ash font-montserrat text-[13px] mt-0.5" numberOfLines={1}>
                 {isAvailable
                   ? isSuspended
-                    ? 'Despacho pausado por cancelaciones'
-                    : 'Prioridad activa para solicitudes VIP...'
-                  : 'Conectate para recibir viajes exclusivos'}
+                    ? 'Despacho pausado por cancelaciones.'
+                    : 'Prioridad activa para solicitudes VIP.'
+                  : 'Conectate para recibir viajes exclusivos.'}
               </Text>
             </View>
           </View>
 
-          {/* Right: Connect / Disconnect Executive Action Button */}
+          {/* Primary Pill Action Button */}
           <TouchableOpacity
             activeOpacity={0.85}
             accessibilityRole="button"
             accessibilityLabel={isAvailable ? 'Desconectarse del servicio' : 'Conectarse para recibir viajes'}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             onPress={() => {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
               if (!isAvailable && isRestLocked) {
@@ -438,75 +428,78 @@ export const ConnectionBottomSheet = ({ isAvailable, onToggleAvailability, onHei
               }
               onToggleAvailability(!isAvailable);
             }}
-            className={`h-12 px-5 rounded-2xl border flex-row items-center justify-center relative overflow-hidden shadow-lg ${isAvailable
-                ? 'bg-red-500/15 border-red-500/45 shadow-black'
+            className={`mt-5 h-14 w-full rounded-full flex-row items-center justify-center relative overflow-hidden ${
+              isAvailable
+                ? 'bg-danger/15 border border-danger/45'
                 : isRestLocked
-                  ? 'bg-amber-500/15 border-amber-400/45 shadow-black'
-                  : 'bg-gold border-gold shadow-gold/25'
-              }`}
+                  ? 'bg-gold/15 border border-gold/45'
+                  : 'bg-gold'
+            }`}
           >
-            <View className="absolute top-0 left-2 right-2 h-[1px] bg-white/35 pointer-events-none" />
+            {!isAvailable && !isRestLocked && <VisualGradient tone="electrum" />}
             <Ionicons
               name={isRestLocked && !isAvailable ? 'moon-outline' : 'power'}
-              size={17}
+              size={19}
               color={
-                isAvailable ? '#F87171' : isRestLocked ? '#FBBF24' : '#0A0A0C'
+                isAvailable
+                  ? THEME_COLORS.danger
+                  : isRestLocked
+                    ? THEME_COLORS.gold
+                    : THEME_COLORS.obsidian
               }
-              style={{ marginRight: 7 }}
+              style={{ marginRight: 8 }}
             />
             <Text
-              className={`font-montserrat-bold text-xs tracking-wider uppercase ${isAvailable
-                  ? 'text-red-400'
+              className={`font-montserrat-bold text-base ${
+                isAvailable
+                  ? 'text-danger'
                   : isRestLocked
-                    ? 'text-amber-300'
+                    ? 'text-gold'
                     : 'text-obsidian'
-                }`}
+              }`}
             >
-              {isAvailable ? 'Desconectar' : isRestLocked ? 'Descanso' : 'Conectar'}
+              {isAvailable ? 'Desconectar' : isRestLocked ? 'Descanso obligatorio' : 'Conectar'}
             </Text>
           </TouchableOpacity>
-        </View>
 
-        {/* Indicador minimalista de jornada de conducción (Ordenanza N° 13.549: 12h máx / 6h descanso) */}
-        {drivingTime && (
-          <View className="mt-3 pt-2.5 border-t border-white/[0.07]">
-            <View className="flex-row items-center justify-between mb-1.5">
-              <Text
-                className={`font-montserrat-medium text-[11px] ${isRestLocked
-                    ? 'text-amber-300'
-                    : isDrivingLowRemaining
-                      ? 'text-amber-400'
-                      : 'text-white/55'
+          {/* Indicador minimalista de jornada de conducción (Ordenanza N° 13.549: 12h máx / 6h descanso) */}
+          {drivingTime && (
+            <View className="mt-4">
+              <View className="flex-row items-center justify-between">
+                <Text
+                  className={`font-montserrat text-xs ${
+                    isRestLocked || isDrivingLowRemaining ? 'text-gold' : 'text-ash'
                   }`}
-                style={{ fontVariant: ['tabular-nums'] }}
-              >
-                {isRestLocked
-                  ? `Descanso obligatorio · hasta las ${restUntilFormatted}`
-                  : `Jornada ${formatDrivingDuration(drivingTime.accumulatedSeconds)} / ${formatDrivingDuration(drivingTime.maxSeconds)}`}
-              </Text>
-              <Text
-                className={`font-montserrat-semibold text-[11px] ${isRestLocked
-                    ? 'text-amber-300'
-                    : isDrivingLowRemaining
-                      ? 'text-amber-400'
-                      : 'text-white/75'
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  {isRestLocked
+                    ? `Descanso obligatorio · hasta las ${restUntilFormatted}`
+                    : `Jornada ${formatDrivingDuration(drivingTime.accumulatedSeconds)} / ${formatDrivingDuration(drivingTime.maxSeconds)}`}
+                </Text>
+                <Text
+                  className={`font-montserrat-medium text-xs ${
+                    isRestLocked || isDrivingLowRemaining ? 'text-gold' : 'text-ash'
                   }`}
-                style={{ fontVariant: ['tabular-nums'] }}
-              >
-                {isRestLocked
-                  ? `Faltan ${formatDrivingDuration(restRemainingSeconds)}`
-                  : `Restan ${formatDrivingDuration(drivingTime.remainingSeconds)}`}
-              </Text>
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  {isRestLocked
+                    ? `Faltan ${formatDrivingDuration(restRemainingSeconds)}`
+                    : `Restan ${formatDrivingDuration(drivingTime.remainingSeconds)}`}
+                </Text>
+              </View>
+              {drivingProgressPercent > 0 && (
+                <View className="w-full h-[2px] rounded-full bg-charcoal overflow-hidden mt-2">
+                  <View
+                    className={`h-full rounded-full ${
+                      isRestLocked || isDrivingLowRemaining ? 'bg-danger' : 'bg-gold'
+                    }`}
+                    style={{ width: `${isRestLocked ? 100 : drivingProgressPercent}%` }}
+                  />
+                </View>
+              )}
             </View>
-            <View className="w-full h-1 rounded-full bg-white/[0.08] overflow-hidden">
-              <View
-                className={`h-full rounded-full ${isRestLocked || isDrivingLowRemaining ? 'bg-amber-400' : 'bg-gold'
-                  }`}
-                style={{ width: `${isRestLocked ? 100 : drivingProgressPercent}%` }}
-              />
-            </View>
-          </View>
-        )}
+          )}
+        </View>
       </View>
 
       {/* Modal bloqueante por documentación vencida */}

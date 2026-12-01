@@ -11,18 +11,19 @@ import {
   Platform,
   ScrollView,
   Switch,
-  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Trip, getPaymentMethodInfo } from '../../../core/trip/interface/trip.interface';
 import { THEME_COLORS } from '../../../core/constants/theme';
 import { useDriverTripStore } from '../../trip/store/useDriverTripStore';
 import { useWalletStore } from '../../wallet/store/useWalletStore';
 import { useSafetyStore } from '../../safety/store/useSafetyStore';
 import { ratePassenger } from '../../../core/trip/actions/trip.actions';
-import { LiquidGlassContainer } from '../ui/LiquidGlassContainer';
+import { CircleIconButton } from '../ui/CircleIconButton';
+import { VisualGradient } from '../ui/VisualGradient';
 import { IncidentReportModal } from './IncidentReportModal';
 
 type SettledTrip = Trip & {
@@ -54,6 +55,7 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isIncidentModalVisible, setIsIncidentModalVisible] = useState(false);
+  const [activeStep, setActiveStep] = useState<'receipt' | 'rating'>('receipt');
 
   const rawThirdPartyName =
     trip?.thirdPartyName || trip?.third_party?.name || trip?.chat?.third_party?.name;
@@ -172,7 +174,9 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
     }
   };
 
-  const screenHeight = Dimensions.get('window').height;
+  const passengerInitial = (rawThirdPartyName || trip?.passenger?.fullName || 'P')
+    .charAt(0)
+    .toUpperCase();
 
   return (
     <Modal visible={visible} animationType="fade" transparent={false} onRequestClose={finishAndClose}>
@@ -181,243 +185,305 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           className="flex-1"
         >
-          <ScrollView
-            contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingVertical: 14 }}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            {/* Header del recibo */}
-            <View className="items-center mb-4 mt-1">
-              <LiquidGlassContainer
-                variant="gold"
-                className="w-14 h-14 rounded-full items-center justify-center mb-2"
-              >
-                <Ionicons name="checkmark-circle" size={32} color={THEME_COLORS.gold} />
-              </LiquidGlassContainer>
-              <Text className="text-white font-montserrat-bold text-2xl tracking-tight">
-                Viaje Completado
-              </Text>
-              <Text className="text-ash font-montserrat text-xs mt-0.5">
-                Desglose transparente y cobro verificado
-              </Text>
-            </View>
-
-            {/* In-Cabin Cash Banner: TARJETA VERDE QUE CUBRE LA MITAD DE LA PANTALLA */}
-            {isCash ? (
-              <LiquidGlassContainer
-                variant="success"
-                className="w-full rounded-[28px] p-6 mb-5 items-center justify-between border-2 border-emerald-500/50 shadow-2xl shadow-emerald-950/70"
-                style={{ minHeight: Math.round(screenHeight * 0.46) }}
-              >
-                {/* Badge superior */}
-                <View className="flex-row items-center bg-emerald-500/20 px-4 py-1.5 rounded-full border border-emerald-500/40">
-                  <View className="w-2.5 h-2.5 rounded-full bg-emerald-400 mr-2" />
-                  <Text className="text-emerald-400 font-montserrat-bold text-xs uppercase tracking-widest">
-                    Cobro en Efectivo
-                  </Text>
+          {activeStep === 'receipt' ? (
+            <ScrollView
+              contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingVertical: 16 }}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              {/* Header del recibo */}
+              <View className="items-center mb-5 mt-2">
+                <View className="w-14 h-14 rounded-full bg-field border border-charcoal items-center justify-center mb-3">
+                  <Ionicons name="checkmark" size={26} color={THEME_COLORS.gold} />
                 </View>
+                <Text className="text-platinum font-display text-2xl tracking-tight">
+                  Viaje completado
+                </Text>
+                <Text className="text-ash font-montserrat text-xs mt-1">
+                  Desglose transparente y cobro verificado
+                </Text>
+              </View>
 
-                {/* Ícono grande en cápsula esmeralda */}
-                <View className="w-20 h-20 rounded-3xl bg-emerald-500/20 items-center justify-center my-3 border border-emerald-500/40">
-                  <Ionicons name="cash" size={46} color="#10B981" />
-                </View>
+              {/* Tarjeta principal de cobro */}
+              {isCash ? (
+                <View className="w-full rounded-[28px] p-6 mb-5 items-center bg-[#0E1E19] border border-success/40">
+                  {/* Badge superior */}
+                  <View className="px-4 py-1.5 rounded-full bg-success/10 border border-success/45 mb-4">
+                    <Text className="text-success font-montserrat-bold text-[11px] uppercase tracking-[1.4px]">
+                      Cobro en efectivo
+                    </Text>
+                  </View>
 
-                {/* Título de cobro */}
-                <View className="items-center w-full">
-                  <Text className="text-emerald-300 font-montserrat-bold text-xs uppercase tracking-widest text-center mb-1">
+                  {/* Título de cobro */}
+                  <Text className="text-success font-montserrat-bold text-[11px] uppercase tracking-[1.4px] text-center">
                     Total a cobrar al pasajero
                   </Text>
-                  {/* Monto Gigante */}
+
+                  {/* Monto Gigante Syne */}
                   <Text
-                    className="text-white font-montserrat-bold text-6xl text-center my-1 tracking-tight"
+                    className="text-platinum font-display text-[46px] leading-[54px] text-center my-2 tracking-tight"
                     style={{ fontVariant: ['tabular-nums'] }}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
                   >
                     ${totalAmountToCollect.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
                   </Text>
-                </View>
 
-                {/* Mensaje instructivo para el conductor */}
-                <View className="bg-emerald-950/70 border border-emerald-500/35 rounded-2xl px-4 py-3 w-full">
-                  <Text className="text-emerald-200 font-montserrat-medium text-xs text-center leading-4">
-                    {displayTollsAmount > 0
-                      ? `Incluye $${displayTollsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })} en peajes y extras declarados. Cobrá el total antes de que descienda.`
-                      : 'Cobrá este importe al pasajero antes de que descienda del vehículo.'}
-                  </Text>
-                </View>
-              </LiquidGlassContainer>
-            ) : (
-              <LiquidGlassContainer
-                variant="default"
-                className="w-full rounded-[24px] p-5 mb-5 border border-white/10"
-              >
-                <View className="flex-row items-center mb-2">
-                  <View className="w-12 h-12 rounded-2xl bg-white/10 items-center justify-center mr-3.5">
-                    <Ionicons name="card-outline" size={24} color={THEME_COLORS.platinum} />
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-platinum font-montserrat-bold text-xs uppercase tracking-wider">
-                      Total del Servicio Acreditado
-                    </Text>
-                    <Text
-                      className="text-white font-montserrat-bold text-4xl mt-0.5"
-                      style={{ fontVariant: ['tabular-nums'] }}
-                    >
-                      ${totalAmountToCollect.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
+                  {/* Mensaje instructivo para el conductor */}
+                  <View className="bg-success/10 border border-success/30 rounded-2xl px-4 py-3.5 w-full mt-2">
+                    <Text className="text-platinum font-montserrat text-[13px] text-center leading-5">
+                      {displayTollsAmount > 0
+                        ? `Incluye $${displayTollsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })} en peajes y extras declarados. Cobrá el total antes de que descienda.`
+                        : 'Cobrá este importe al pasajero antes de que descienda del vehículo.'}
                     </Text>
                   </View>
                 </View>
-                <Text className="text-emerald-400 font-montserrat-semibold text-xs mt-1">
-                  Pago electrónico acreditado. No cobrar al pasajero.
-                </Text>
-              </LiquidGlassContainer>
-            )}
-
-            {/* Liquid Glass Receipt Card - Transparencia de Ganancias */}
-            <LiquidGlassContainer
-              variant="gold"
-              className="w-full rounded-[24px] p-5 mb-5 shadow-2xl"
-            >
-              <View className="flex-row items-center justify-between mb-3 bg-white/[0.04] p-3 rounded-xl border border-white/10">
-                <View>
-                  <Text className="text-ash font-montserrat-bold text-[10px] tracking-widest uppercase">
-                    GANANCIA NETA
-                  </Text>
-                  <Text className="text-ash font-montserrat text-[10px]">
-                    (Acreditada en tu saldo)
-                  </Text>
-                </View>
-                <Text
-                  className="text-gold font-montserrat-bold text-2xl"
-                  style={{ fontVariant: ['tabular-nums'] }}
-                >
-                  ${netEarnings.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
-                </Text>
-              </View>
-
-              {/* Line items divider */}
-              <View className="h-[1px] bg-white/10 w-full mb-3" />
-
-              {/* Transparent Line items */}
-              <View className="w-full gap-2">
-                <View className="flex-row justify-between items-center">
-                  <Text className="text-ash font-montserrat-medium text-xs">Tarifa del servicio</Text>
-                  <Text
-                    className="text-white font-montserrat-semibold text-xs"
-                    style={{ fontVariant: ['tabular-nums'] }}
-                  >
-                    ${baseFare.toFixed(2)}
-                  </Text>
-                </View>
-
-                {tripExtras.length > 0 && (
-                  <View className="bg-white/5 px-2.5 py-2 rounded-lg border border-gold/20 gap-1.5">
-                    <View className="flex-row justify-between items-center">
-                      <View className="flex-row items-center gap-1.5">
-                        <Ionicons name="car-outline" size={13} color={THEME_COLORS.gold} />
-                        <Text className="text-gold font-montserrat-semibold text-xs">
-                          Peajes y Extras (100% conductor)
-                        </Text>
-                      </View>
+              ) : (
+                <View className="w-full rounded-[28px] p-6 mb-5 bg-surface border border-charcoal overflow-hidden">
+                  <VisualGradient tone="surface" />
+                  <View className="flex-row items-center mb-3">
+                    <View className="w-12 h-12 rounded-2xl bg-field border border-charcoal items-center justify-center mr-3.5">
+                      <Ionicons name="card-outline" size={24} color={THEME_COLORS.gold} />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px]">
+                        Total del servicio acreditado
+                      </Text>
                       <Text
-                        className="text-gold font-montserrat-bold text-xs"
+                        className="text-platinum font-display text-3xl mt-0.5"
                         style={{ fontVariant: ['tabular-nums'] }}
                       >
-                        +${tollsAmount.toFixed(2)}
+                        ${totalAmountToCollect.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
                       </Text>
                     </View>
-                    {tripExtras.map((item) => (
-                      <View key={item.id} className="flex-row justify-between items-center pl-4">
-                        <Text className="text-zinc-400 font-montserrat text-[11px]">
-                          • {item.notes || item.label}
-                        </Text>
-                        <Text
-                          className="text-zinc-300 font-montserrat text-[11px]"
-                          style={{ fontVariant: ['tabular-nums'] }}
-                        >
-                          +${item.amount.toFixed(2)}
-                        </Text>
-                      </View>
-                    ))}
                   </View>
-                )}
-
-                <View className="flex-row justify-between items-center">
-                  <Text className="text-ash font-montserrat-medium text-xs">
-                    {commissionLabel}
+                  <Text className="text-success font-montserrat-semibold text-xs">
+                    Pago electrónico acreditado. No cobrar al pasajero.
                   </Text>
+                </View>
+              )}
+
+              {/* Tarjeta de desglose y ganancia neta */}
+              <View className="w-full rounded-[28px] p-5 mb-6 bg-surface border border-gold/30 overflow-hidden">
+                <VisualGradient tone="benefit" />
+
+                <View className="flex-row items-center justify-between bg-field p-4 rounded-2xl border border-charcoal">
+                  <View className="flex-1 mr-3">
+                    <Text className="text-ash font-montserrat-semibold text-[11px] tracking-[1.2px] uppercase">
+                      Ganancia neta
+                    </Text>
+                    <Text className="text-ash font-montserrat text-xs mt-0.5">
+                      Acreditada en tu saldo
+                    </Text>
+                  </View>
                   <Text
-                    className="text-red-400 font-montserrat-semibold text-xs"
+                    className="text-gold font-display text-2xl"
                     style={{ fontVariant: ['tabular-nums'] }}
                   >
-                    - ${commission.toFixed(2)}
+                    ${netEarnings.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
                   </Text>
                 </View>
 
-                <View className="flex-row justify-between items-center pt-1 border-t border-white/5">
-                  <Text className="text-ash font-montserrat-medium text-xs">Método de cobro</Text>
-                  <Text className="text-gold font-montserrat-semibold text-xs capitalize">
-                    {paymentInfo.label}
-                  </Text>
+                {/* Divisor dorado con degradé */}
+                <View className="w-full h-[2px] my-4">
+                  <Svg width="100%" height="2">
+                    <Defs>
+                      <LinearGradient id="receipt-gold-divider" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <Stop offset="0%" stopColor={THEME_COLORS.gold} stopOpacity="0" />
+                        <Stop offset="50%" stopColor="#F3E5AB" stopOpacity="0.9" />
+                        <Stop offset="100%" stopColor={THEME_COLORS.gold} stopOpacity="0" />
+                      </LinearGradient>
+                    </Defs>
+                    <Rect width="100%" height="2" fill="url(#receipt-gold-divider)" />
+                  </Svg>
+                </View>
+
+                {/* Line items */}
+                <View className="w-full gap-3">
+                  <View className="flex-row justify-between items-center">
+                    <Text className="text-ash font-montserrat text-sm">Tarifa del servicio</Text>
+                    <Text
+                      className="text-platinum font-montserrat-semibold text-sm"
+                      style={{ fontVariant: ['tabular-nums'] }}
+                    >
+                      ${baseFare.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
+                    </Text>
+                  </View>
+
+                  {tripExtras.length > 0 && (
+                    <View className="bg-field px-3 py-2.5 rounded-xl border border-gold/25 gap-1.5">
+                      <View className="flex-row justify-between items-center">
+                        <View className="flex-row items-center gap-1.5">
+                          <Ionicons name="car-outline" size={14} color={THEME_COLORS.gold} />
+                          <Text className="text-gold font-montserrat-semibold text-xs">
+                            Peajes y Extras (100% conductor)
+                          </Text>
+                        </View>
+                        <Text
+                          className="text-gold font-montserrat-bold text-xs"
+                          style={{ fontVariant: ['tabular-nums'] }}
+                        >
+                          +${tollsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
+                        </Text>
+                      </View>
+                      {tripExtras.map((item) => (
+                        <View key={item.id} className="flex-row justify-between items-center pl-4">
+                          <Text className="text-ash font-montserrat text-[11px]">
+                            • {item.notes || item.label}
+                          </Text>
+                          <Text
+                            className="text-platinum font-montserrat text-[11px]"
+                            style={{ fontVariant: ['tabular-nums'] }}
+                          >
+                            +${item.amount.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+
+                  <View className="flex-row justify-between items-start">
+                    <Text className="text-ash font-montserrat text-sm flex-1 pr-3">
+                      {commissionLabel}
+                    </Text>
+                    <Text
+                      className="text-danger font-montserrat-semibold text-sm"
+                      style={{ fontVariant: ['tabular-nums'] }}
+                    >
+                      -${commission.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
+                    </Text>
+                  </View>
+
+                  <View className="flex-row justify-between items-center pt-1">
+                    <Text className="text-ash font-montserrat text-sm">Método de cobro</Text>
+                    <Text className="text-gold font-montserrat-semibold text-sm capitalize">
+                      {paymentInfo.label}
+                    </Text>
+                  </View>
                 </View>
               </View>
-            </LiquidGlassContainer>
 
-            {/* Rating Section */}
-            <LiquidGlassContainer
-              variant="default"
-              className="w-full rounded-[24px] p-5 mb-4"
+              {/* Footer buttons */}
+              <View className="w-full mt-auto pb-4">
+                <TouchableOpacity
+                  onPress={() => {
+                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    setActiveStep('rating');
+                  }}
+                  className="w-full h-14 rounded-full items-center justify-center bg-gold overflow-hidden active:opacity-90"
+                  accessibilityRole="button"
+                  accessibilityLabel="Continuar a calificar el viaje"
+                >
+                  <VisualGradient tone="electrum" />
+                  <Text className="font-montserrat-bold text-base text-obsidian">
+                    Continuar
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => {
+                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    setActiveStep('rating');
+                  }}
+                  className="w-full py-3.5 items-center justify-center mt-1"
+                  accessibilityRole="button"
+                  accessibilityLabel="Ver calificación"
+                >
+                  <Text className="font-montserrat-semibold text-sm text-ash">
+                    Ver calificación
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          ) : (
+            <ScrollView
+              contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingVertical: 16 }}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
             >
-              <View className="items-center mb-3">
-                <View className="w-12 h-12 rounded-full bg-charcoal items-center justify-center mb-2 border border-white/10">
-                  <Ionicons name="person" size={24} color={THEME_COLORS.platinum} />
-                </View>
-                <Text className="text-white font-montserrat-semibold text-sm text-center">
-                  Calificá a {passengerName}
+              {/* Header: Back + Calificá el viaje */}
+              <View className="flex-row items-center mb-6 mt-1">
+                <CircleIconButton
+                  icon="arrow-back"
+                  accessibilityLabel="Volver al resumen de cobro"
+                  className="mr-4"
+                  onPress={() => {
+                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    setActiveStep('receipt');
+                  }}
+                />
+                <Text className="text-platinum font-display text-2xl">
+                  Calificá el viaje
                 </Text>
               </View>
 
-              {/* Ergonomic 48x48 Star Rating */}
-              <View className="flex-row items-center justify-center gap-2 mb-4">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <TouchableOpacity
-                    key={star}
-                    onPress={() => handleRatingChange(star)}
-                    className="w-12 h-12 items-center justify-center active:scale-110"
-                    accessibilityRole="button"
-                    accessibilityLabel={`${star} estrellas`}
-                    hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-                  >
-                    <Ionicons
-                      name={rating >= star ? 'star' : 'star-outline'}
-                      size={36}
-                      color={THEME_COLORS.gold}
-                    />
-                  </TouchableOpacity>
-                ))}
-              </View>
+              {/* Rating Card */}
+              <View className="w-full rounded-[28px] p-6 mb-4 bg-surface border border-charcoal">
+                <View className="items-center mb-4">
+                  <View className="w-16 h-16 rounded-full bg-field border border-charcoal items-center justify-center mb-3">
+                    <Text className="text-platinum font-montserrat-bold text-xl">
+                      {passengerInitial}
+                    </Text>
+                  </View>
+                  <Text className="text-platinum font-montserrat-bold text-base text-center">
+                    {passengerName}
+                  </Text>
+                </View>
 
-              {/* Comment Input */}
-              <View className="w-full mb-3">
+                {/* Ergonomic 48x48 Star Rating */}
+                <View className="flex-row items-center justify-center gap-2 mb-6">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <TouchableOpacity
+                      key={star}
+                      onPress={() => handleRatingChange(star)}
+                      className="w-12 h-12 items-center justify-center active:scale-110"
+                      accessibilityRole="button"
+                      accessibilityLabel={`${star} estrellas`}
+                      hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+                    >
+                      <Ionicons
+                        name={rating >= star ? 'star' : 'star-outline'}
+                        size={36}
+                        color={THEME_COLORS.gold}
+                      />
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                {/* Comment Input */}
+                <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px] mb-2">
+                  Comentario (opcional)
+                </Text>
                 <TextInput
                   value={comment}
                   onChangeText={setComment}
-                  placeholder="Comentario sobre el viaje (opcional)..."
-                  placeholderTextColor="#71717A"
+                  placeholder="Contá cómo fue el viaje"
+                  placeholderTextColor={THEME_COLORS.ashMuted}
                   multiline
                   maxLength={500}
-                  className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-white font-montserrat text-xs min-h-[60px]"
+                  className="w-full bg-field border border-charcoal rounded-2xl p-4 text-platinum font-montserrat text-sm min-h-[100px]"
                   textAlignVertical="top"
                 />
+
+                {/* Error banner if submission failed */}
+                {submitError && (
+                  <View className="w-full bg-danger/10 border border-danger/40 rounded-2xl p-3 mt-3 flex-row items-center">
+                    <Ionicons name="alert-circle" size={16} color={THEME_COLORS.danger} />
+                    <Text className="text-danger font-montserrat text-xs ml-2 flex-1">
+                      {submitError}
+                    </Text>
+                  </View>
+                )}
               </View>
 
-              {/* Bloqueo de pasajero toggle */}
-              <View className="flex-row items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
+              {/* Bloqueo de pasajero card */}
+              <View className="flex-row items-center justify-between p-4 rounded-[22px] bg-surface border border-charcoal mb-4">
                 <View className="flex-1 mr-3">
-                  <Text className="text-white font-montserrat-semibold text-xs">
-                    Bloquear emparejamiento futuro
+                  <Text className="text-platinum font-montserrat-bold text-sm">
+                    Bloquear emparejamientos futuros
                   </Text>
-                  <Text className="text-zinc-400 font-montserrat text-[10px] mt-0.5">
-                    No volverás a recibir ofertas de este pasajero
+                  <Text className="text-ash font-montserrat text-xs mt-0.5">
+                    Dejás de recibir ofertas de este pasajero
                   </Text>
                 </View>
                 <Switch
@@ -426,60 +492,45 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
                     void Haptics.selectionAsync();
                     setBlockPassenger(val);
                   }}
-                  trackColor={{ false: '#27272A', true: '#EF4444' }}
-                  thumbColor={blockPassenger ? '#FFFFFF' : '#A1A1AA'}
+                  trackColor={{ false: THEME_COLORS.field, true: THEME_COLORS.danger }}
+                  thumbColor={THEME_COLORS.platinum}
                 />
               </View>
 
-              {/* Error banner if submission failed */}
-              {submitError && (
-                <View className="w-full bg-red-950/60 border border-red-500/40 rounded-xl p-2.5 mt-3 flex-row items-center">
-                  <Ionicons name="alert-circle" size={16} color="#F87171" />
-                  <Text className="text-red-400 font-montserrat text-[11px] ml-2 flex-1">
-                    {submitError}
-                  </Text>
-                </View>
-              )}
-            </LiquidGlassContainer>
-
-            {/* Acceso a Reporte de Incidente / Daños */}
-            <TouchableOpacity
-              onPress={() => setIsIncidentModalVisible(true)}
-              className="w-full py-3 px-4 rounded-xl border border-red-500/30 bg-red-950/20 flex-row items-center justify-between mb-5"
-              accessibilityRole="button"
-              accessibilityLabel="Reportar incidente o pasajero conflictivo"
-            >
-              <View className="flex-row items-center gap-2">
-                <Ionicons name="warning-outline" size={18} color="#F87171" />
-                <Text className="text-red-400 font-montserrat-semibold text-xs">
+              {/* Acceso a Reporte de Incidente / Daños */}
+              <TouchableOpacity
+                onPress={() => setIsIncidentModalVisible(true)}
+                className="w-full py-4 px-5 rounded-[22px] border border-danger/35 bg-[#2A1216] flex-row items-center justify-between mb-6"
+                accessibilityRole="button"
+                accessibilityLabel="Reportar incidente o pasajero conflictivo"
+              >
+                <Text className="text-platinum font-montserrat-medium text-sm flex-1 pr-3 leading-5">
                   ¿Hubo agresión, suciedad o daños?
                 </Text>
-              </View>
-              <Text className="text-zinc-400 font-montserrat-medium text-xs">Reportar →</Text>
-            </TouchableOpacity>
-
-            {/* Footer 56px Ergonomic Button */}
-            <View className="w-full mt-auto pb-6">
-              <TouchableOpacity
-                onPress={handleConfirm}
-                disabled={isSubmitting}
-                className="w-full h-14 rounded-2xl items-center justify-center bg-gold active:opacity-90 shadow-lg shadow-gold/20"
-                accessibilityRole="button"
-                accessibilityLabel="Confirmar y continuar"
-              >
-                {isSubmitting ? (
-                  <ActivityIndicator color={THEME_COLORS.obsidian} />
-                ) : (
-                  <View className="flex-row items-center gap-2">
-                    <Text className="font-montserrat-bold text-base text-obsidian tracking-wide">
-                      Confirmar y Continuar
-                    </Text>
-                    <Ionicons name="arrow-forward" size={18} color={THEME_COLORS.obsidian} />
-                  </View>
-                )}
+                <Text className="text-danger font-montserrat-bold text-sm">Reportar →</Text>
               </TouchableOpacity>
-            </View>
-          </ScrollView>
+
+              {/* Footer 56px Ergonomic Pill Button */}
+              <View className="w-full mt-auto pb-4">
+                <TouchableOpacity
+                  onPress={handleConfirm}
+                  disabled={isSubmitting}
+                  className="w-full h-14 rounded-full items-center justify-center bg-gold overflow-hidden active:opacity-90"
+                  accessibilityRole="button"
+                  accessibilityLabel="Enviar y volver al inicio"
+                >
+                  <VisualGradient tone="electrum" />
+                  {isSubmitting ? (
+                    <ActivityIndicator color={THEME_COLORS.obsidian} />
+                  ) : (
+                    <Text className="font-montserrat-bold text-base text-obsidian">
+                      Enviar y volver al inicio
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          )}
         </KeyboardAvoidingView>
       </SafeAreaView>
 

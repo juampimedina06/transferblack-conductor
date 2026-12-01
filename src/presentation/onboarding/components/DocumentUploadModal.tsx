@@ -20,6 +20,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { THEME_COLORS } from '../../../core/constants/theme';
+import { Button } from '../../components/ui/Button';
+import { CircleIconButton } from '../../components/ui/CircleIconButton';
 import { DatePickerInput } from '../../components/ui/DatePickerInput';
 import { TopNotificationBanner } from '../../components/ui/TopNotificationBanner';
 import { showBannerNotification } from '../../notifications/store/useBannerNotificationStore';
@@ -351,46 +353,33 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
         >
         {/* Top Bar */}
         <View
-          className="px-5 pb-3.5 border-b border-white/10 flex-row items-center justify-between bg-obsidian"
+          className="px-5 pb-3.5 border-b border-charcoal flex-row items-center justify-between bg-obsidian"
           style={{ paddingTop: Platform.OS === 'android' ? Math.max(insets.top, 16) : 16 }}
         >
-          <TouchableOpacity
+          <CircleIconButton
+            icon="close"
             onPress={onClose}
-            activeOpacity={0.7}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            className="w-11 h-11 rounded-2xl bg-white/5 border border-white/10 items-center justify-center"
-            accessibilityRole="button"
             accessibilityLabel="Cerrar pantalla de documento"
-          >
-            <Ionicons name="close" size={22} color={THEME_COLORS.platinum} />
-          </TouchableOpacity>
+          />
 
           <View className="flex-1 items-center px-3">
-            <Text className="text-gold font-montserrat-semibold text-[11px] uppercase tracking-widest">
-              Documento {stepIndex} de {totalSteps}
+            <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-widest">
+              DOCUMENTO {stepIndex} DE {totalSteps}
             </Text>
             <Text
-              className="text-platinum font-montserrat-bold text-sm mt-0.5 text-center"
+              className="text-platinum font-display text-base mt-0.5 text-center"
               numberOfLines={1}
             >
               {catalog.label}
             </Text>
           </View>
 
-          <TouchableOpacity
+          <CircleIconButton
+            icon={showWhereToGet ? 'help-circle' : 'help-circle-outline'}
+            iconColor={THEME_COLORS.gold}
             onPress={() => setShowWhereToGet((prev) => !prev)}
-            activeOpacity={0.7}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            className="w-11 h-11 rounded-2xl bg-white/5 border border-white/10 items-center justify-center"
-            accessibilityRole="button"
             accessibilityLabel="Mostrar dónde obtener este documento"
-          >
-            <Ionicons
-              name={showWhereToGet ? 'help-circle' : 'help-circle-outline'}
-              size={22}
-              color={THEME_COLORS.gold}
-            />
-          </TouchableOpacity>
+          />
         </View>
 
         <ScrollView
@@ -399,10 +388,10 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Guía rápida estilo Uber */}
-          <View className="rounded-2xl p-4 mb-5 bg-[#12131A] border border-white/10">
-            <View className="flex-row items-center mb-2.5">
-              <View className="w-9 h-9 rounded-xl bg-gold/15 border border-gold/30 items-center justify-center mr-3">
+          {/* Guía rápida */}
+          <View className="rounded-3xl p-4 mb-6 bg-surface border border-charcoal">
+            <View className="flex-row items-center mb-3">
+              <View className="w-10 h-10 rounded-2xl bg-field border border-gold/30 items-center justify-center mr-3">
                 <Ionicons name={catalog.icon} size={20} color={THEME_COLORS.gold} />
               </View>
               <View className="flex-1">
@@ -432,8 +421,8 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
             </View>
 
             {showWhereToGet && (
-              <View className="mt-3 pt-3 border-t border-white/10">
-                <Text className="text-gold font-montserrat-semibold text-[11px] uppercase tracking-wider mb-1">
+              <View className="mt-3 pt-3 border-t border-charcoal">
+                <Text className="text-gold font-montserrat-semibold text-[11px] uppercase tracking-widest mb-1">
                   ¿Dónde se obtiene?
                 </Text>
                 <Text className="text-ash font-montserrat text-xs leading-4">
@@ -445,14 +434,14 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
 
           {/* Paso 1: Archivo del documento */}
           <View className="mb-6">
-            <View className="flex-row items-center justify-between mb-2.5">
-              <Text className="text-platinum font-montserrat-bold text-sm">
-                1. Subí el archivo
+            <View className="flex-row items-center justify-between mb-3">
+              <Text className="text-ash font-montserrat-semibold text-xs uppercase tracking-widest">
+                1. ARCHIVO DEL DOCUMENTO
               </Text>
               {isUploaded && (
-                <View className="flex-row items-center bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-1 rounded-full">
-                  <Ionicons name="checkmark-circle" size={13} color="#34D399" />
-                  <Text className="text-emerald-400 font-montserrat-semibold text-[11px] ml-1">
+                <View className="flex-row items-center bg-success/15 border border-success/40 px-2.5 py-1 rounded-full">
+                  <Ionicons name="checkmark-circle" size={13} color={THEME_COLORS.success} />
+                  <Text className="text-success font-montserrat-semibold text-[11px] ml-1">
                     Cargado
                   </Text>
                 </View>
@@ -460,7 +449,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
             </View>
 
             {isUploading ? (
-              <View className="rounded-2xl p-6 bg-[#12131A] border border-gold/40 items-center justify-center">
+              <View className="rounded-3xl p-6 bg-surface border border-gold/40 items-center justify-center">
                 <ActivityIndicator size="large" color={THEME_COLORS.gold} />
                 <Text className="text-platinum font-montserrat-semibold text-sm mt-3">
                   Subiendo documento...
@@ -470,12 +459,12 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                 </Text>
               </View>
             ) : isUploaded && previewUri ? (
-              <View className="rounded-2xl overflow-hidden bg-[#12131A] border border-emerald-500/35">
+              <View className="rounded-3xl overflow-hidden bg-surface border border-success/40">
                 {isImage ? (
                   <TouchableOpacity
                     activeOpacity={0.9}
                     onPress={() => setIsViewerOpen(true)}
-                    className="w-full h-48 bg-black items-center justify-center relative"
+                    className="w-full h-48 bg-obsidian items-center justify-center relative"
                     accessibilityRole="button"
                     accessibilityLabel="Ampliar vista previa del documento"
                   >
@@ -485,7 +474,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                       contentFit="contain"
                       transition={200}
                     />
-                    <View className="absolute bottom-3 right-3 flex-row items-center px-3 py-1.5 rounded-full bg-black/80 border border-white/20">
+                    <View className="absolute bottom-3 right-3 flex-row items-center px-3 py-1.5 rounded-full bg-obsidian/85 border border-charcoal">
                       <Ionicons name="expand-outline" size={14} color={THEME_COLORS.gold} />
                       <Text className="text-platinum font-montserrat-medium text-xs ml-1.5">
                         Ampliar
@@ -493,9 +482,9 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                     </View>
                   </TouchableOpacity>
                 ) : (
-                  <View className="p-4 flex-row items-center bg-black/40">
-                    <View className="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/40 items-center justify-center mr-3">
-                      <Ionicons name="document-text" size={26} color="#F59E0B" />
+                  <View className="p-4 flex-row items-center bg-field">
+                    <View className="w-12 h-12 rounded-2xl bg-gold/15 border border-gold/40 items-center justify-center mr-3">
+                      <Ionicons name="document-text" size={26} color={THEME_COLORS.gold} />
                     </View>
                     <View className="flex-1">
                       <Text className="text-platinum font-montserrat-semibold text-sm">
@@ -508,11 +497,11 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                   </View>
                 )}
 
-                <View className="flex-row items-center justify-between px-3.5 py-2.5 border-t border-white/10">
+                <View className="flex-row items-center justify-between px-3.5 py-2.5 border-t border-charcoal">
                   <TouchableOpacity
                     onPress={() => setIsScannerOpen(true)}
                     activeOpacity={0.75}
-                    className="flex-row items-center py-2 px-3 rounded-xl bg-white/5 border border-white/10"
+                    className="flex-row items-center py-2 px-3 rounded-xl bg-field border border-charcoal"
                     accessibilityRole="button"
                     accessibilityLabel="Reemplazar foto del documento"
                   >
@@ -526,7 +515,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                     <TouchableOpacity
                       onPress={handlePickPdf}
                       activeOpacity={0.75}
-                      className="flex-row items-center py-2 px-3 rounded-xl bg-white/5 border border-white/10"
+                      className="flex-row items-center py-2 px-3 rounded-xl bg-field border border-charcoal"
                       accessibilityRole="button"
                       accessibilityLabel="Reemplazar por archivo PDF"
                     >
@@ -540,39 +529,33 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                       onPress={handleDelete}
                       disabled={deleteDocument.isPending}
                       activeOpacity={0.75}
-                      className="flex-row items-center py-2 px-3 rounded-xl bg-red-500/10 border border-red-500/30"
+                      className="flex-row items-center py-2 px-3 rounded-xl bg-danger/10 border border-danger/35"
                       accessibilityRole="button"
                       accessibilityLabel="Eliminar archivo"
                     >
                       {deleteDocument.isPending ? (
-                        <ActivityIndicator size="small" color="#EF4444" />
+                        <ActivityIndicator size="small" color={THEME_COLORS.danger} />
                       ) : (
-                        <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                        <Ionicons name="trash-outline" size={16} color={THEME_COLORS.danger} />
                       )}
                     </TouchableOpacity>
                   </View>
                 </View>
               </View>
             ) : (
-              <View className="rounded-2xl p-4 bg-[#12131A] border border-dashed border-gold/40">
-                <TouchableOpacity
+              <View className="rounded-3xl p-4 bg-surface border border-dashed border-gold/40">
+                <Button
+                  label="Escanear con cámara"
+                  variant="primary"
                   onPress={() => setIsScannerOpen(true)}
-                  activeOpacity={0.85}
-                  className="w-full py-4 rounded-xl bg-gold flex-row items-center justify-center mb-3"
-                  accessibilityRole="button"
                   accessibilityLabel="Escanear documento con cámara"
-                >
-                  <Ionicons name="camera" size={20} color={THEME_COLORS.obsidian} />
-                  <Text className="text-obsidian font-montserrat-bold text-sm ml-2">
-                    Escanear con cámara
-                  </Text>
-                </TouchableOpacity>
+                />
 
-                <View className="flex-row gap-2.5">
+                <View className="flex-row gap-2.5 mt-3">
                   <TouchableOpacity
                     onPress={handlePickFromGallery}
                     activeOpacity={0.75}
-                    className="flex-1 py-3 rounded-xl bg-white/5 border border-white/15 flex-row items-center justify-center"
+                    className="flex-1 py-3.5 rounded-2xl bg-field border border-charcoal flex-row items-center justify-center"
                     accessibilityRole="button"
                     accessibilityLabel="Elegir imagen desde galería"
                   >
@@ -585,7 +568,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                   <TouchableOpacity
                     onPress={handlePickPdf}
                     activeOpacity={0.75}
-                    className="flex-1 py-3 rounded-xl bg-white/5 border border-white/15 flex-row items-center justify-center"
+                    className="flex-1 py-3.5 rounded-2xl bg-field border border-charcoal flex-row items-center justify-center"
                     accessibilityRole="button"
                     accessibilityLabel="Adjuntar archivo PDF"
                   >
@@ -597,7 +580,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                 </View>
 
                 {catalog.acceptsPdfRecommended && (
-                  <Text className="text-ash font-montserrat text-[11px] text-center mt-2.5">
+                  <Text className="text-ash font-montserrat text-xs text-center mt-3">
                     Tip: si ya descargaste el PDF oficial, podés adjuntarlo directo.
                   </Text>
                 )}
@@ -605,21 +588,21 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
             )}
 
             {(hasUploadError || uploadErrorText) && !isUploading && (
-              <View className="mt-3 rounded-xl p-3.5 bg-red-500/10 border border-red-500/35 flex-row items-center justify-between">
+              <View className="mt-3 rounded-2xl p-3.5 bg-danger/10 border border-danger/35 flex-row items-center justify-between">
                 <View className="flex-row items-center flex-1 pr-3">
-                  <Ionicons name="alert-circle" size={18} color="#F87171" />
-                  <Text className="text-red-300 font-montserrat text-xs ml-2 flex-1 leading-4">
+                  <Ionicons name="alert-circle" size={18} color={THEME_COLORS.danger} />
+                  <Text className="text-danger font-montserrat text-xs ml-2 flex-1 leading-4">
                     {uploadErrorText || 'Falló la subida del documento. Reintentá.'}
                   </Text>
                 </View>
                 <TouchableOpacity
                   onPress={handleRetryUpload}
                   activeOpacity={0.75}
-                  className="px-3 py-2 rounded-lg bg-red-500/20 border border-red-400/40"
+                  className="px-3 py-2 rounded-xl bg-danger/20 border border-danger/40"
                   accessibilityRole="button"
                   accessibilityLabel="Reintentar subida"
                 >
-                  <Text className="text-red-200 font-montserrat-semibold text-xs">
+                  <Text className="text-platinum font-montserrat-semibold text-xs">
                     Reintentar
                   </Text>
                 </TouchableOpacity>
@@ -629,24 +612,24 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
 
           {/* Paso 2: Fechas y datos del documento */}
           <View className="mb-4">
-            <Text className="text-platinum font-montserrat-bold text-sm mb-1">
-              2. Vigencia y datos
+            <Text className="text-ash font-montserrat-semibold text-xs uppercase tracking-widest mb-1">
+              2. VIGENCIA Y DATOS
             </Text>
             <Text className="text-ash font-montserrat text-xs mb-3.5 leading-4">
               Copiá las fechas exactamente como figuran en tu documento.
             </Text>
 
-            <View className="rounded-2xl p-4 bg-[#12131A] border border-white/10">
+            <View className="rounded-3xl p-4 bg-surface border border-charcoal">
               <View className="flex-row gap-3">
                 <View className="flex-1">
                   <DatePickerInput
                     label="Emisión *"
                     placeholder="Elegir fecha"
                     value={issuedAt}
-                    containerClassName="mb-3"
+                    containerClassName="mb-4"
                     minYear={2015}
                     maxYear={new Date().getFullYear()}
-                    title="Fecha de Emisión"
+                    title="Fecha de emisión"
                     onChangeDate={(dateStr) => {
                       setIssuedAt(dateStr);
                       persistMetadata({
@@ -662,10 +645,10 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                     label="Vencimiento *"
                     placeholder="Elegir fecha"
                     value={expiresAt}
-                    containerClassName="mb-3"
+                    containerClassName="mb-4"
                     minYear={new Date().getFullYear()}
                     maxYear={new Date().getFullYear() + 15}
-                    title="Fecha de Vencimiento"
+                    title="Fecha de vencimiento"
                     onChangeDate={(dateStr) => {
                       setExpiresAt(dateStr);
                       persistMetadata({
@@ -680,21 +663,21 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
 
               {dateRangeError && (
                 <View className="flex-row items-center mb-3 -mt-1">
-                  <Ionicons name="alert-circle-outline" size={14} color="#F87171" />
-                  <Text className="text-red-400 font-montserrat text-xs ml-1.5 flex-1">
+                  <Ionicons name="alert-circle-outline" size={14} color={THEME_COLORS.danger} />
+                  <Text className="text-danger font-montserrat text-xs ml-1.5 flex-1">
                     {dateRangeError}
                   </Text>
                 </View>
               )}
 
               <View>
-                <Text className="text-ash font-montserrat-medium text-xs mb-1.5">
+                <Text className="text-platinum font-montserrat-bold text-base mb-2">
                   {catalog.docNumberLabel}
                   {catalog.requiresDocumentNumber ? ' *' : ''}
                 </Text>
                 <TextInput
                   placeholder={catalog.docNumberPlaceholder}
-                  placeholderTextColor={THEME_COLORS.ashMuted}
+                  placeholderTextColor={THEME_COLORS.ash}
                   value={docNumber}
                   autoCapitalize="characters"
                   returnKeyType="done"
@@ -706,7 +689,8 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                       expiresAt,
                     });
                   }}
-                  className="h-12 bg-white/5 text-platinum font-montserrat text-sm px-3.5 rounded-xl border border-white/10"
+                  className="h-[52px] bg-field text-platinum font-montserrat text-base px-4 rounded-2xl border border-charcoal"
+                  style={{ paddingVertical: 0, textAlignVertical: 'center', includeFontPadding: false }}
                 />
               </View>
             </View>
@@ -715,7 +699,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
 
         {/* Sticky Footer */}
         <View
-          className="px-5 pt-3 border-t border-white/10 bg-obsidian"
+          className="px-5 pt-3 border-t border-charcoal/70 bg-obsidian"
           style={{ paddingBottom: Math.max(insets.bottom, 16) }}
         >
           {missingReason && (
@@ -723,30 +707,13 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               {missingReason}
             </Text>
           )}
-          <TouchableOpacity
-            onPress={handleSaveAndClose}
+          <Button
+            label={isReadyToSave ? 'Guardar y continuar' : 'Completá los pasos para guardar'}
+            variant="primary"
             disabled={!isReadyToSave}
-            activeOpacity={0.85}
-            className={`w-full py-4 rounded-2xl items-center justify-center flex-row ${
-              isReadyToSave ? 'bg-gold' : 'bg-white/10'
-            }`}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !isReadyToSave }}
+            onPress={handleSaveAndClose}
             accessibilityLabel="Guardar documento"
-          >
-            <Ionicons
-              name={isReadyToSave ? 'checkmark-circle' : 'lock-closed-outline'}
-              size={18}
-              color={isReadyToSave ? THEME_COLORS.obsidian : THEME_COLORS.ash}
-            />
-            <Text
-              className={`font-montserrat-bold text-sm ml-2 ${
-                isReadyToSave ? 'text-obsidian' : 'text-ash'
-              }`}
-            >
-              {isReadyToSave ? 'Guardar y continuar' : 'Completá los pasos para guardar'}
-            </Text>
-          </TouchableOpacity>
+          />
         </View>
         </KeyboardAvoidingView>
         {visible && <TopNotificationBanner isModalHost />}
@@ -759,22 +726,19 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
         animationType="fade"
         onRequestClose={() => setIsViewerOpen(false)}
       >
-        <View className="flex-1 bg-black/95 justify-between">
+        <View className="flex-1 bg-obsidian/95 justify-between">
           <View
-            className="px-5 pb-4 flex-row items-center justify-between border-b border-white/10"
+            className="px-5 pb-4 flex-row items-center justify-between border-b border-charcoal"
             style={{ paddingTop: Math.max(insets.top, 20) }}
           >
-            <Text className="text-platinum font-montserrat-semibold text-base flex-1 pr-3" numberOfLines={1}>
+            <Text className="text-platinum font-display text-lg flex-1 pr-3" numberOfLines={1}>
               {catalog.label}
             </Text>
-            <TouchableOpacity
+            <CircleIconButton
+              icon="close"
               onPress={() => setIsViewerOpen(false)}
-              className="w-11 h-11 rounded-full bg-white/10 items-center justify-center"
-              accessibilityRole="button"
               accessibilityLabel="Cerrar vista previa"
-            >
-              <Ionicons name="close" size={22} color="#FFF" />
-            </TouchableOpacity>
+            />
           </View>
 
           <View className="flex-1 p-4 items-center justify-center">
@@ -789,15 +753,14 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
           </View>
 
           <View
-            className="px-5 pt-3 border-t border-white/10 items-end"
+            className="px-5 pt-3 border-t border-charcoal"
             style={{ paddingBottom: Math.max(insets.bottom, 20) }}
           >
-            <TouchableOpacity
+            <Button
+              label="Cerrar vista previa"
+              variant="primary"
               onPress={() => setIsViewerOpen(false)}
-              className="bg-gold px-5 py-2.5 rounded-xl"
-            >
-              <Text className="text-obsidian font-montserrat-bold text-xs">Cerrar</Text>
-            </TouchableOpacity>
+            />
           </View>
         </View>
       </Modal>

@@ -10,7 +10,6 @@ import {
   Platform,
   ScrollView,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -23,6 +22,7 @@ import {
 } from '../../presentation/auth/schemas/forgot-password.schema';
 import { useForgotPasswordStore } from '../../presentation/auth/store/useForgotPasswordStore';
 import { Button } from '../../presentation/components/ui/Button';
+import { CircleIconButton } from '../../presentation/components/ui/CircleIconButton';
 import { Input } from '../../presentation/components/ui/Input';
 import { AmbientGlow } from '../../presentation/components/ui/AmbientGlow';
 
@@ -36,12 +36,12 @@ const RequirementItem = ({ label, isMet }: RequirementItemProps): React.JSX.Elem
     <Ionicons
       name={isMet ? 'checkmark-circle' : 'ellipse-outline'}
       size={16}
-      color={isMet ? '#22C55E' : THEME_COLORS.ash}
+      color={isMet ? THEME_COLORS.success : THEME_COLORS.ash}
       style={{ marginRight: 8 }}
     />
     <Text
       className={`font-montserrat text-xs ${
-        isMet ? 'text-white font-montserrat-medium' : 'text-ash'
+        isMet ? 'text-platinum font-montserrat-medium' : 'text-ash'
       }`}
     >
       {label}
@@ -163,9 +163,9 @@ export default function ForgotPasswordResetScreen(): React.JSX.Element {
   };
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-obsidian">
+    <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-obsidian relative overflow-hidden">
       {/* Ambient background glow */}
-      <AmbientGlow position="top-left" height={360} opacity={0.22} />
+      <AmbientGlow position="top-left" height={360} opacity={0.12} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1"
@@ -177,38 +177,34 @@ export default function ForgotPasswordResetScreen(): React.JSX.Element {
         >
           {/* Top navigation */}
           <View className="pt-2 pb-6">
-            <TouchableOpacity
+            <CircleIconButton
               onPress={handleBack}
-              accessibilityRole="button"
               accessibilityLabel="Volver al inicio"
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              className="w-11 h-11 items-center justify-center rounded-2xl bg-white/5 border border-white/10 active:scale-95"
-            >
-              <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
-            </TouchableOpacity>
+            />
           </View>
 
           {/* Header */}
-          <View className="items-center mt-2 mb-6">
-            <View className="w-20 h-20 rounded-3xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 items-center justify-center mb-6 shadow-lg shadow-black/40">
-              <Ionicons name="lock-open" size={38} color={THEME_COLORS.gold} />
+          {/* Image slot: ilustración de nueva contraseña (reemplazar con asset) */}
+          <View className="items-center mt-2 mb-8">
+            <View className="w-20 h-20 rounded-full bg-field border-2 border-gold items-center justify-center mb-6 shadow-lg shadow-black/40">
+              <Ionicons name="lock-open" size={36} color={THEME_COLORS.gold} />
             </View>
-            <Text className="text-3xl font-montserrat-bold text-white text-center mb-3">
+            <Text className="text-3xl font-display text-platinum text-center mb-3">
               Nueva contraseña
             </Text>
-            <Text className="text-ash font-montserrat text-sm text-center px-4 leading-6">
+            <Text className="text-ash font-montserrat text-base text-center px-2 leading-6">
               Ingresá una contraseña segura que cumpla con los requisitos mínimos de seguridad.
             </Text>
           </View>
 
           {/* Inputs */}
-          <View className="mt-2">
+          <View className="mt-1">
             <Controller
               control={control}
               name="password"
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
-                  label="Nueva Contraseña"
+                  label="Nueva contraseña"
                   placeholder="••••••••"
                   isPassword
                   onBlur={onBlur}
@@ -224,7 +220,7 @@ export default function ForgotPasswordResetScreen(): React.JSX.Element {
               name="confirmPassword"
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
-                  label="Confirmar Nueva Contraseña"
+                  label="Confirmar nueva contraseña"
                   placeholder="••••••••"
                   isPassword
                   onBlur={onBlur}
@@ -236,9 +232,9 @@ export default function ForgotPasswordResetScreen(): React.JSX.Element {
             />
 
             {/* Real-time requirements checklist */}
-            <View className="bg-[#12131A]/90 p-4 rounded-2xl border border-white/10 mb-6">
-              <Text className="text-platinum font-montserrat-semibold text-xs mb-3 uppercase tracking-wider">
-                Requisitos de la contraseña:
+            <View className="bg-surface p-5 rounded-3xl border border-charcoal mb-6">
+              <Text className="text-ash font-montserrat-semibold text-xs mb-3 uppercase tracking-widest">
+                REQUISITOS DE LA CONTRASEÑA
               </Text>
               <RequirementItem label="Mínimo 8 caracteres" isMet={hasMinLength} />
               <RequirementItem label="Al menos una letra mayúscula" isMet={hasUpperCase} />
@@ -262,8 +258,7 @@ export default function ForgotPasswordResetScreen(): React.JSX.Element {
 
           {/* Bottom Security Badge */}
           <View className="mt-auto pt-10 pb-4 flex-row items-center justify-center">
-            <Ionicons name="shield-checkmark" size={14} color={THEME_COLORS.gold} style={{ marginRight: 6 }} />
-            <Text className="text-neutral-500 font-montserrat-medium text-xs tracking-wider">
+            <Text className="text-ash font-montserrat-medium text-xs tracking-widest uppercase">
               PROTECCIÓN AVANZADA DE CUENTA
             </Text>
           </View>

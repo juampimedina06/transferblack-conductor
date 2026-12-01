@@ -23,8 +23,8 @@ import {
 } from '../../../presentation/wallet/schemas/payout-method.schema';
 import { Input } from '../../../presentation/components/ui/Input';
 import { Button } from '../../../presentation/components/ui/Button';
+import { CircleIconButton } from '../../../presentation/components/ui/CircleIconButton';
 import * as Haptics from 'expo-haptics';
-import { LiquidGlassContainer } from '../../../presentation/components/ui/LiquidGlassContainer';
 import { SkeletonBox } from '../../../presentation/components/ui/SkeletonBox';
 
 export default function PayoutMethodScreen() {
@@ -111,20 +111,17 @@ export default function PayoutMethodScreen() {
       <StatusBar style="light" />
 
       {/* Header */}
-      <View className="px-4 py-3 flex-row items-center border-b border-white/10">
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Volver a la billetera"
+      <View className="px-5 py-3 flex-row items-center">
+        <CircleIconButton
+          icon="arrow-back"
+          accessibilityLabel="Volver a la bóveda"
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             router.back();
           }}
-          className="w-11 h-11 rounded-2xl bg-white/5 border border-white/10 items-center justify-center active:scale-95"
-        >
-          <Ionicons name="arrow-back" size={22} color={THEME_COLORS.gold} />
-        </TouchableOpacity>
-        <Text className="text-white font-montserrat-bold text-lg ml-3">
-          Configurar Cuenta de Cobro
+        />
+        <Text className="text-platinum font-display text-2xl ml-4">
+          Cuenta de cobro
         </Text>
       </View>
 
@@ -133,38 +130,36 @@ export default function PayoutMethodScreen() {
         className="flex-1"
       >
         <ScrollView
-          className="flex-1 px-4 pt-5"
+          className="flex-1 px-5 pt-4"
           contentContainerStyle={{ paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
           {isLoadingPayoutMethod && !payoutMethod ? (
             <View className="gap-4">
-              <SkeletonBox className="h-24 w-full rounded-2xl" />
+              <SkeletonBox className="h-24 w-full rounded-3xl" />
               <View className="flex-row gap-3">
-                <SkeletonBox className="flex-1 h-12 rounded-2xl" />
-                <SkeletonBox className="flex-1 h-12 rounded-2xl" />
+                <SkeletonBox className="flex-1 h-12 rounded-full" />
+                <SkeletonBox className="flex-1 h-12 rounded-full" />
               </View>
               <SkeletonBox className="h-14 w-full rounded-2xl" />
               <SkeletonBox className="h-14 w-full rounded-2xl" />
               <SkeletonBox className="h-14 w-full rounded-2xl" />
               <SkeletonBox className="h-14 w-full rounded-2xl" />
-              <SkeletonBox className="h-14 w-full rounded-2xl mt-2" />
+              <SkeletonBox className="h-14 w-full rounded-full mt-2" />
             </View>
           ) : (
             <>
               {/* Error Banner when loading payout method fails */}
               {payoutMethodError && !isLoadingPayoutMethod && (
-                <LiquidGlassContainer
-                  variant="danger"
-                  className="rounded-2xl p-4 mb-5 border border-red-500/40"
-                >
+                <View className="rounded-3xl p-4 mb-5 bg-[#291216] border border-danger/35">
                   <View className="flex-row items-center mb-2">
-                    <Ionicons name="alert-circle" size={20} color="#EF4444" />
-                    <Text className="text-red-400 font-montserrat-bold text-sm ml-2">
+                    <Ionicons name="alert-circle" size={20} color={THEME_COLORS.danger} />
+                    <Text className="text-danger font-montserrat-bold text-sm ml-2">
                       No se pudo cargar tu medio de cobro
                     </Text>
                   </View>
-                  <Text className="text-red-200/90 font-montserrat text-xs mb-3">
+                  <Text className="text-platinum/85 font-montserrat text-xs mb-3 leading-5">
                     {payoutMethodError}
                   </Text>
                   <TouchableOpacity
@@ -173,35 +168,34 @@ export default function PayoutMethodScreen() {
                     onPress={() => {
                       void loadMethod();
                     }}
-                    className="self-start px-4 py-2 rounded-xl bg-red-500/20 border border-red-500/40"
+                    className="self-start px-4 py-2 rounded-full bg-danger/15 border border-danger/40"
                   >
-                    <Text className="text-red-300 font-montserrat-semibold text-xs">
+                    <Text className="text-danger font-montserrat-semibold text-xs">
                       Reintentar
                     </Text>
                   </TouchableOpacity>
-                </LiquidGlassContainer>
+                </View>
               )}
 
               {/* Info Banner */}
-              <LiquidGlassContainer
-                variant="default"
-                className="rounded-2xl p-4 mb-5 flex-row items-start border border-white/10"
-              >
-                <Ionicons name="shield-checkmark-outline" size={24} color={THEME_COLORS.gold} className="mt-0.5" />
-                <View className="ml-3 flex-1">
-                  <Text className="text-white font-montserrat-semibold text-sm mb-1">
+              <View className="rounded-3xl p-4 mb-5 flex-row items-start bg-surface border border-charcoal">
+                <View className="w-10 h-10 rounded-2xl bg-field border border-charcoal items-center justify-center mr-3">
+                  <Ionicons name="shield-checkmark-outline" size={20} color={THEME_COLORS.gold} />
+                </View>
+                <View className="flex-1">
+                  <Text className="text-platinum font-montserrat-bold text-sm mb-1">
                     Cuenta para recibir transferencias
                   </Text>
-                  <Text className="text-ash font-montserrat text-xs leading-relaxed">
+                  <Text className="text-ash font-montserrat text-xs leading-5">
                     Asegurate de que los datos correspondan a una cuenta bancaria o virtual activa a tu nombre.
                   </Text>
                 </View>
-              </LiquidGlassContainer>
+              </View>
 
               {/* Selector CBU / CVU */}
               <View className="mb-5">
-                <Text className="mb-2 text-sm font-montserrat-semibold text-white">
-                  Tipo de Cuenta
+                <Text className="mb-2.5 text-[11px] font-montserrat-semibold uppercase tracking-[1.2px] text-ash px-1">
+                  Tipo de cuenta
                 </Text>
                 <Controller
                   control={control}
@@ -211,20 +205,20 @@ export default function PayoutMethodScreen() {
                       <TouchableOpacity
                         activeOpacity={0.85}
                         onPress={() => {
-                          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                           onChange('CVU');
                         }}
-                        className={`flex-1 h-12 rounded-2xl border items-center justify-center ${
+                        className={`flex-1 h-12 rounded-full border items-center justify-center ${
                           value === 'CVU'
-                            ? 'bg-gold/15 border-gold shadow-sm shadow-gold/20'
-                            : 'bg-white/5 border-white/10'
+                            ? 'bg-[#241E11] border-gold'
+                            : 'bg-field border-charcoal'
                         }`}
                         accessibilityRole="button"
                         accessibilityLabel="Seleccionar CVU billetera virtual"
                       >
                         <Text
                           className={`font-montserrat-bold text-sm ${
-                            value === 'CVU' ? 'text-gold' : 'text-ash'
+                            value === 'CVU' ? 'text-gold' : 'text-platinum'
                           }`}
                         >
                           CVU (Virtual)
@@ -234,20 +228,20 @@ export default function PayoutMethodScreen() {
                       <TouchableOpacity
                         activeOpacity={0.85}
                         onPress={() => {
-                          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                           onChange('CBU');
                         }}
-                        className={`flex-1 h-12 rounded-2xl border items-center justify-center ${
+                        className={`flex-1 h-12 rounded-full border items-center justify-center ${
                           value === 'CBU'
-                            ? 'bg-gold/15 border-gold shadow-sm shadow-gold/20'
-                            : 'bg-white/5 border-white/10'
+                            ? 'bg-[#241E11] border-gold'
+                            : 'bg-field border-charcoal'
                         }`}
                         accessibilityRole="button"
                         accessibilityLabel="Seleccionar CBU cuenta bancaria"
                       >
                         <Text
                           className={`font-montserrat-bold text-sm ${
-                            value === 'CBU' ? 'text-gold' : 'text-ash'
+                            value === 'CBU' ? 'text-gold' : 'text-platinum'
                           }`}
                         >
                           CBU (Bancaria)
@@ -257,7 +251,7 @@ export default function PayoutMethodScreen() {
                   )}
                 />
                 {errors.account_type && (
-                  <Text className="mt-1 text-xs text-red-400 font-montserrat">
+                  <Text className="mt-1.5 text-xs text-danger font-montserrat">
                     {errors.account_type.message}
                   </Text>
                 )}

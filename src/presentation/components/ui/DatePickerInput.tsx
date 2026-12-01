@@ -96,29 +96,39 @@ export const DatePickerInput: React.FC<DatePickerInputProps> = ({
 
   return (
     <View className={containerClassName}>
-      {label && <Text className="mb-2 text-sm font-montserrat-medium text-platinum">{label}</Text>}
+      {label && (
+        <Text className="mb-2 text-base font-montserrat-bold text-platinum">{label}</Text>
+      )}
 
       <TouchableOpacity
         activeOpacity={0.8}
         onPress={handleOpen}
-        className={`h-14 flex-row items-center justify-between rounded-xl border px-4 bg-charcoal ${
-          error ? 'border-red-500 bg-red-900/20' : showPicker ? 'border-gold' : 'border-charcoal'
+        accessibilityRole="button"
+        accessibilityLabel={label ? `${label}: ${value ? formatDisplay(value) : placeholder}` : placeholder}
+        className={`h-[52px] flex-row items-center justify-between rounded-2xl border px-4 ${
+          error
+            ? 'border-danger bg-danger/10'
+            : showPicker
+              ? 'border-gold bg-field'
+              : 'border-charcoal bg-field'
         }`}
       >
         <Text
           numberOfLines={1}
-          className={`text-base font-montserrat ${value ? 'text-white' : 'text-ash'}`}
+          className={`flex-1 mr-2 text-base font-montserrat ${
+            value ? 'text-platinum' : 'text-ash'
+          }`}
         >
           {value ? formatDisplay(value) : placeholder}
         </Text>
         <Ionicons
           name="calendar-outline"
-          size={20}
+          size={19}
           color={showPicker ? THEME_COLORS.gold : THEME_COLORS.ash}
         />
       </TouchableOpacity>
 
-      {error && <Text className="mt-1 text-xs text-red-400 font-montserrat">{error}</Text>}
+      {error && <Text className="mt-1 text-xs text-danger font-montserrat">{error}</Text>}
 
       {/* Android: Native DatePickerDialog dialog */}
       {Platform.OS === 'android' && showPicker && (
@@ -147,16 +157,20 @@ export const DatePickerInput: React.FC<DatePickerInputProps> = ({
               onPress={() => setShowPicker(false)}
               className="absolute inset-0 bg-black/80"
             />
-            <View className="bg-obsidian border-t border-charcoal/90 rounded-t-3xl p-6 pb-10">
-              <View className="flex-row items-center justify-between pb-3 mb-4 border-b border-charcoal">
-                <Text className="text-lg font-montserrat-bold text-platinum">
-                  {title || label || 'Seleccionar Fecha'}
+            <View className="bg-surface border-t border-charcoal rounded-t-3xl p-6 pb-10">
+              <View className="w-10 h-1 rounded-full bg-charcoal self-center mb-4" />
+              <View className="flex-row items-center justify-between pb-4 mb-4 border-b border-charcoal">
+                <Text className="text-xl font-display text-platinum">
+                  {title || label || 'Seleccionar fecha'}
                 </Text>
                 <TouchableOpacity
                   onPress={() => setShowPicker(false)}
                   hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Cerrar selector de fecha"
+                  className="h-9 w-9 items-center justify-center rounded-full bg-field border border-charcoal"
                 >
-                  <Ionicons name="close" size={22} color={THEME_COLORS.ash} />
+                  <Ionicons name="close" size={18} color={THEME_COLORS.platinum} />
                 </TouchableOpacity>
               </View>
 
@@ -174,7 +188,7 @@ export const DatePickerInput: React.FC<DatePickerInputProps> = ({
 
               <View className="mt-6">
                 <Button
-                  label="Confirmar Fecha"
+                  label="Confirmar fecha"
                   variant="primary"
                   onPress={handleIosConfirm}
                 />

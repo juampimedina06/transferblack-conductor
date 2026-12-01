@@ -19,6 +19,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 
 import { THEME_COLORS } from '../../../../core/constants/theme';
+import { CircleIconButton } from '../../ui/CircleIconButton';
+import { VisualGradient } from '../../ui/VisualGradient';
 
 export interface FullScreenPinModalProps {
   visible: boolean;
@@ -113,16 +115,18 @@ export const FullScreenPinModal: React.FC<FullScreenPinModalProps> = ({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 overflow-hidden"
       >
-        {/* Fondo Liquid Glass frosted sobre el mapa */}
-        <BlurView
-          intensity={Platform.OS === 'ios' ? 75 : 88}
-          tint="dark"
-          style={StyleSheet.absoluteFill}
-        />
+        {/* Fondo oscuro obsidiana */}
+        {Platform.OS === 'ios' && (
+          <BlurView
+            intensity={75}
+            tint="dark"
+            style={StyleSheet.absoluteFill}
+          />
+        )}
         <View
           pointerEvents="none"
           style={StyleSheet.absoluteFill}
-          className="bg-obsidian/85"
+          className="bg-obsidian/95"
         />
         <ScrollView
           contentContainerStyle={{
@@ -132,158 +136,166 @@ export const FullScreenPinModal: React.FC<FullScreenPinModalProps> = ({
               Platform.OS === 'ios'
                 ? Math.max(insets.top, 54) + 8
                 : Math.max(insets.top, 24),
-            paddingBottom: Math.max(insets.bottom, 24),
-            paddingHorizontal: 24,
+            paddingBottom: Math.max(insets.bottom, 20),
+            paddingHorizontal: 20,
           }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
-          {/* Top Bar con botón para minimizar */}
+          {/* Top Bar */}
           <View className="flex-row items-center justify-between">
-          <View className="flex-row items-center bg-gold/15 px-3 py-1 rounded-full border border-gold/30">
-            <Ionicons name="shield-checkmark" size={14} color={THEME_COLORS.gold} />
-            <Text className="font-montserrat-bold text-[10px] tracking-wider text-gold uppercase ml-1.5">
-              Validación de Seguridad
-            </Text>
-          </View>
-
-          <TouchableOpacity
-            onPress={onClose}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            accessibilityRole="button"
-            accessibilityLabel="Minimizar pantalla de PIN"
-            className="w-11 h-11 rounded-full bg-white/10 border border-white/10 items-center justify-center active:scale-95"
-          >
-            <Ionicons name="close" size={22} color="#E4E4E5" />
-          </TouchableOpacity>
-        </View>
-
-        {/* Contenido Central: Títulos + PIN Boxes */}
-        <View className="items-center my-auto">
-          {/* Ícono de PIN grande */}
-          <View className="w-20 h-20 rounded-3xl bg-gold/10 border border-gold/30 items-center justify-center mb-5 shadow-lg">
-            <Ionicons name="keypad" size={38} color={THEME_COLORS.gold} />
-          </View>
-
-          <Text className="font-montserrat-bold text-2xl text-white text-center tracking-tight mb-2">
-            Ingresá el PIN del viaje
-          </Text>
-
-          <Text className="font-montserrat text-sm text-ash text-center leading-5 px-4 mb-8">
-            Pedile al pasajero{' '}
-            <Text className="font-montserrat-bold text-white">{passengerName}</Text> los 4
-            dígitos para verificar su identidad y comenzar el viaje.
-          </Text>
-
-          {/* 4 Casillas de PIN Gigantes */}
-          <View className="flex-row gap-3.5 mb-4">
-            {pinDigits.map((digit, idx) => (
-              <TextInput
-                key={idx}
-                ref={(ref) => {
-                  if (ref) inputRefs.current[idx] = ref;
-                }}
-                value={digit}
-                onChangeText={(val) => handleChange(val, idx)}
-                onKeyPress={(e) => handleKeyPress(e, idx)}
-                keyboardType="number-pad"
-                maxLength={1}
-                selectTextOnFocus
-                className={`w-16 h-20 rounded-2xl border-2 font-montserrat-bold text-3xl text-white text-center ${
-                  digit
-                    ? 'border-gold bg-gold/15'
-                    : isError
-                      ? 'border-red-500 bg-red-500/10'
-                      : 'border-white/20 bg-white/[0.04]'
-                }`}
-              />
-            ))}
-          </View>
-
-          {isError && (
-            <Text className="font-montserrat-semibold text-xs text-red-400 mt-1 mb-2">
-              PIN incorrecto. Verificalo con el pasajero.
-            </Text>
-          )}
-
-          {/* Acceso Rápido al Pasajero (Llamar / Chat) grandes y accesibles */}
-          <View className="flex-row items-center justify-center gap-3.5 mt-6 w-full px-2">
-            <TouchableOpacity
-              onPress={handleCall}
-              activeOpacity={0.8}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              accessibilityRole="button"
-              accessibilityLabel="Llamar al pasajero para pedir PIN"
-              className="flex-1 flex-row items-center justify-center h-13 py-3.5 rounded-2xl bg-white/[0.08] border border-white/20 active:bg-white/15 shadow-sm"
-            >
-              <Ionicons name="call" size={19} color="#FFFFFF" />
-              <Text className="font-montserrat-bold text-xs text-white ml-2.5">
-                Llamar
+            <View className="flex-row items-center bg-gold/10 px-3.5 py-1.5 rounded-full border border-gold/45">
+              <Ionicons name="shield-outline" size={14} color={THEME_COLORS.gold} />
+              <Text className="font-montserrat-bold text-[11px] tracking-[1.2px] text-gold uppercase ml-1.5">
+                Validación de seguridad
               </Text>
-            </TouchableOpacity>
+            </View>
 
-            {onChat && (
+            <CircleIconButton
+              icon="close"
+              accessibilityLabel="Minimizar pantalla de PIN"
+              onPress={onClose}
+            />
+          </View>
+
+          {/* Contenido Central: Títulos + PIN Boxes */}
+          <View className="items-center my-auto py-6">
+            {/* Ícono de PIN */}
+            <View className="w-20 h-20 rounded-3xl bg-surface border border-gold/35 items-center justify-center mb-6">
+              <Ionicons name="keypad" size={34} color={THEME_COLORS.gold} />
+            </View>
+
+            <Text className="font-display text-2xl text-platinum text-center tracking-tight mb-2.5">
+              Ingresá el PIN del viaje
+            </Text>
+
+            <Text className="font-montserrat text-sm text-ash text-center leading-5 px-4 mb-8">
+              Pedile a{' '}
+              <Text className="font-montserrat-bold text-platinum">{passengerName}</Text> los 4
+              dígitos para verificar su identidad y comenzar el viaje.
+            </Text>
+
+            {/* 4 Casillas de PIN */}
+            <View className="flex-row gap-3 mb-4">
+              {pinDigits.map((digit, idx) => {
+                const isFirstEmpty = !digit && pinDigits.findIndex((d) => !d) === idx;
+                return (
+                  <TextInput
+                    key={idx}
+                    ref={(ref) => {
+                      if (ref) inputRefs.current[idx] = ref;
+                    }}
+                    value={digit}
+                    onChangeText={(val) => handleChange(val, idx)}
+                    onKeyPress={(e) => handleKeyPress(e, idx)}
+                    keyboardType="number-pad"
+                    maxLength={1}
+                    selectTextOnFocus
+                    className={`w-[68px] h-[82px] rounded-2xl border font-display text-3xl text-platinum text-center ${
+                      isError
+                        ? 'border-danger bg-danger/10'
+                        : digit || isFirstEmpty
+                          ? 'border-gold bg-surface'
+                          : 'border-charcoal bg-surface'
+                    }`}
+                  />
+                );
+              })}
+            </View>
+
+            {isError && (
+              <Text className="font-montserrat-semibold text-xs text-danger mt-1 mb-2">
+                PIN incorrecto. Verificalo con el pasajero.
+              </Text>
+            )}
+          </View>
+
+          {/* Tarjeta inferior: Llamar / Mensaje + Iniciar viaje + Badge */}
+          <View className="w-full rounded-[28px] bg-surface border border-charcoal p-5 overflow-hidden">
+            <VisualGradient tone="sheet" />
+
+            {/* Acceso Rápido al Pasajero (Llamar / Mensaje) */}
+            <View className="flex-row items-center gap-3 mb-4">
               <TouchableOpacity
-                onPress={onChat}
+                onPress={handleCall}
                 activeOpacity={0.8}
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 accessibilityRole="button"
-                accessibilityLabel="Enviar mensaje de chat al pasajero"
-                className="flex-1 flex-row items-center justify-center h-13 py-3.5 rounded-2xl bg-gold/15 border border-gold/30 active:bg-gold/25 shadow-sm"
+                accessibilityLabel="Llamar al pasajero para pedir PIN"
+                className="flex-1 h-12 rounded-full bg-field border border-charcoal items-center justify-center"
               >
-                <Ionicons
-                  name="chatbubble-ellipses"
-                  size={19}
-                  color={THEME_COLORS.gold}
-                />
-                <Text className="font-montserrat-bold text-xs text-gold ml-2.5">
-                  Mensaje
+                <Text className="font-montserrat-bold text-sm text-platinum">
+                  Llamar
                 </Text>
               </TouchableOpacity>
-            )}
-          </View>
-        </View>
 
-        {/* Footer: Botón de Iniciar Viaje */}
-        <View className="w-full gap-3">
-          <TouchableOpacity
-            onPress={handleStart}
-            disabled={!isComplete || isLoading}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel="Confirmar PIN e iniciar viaje"
-            className={`w-full h-14 rounded-2xl items-center justify-center shadow-lg ${
-              isComplete
-                ? 'bg-gold active:opacity-90'
-                : 'bg-white/10 opacity-40'
-            }`}
-          >
-            {isLoading ? (
-              <ActivityIndicator size="small" color="#0A0A0C" />
-            ) : (
-              <Text
-                className={`font-montserrat-bold text-sm tracking-wider ${
-                  isComplete ? 'text-obsidian' : 'text-zinc-500'
-                }`}
-              >
-                INICIAR VIAJE
+              {onChat && (
+                <TouchableOpacity
+                  onPress={onChat}
+                  activeOpacity={0.8}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Enviar mensaje de chat al pasajero"
+                  className="flex-1 h-12 rounded-full bg-field border border-charcoal items-center justify-center"
+                >
+                  <Text className="font-montserrat-bold text-sm text-gold">
+                    Mensaje
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {/* Botón Iniciar Viaje */}
+            <TouchableOpacity
+              onPress={handleStart}
+              disabled={!isComplete || isLoading}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Confirmar PIN e iniciar viaje"
+              className={`w-full h-14 rounded-full items-center justify-center overflow-hidden ${
+                isComplete
+                  ? 'bg-gold active:opacity-90'
+                  : 'bg-field border border-charcoal'
+              }`}
+            >
+              {isComplete && <VisualGradient tone="electrum" />}
+              {isLoading ? (
+                <ActivityIndicator size="small" color={THEME_COLORS.obsidian} />
+              ) : (
+                <Text
+                  className={`font-montserrat-bold text-base ${
+                    isComplete ? 'text-obsidian' : 'text-ash'
+                  }`}
+                >
+                  Iniciar viaje
+                </Text>
+              )}
+            </TouchableOpacity>
+
+            {/* Badge inferior */}
+            {!isComplete && (
+              <View className="items-center mt-3.5">
+                <View className="px-4 py-1.5 rounded-full bg-gold/10 border border-gold/45">
+                  <Text className="font-montserrat-bold text-[10px] tracking-[1.3px] text-gold uppercase">
+                    PIN requerido para iniciar
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            <TouchableOpacity
+              onPress={onClose}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              activeOpacity={0.7}
+              className="items-center justify-center pt-3"
+            >
+              <Text className="font-montserrat-medium text-xs text-ash">
+                Volver al mapa
               </Text>
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={onClose}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            activeOpacity={0.7}
-            className="items-center justify-center py-2.5"
-          >
-            <Text className="font-montserrat-medium text-xs text-ash">
-              Volver al mapa / Esperando al pasajero
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
     </KeyboardAvoidingView>
   </Modal>
 );

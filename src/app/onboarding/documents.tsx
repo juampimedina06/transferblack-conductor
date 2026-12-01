@@ -1,14 +1,16 @@
 import React from 'react';
-import { View, Text, ScrollView, Platform, RefreshControl, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DocumentType, useOnboardingStore } from '../../presentation/onboarding/store/useOnboardingStore';
 import { useOnboardingMutations, useDraftDocuments } from '../../presentation/onboarding/hooks/useOnboardingMutations';
 import { DocumentItem } from '../../presentation/onboarding/components/DocumentItem';
 import { DOCUMENT_CATALOG } from '../../presentation/onboarding/constants/documentCatalog';
 import { documentMetadataSchema } from '../../presentation/onboarding/schemas/onboarding.schema';
+import { AmbientGlow } from '../../presentation/components/ui/AmbientGlow';
 import { Button } from '../../presentation/components/ui/Button';
+import { CircleIconButton } from '../../presentation/components/ui/CircleIconButton';
 import { showBannerNotification } from '../../presentation/notifications/store/useBannerNotificationStore';
 import { THEME_COLORS } from '../../core/constants/theme';
 
@@ -168,12 +170,14 @@ export default function DocumentsScreen() {
   };
 
   return (
-    <View className="flex-1 bg-obsidian">
+    <SafeAreaView edges={['top']} className="flex-1 bg-obsidian relative overflow-hidden">
+      <AmbientGlow position="top" height={320} opacity={0.1} />
+
       <ScrollView
         className="flex-1 px-5"
         contentContainerStyle={{
-          paddingTop: Platform.OS === 'android' ? 20 : 16,
-          paddingBottom: 24,
+          paddingTop: 12,
+          paddingBottom: 28,
         }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -188,38 +192,62 @@ export default function DocumentsScreen() {
           />
         }
       >
-        {/* Top Row: Back + Step pill */}
+        {/* Top Row: Back + Step indicator */}
         <View className="flex-row items-center justify-between mb-5">
-          <TouchableOpacity
+          <CircleIconButton
             onPress={handleBack}
-            className="w-11 h-11 rounded-2xl bg-white/5 border border-white/10 items-center justify-center"
-            activeOpacity={0.7}
-            accessibilityRole="button"
             accessibilityLabel="Volver al paso anterior"
-          >
-            <Ionicons name="arrow-back" size={20} color="#FFF" />
-          </TouchableOpacity>
+          />
+          <Text className="text-ash font-montserrat-semibold text-xs tracking-widest uppercase">
+            PASO 3 DE 3
+          </Text>
+        </View>
 
-          <View className="px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10">
-            <Text className="text-gold font-montserrat-semibold text-xs tracking-wider uppercase">
-              Paso 3 de 3
+        {/* Progress Bar */}
+        <View className="mb-7">
+          <View className="flex-row gap-2 h-1 w-full mb-2.5">
+            <View className="flex-1 bg-gold rounded-full" />
+            <View className="flex-1 bg-gold rounded-full" />
+            <View className="flex-1 bg-gold rounded-full" />
+          </View>
+          <View className="flex-row items-center justify-between">
+            <Text className="text-ash font-montserrat text-xs">
+              Vehículo · Unidad
+            </Text>
+            <Text className="text-gold font-montserrat-semibold text-xs">
+              Documentación
             </Text>
           </View>
         </View>
 
         {/* Header Title */}
         <View className="mb-5">
-          <Text className="text-2xl font-montserrat-bold text-platinum mb-1.5">
+          <Text className="text-3xl font-display text-platinum mb-2.5">
             Tu documentación
           </Text>
-          <Text className="text-ash font-montserrat text-sm leading-5">
+          <Text className="text-ash font-montserrat text-base leading-6">
             Tocá cada documento para escanearlo o adjuntar el PDF. Podés cargarlos en el orden que prefieras.
           </Text>
         </View>
 
-        {/* Progress Card estilo Uber */}
-        <View className="rounded-2xl p-4 mb-5 bg-[#12131A] border border-white/10">
-          <View className="flex-row items-center justify-between mb-2">
+        {/* Image slot: banner / ilustración de verificación de documentación (reemplazar con asset) */}
+        <View className="rounded-3xl bg-surface border border-charcoal p-5 mb-5 flex-row items-center overflow-hidden">
+          <View className="h-14 w-14 rounded-2xl bg-field border border-gold/30 items-center justify-center mr-4">
+            <Ionicons name="shield-checkmark-outline" size={28} color={THEME_COLORS.gold} />
+          </View>
+          <View className="flex-1">
+            <Text className="text-gold font-montserrat-semibold text-[11px] uppercase tracking-widest mb-1">
+              Certificación Transfer Black
+            </Text>
+            <Text className="text-platinum font-montserrat-semibold text-sm leading-5">
+              Verificación segura de tu legajo profesional
+            </Text>
+          </View>
+        </View>
+
+        {/* Progress Card */}
+        <View className="rounded-3xl p-4 mb-5 bg-surface border border-charcoal">
+          <View className="flex-row items-center justify-between mb-2.5">
             <Text className="text-platinum font-montserrat-semibold text-xs">
               Progreso del legajo
             </Text>
@@ -227,11 +255,11 @@ export default function DocumentsScreen() {
               {personalCompletedCount} de {personalDocumentTypes.length} listos
             </Text>
           </View>
-          <View className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
+          <View className="h-1.5 w-full rounded-full bg-charcoal overflow-hidden">
             <View
               className={`h-full rounded-full ${
                 personalCompletedCount === personalDocumentTypes.length
-                  ? 'bg-emerald-400'
+                  ? 'bg-success'
                   : 'bg-gold'
               }`}
               style={{ width: `${Math.max(progressPercent, 4)}%` }}
@@ -244,18 +272,14 @@ export default function DocumentsScreen() {
           <TouchableOpacity
             onPress={() => router.replace('/onboarding/vehicle' as any)}
             activeOpacity={0.8}
-            className="rounded-2xl p-4 mb-4 border flex-row items-center justify-between"
-            style={{
-              backgroundColor: 'rgba(239, 68, 68, 0.12)',
-              borderColor: 'rgba(239, 68, 68, 0.35)',
-            }}
+            className="rounded-3xl p-4 mb-5 border border-danger/40 bg-danger/10 flex-row items-center justify-between"
             accessibilityRole="button"
             accessibilityLabel="Volver al paso 2 para completar documentación del vehículo"
           >
             <View className="flex-1 pr-3">
               <View className="flex-row items-center mb-1">
-                <Ionicons name="car-outline" size={17} color="#F87171" style={{ marginRight: 6 }} />
-                <Text className="text-red-400 font-montserrat-semibold text-sm">
+                <Ionicons name="car-outline" size={17} color={THEME_COLORS.danger} style={{ marginRight: 6 }} />
+                <Text className="text-danger font-montserrat-semibold text-sm">
                   Faltan documentos del vehículo
                 </Text>
               </View>
@@ -263,13 +287,13 @@ export default function DocumentsScreen() {
                 Pendientes: {missingVehicleDocs.join(', ')}. Tocá acá para volver al paso 2.
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#F87171" />
+            <Ionicons name="chevron-forward" size={18} color={THEME_COLORS.danger} />
           </TouchableOpacity>
         )}
 
         {/* Checklist de documentos */}
-        <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-widest mb-3">
-          Documentos requeridos
+        <Text className="text-ash font-montserrat-semibold text-xs uppercase tracking-widest mb-3">
+          DOCUMENTOS REQUERIDOS
         </Text>
 
         {personalDocumentTypes.map((type, index) => (
@@ -285,12 +309,12 @@ export default function DocumentsScreen() {
 
       {/* Sticky Footer */}
       <View
-        className="px-5 pt-3 border-t border-white/10 bg-obsidian"
+        className="px-5 pt-3 border-t border-charcoal/70 bg-obsidian"
         style={{ paddingBottom: Math.max(insets.bottom, 16) }}
       >
         <View className="flex-row items-center justify-center mb-2.5">
           <Ionicons name="lock-closed-outline" size={13} color={THEME_COLORS.ash} />
-          <Text className="text-ash font-montserrat text-[11px] ml-1.5">
+          <Text className="text-ash font-montserrat text-xs ml-1.5">
             Tus datos se envían encriptados y solo para verificación
           </Text>
         </View>
@@ -311,6 +335,6 @@ export default function DocumentsScreen() {
           onPress={handleSubmit}
         />
       </View>
-    </View>
+    </SafeAreaView>
   );
 }

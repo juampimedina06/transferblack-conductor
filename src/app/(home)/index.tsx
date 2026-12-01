@@ -278,8 +278,8 @@ export default function DriverDashboardScreen() {
           style={{ flex: 1 }}
         />
         {errorMsg && (
-          <View className="absolute top-20 self-center bg-red-600/90 px-4 py-2 rounded-full z-50 shadow-md shadow-black">
-            <Text className="text-white text-xs font-montserrat-semibold">{errorMsg}</Text>
+          <View className="absolute top-20 self-center bg-surface border border-danger/50 px-4 py-2 rounded-full z-50 shadow-md shadow-black">
+            <Text className="text-danger text-xs font-montserrat-semibold">{errorMsg}</Text>
           </View>
         )}
       </View>
@@ -300,10 +300,12 @@ export default function DriverDashboardScreen() {
             onPress={() => router.push('/wallet' as any)}
             className="w-full px-4 mb-2 z-50"
           >
-            <View className="bg-red-600/95 rounded-xl p-3 shadow-md shadow-black flex-row items-center border border-red-800">
-              <Ionicons name="warning" size={24} color="#FFF" />
-              <Text className="text-white font-montserrat-medium text-xs ml-3 flex-1 leading-tight">
-                Modo Restringido: Viajes en efectivo pausados por deuda. Toca aquí para ir a la Bóveda.
+            <View className="bg-surface rounded-2xl p-3.5 shadow-md shadow-black flex-row items-center border border-danger/45">
+              <View className="w-9 h-9 rounded-xl bg-danger/15 items-center justify-center mr-3">
+                <Ionicons name="warning" size={20} color={THEME_COLORS.danger} />
+              </View>
+              <Text className="text-platinum font-montserrat-medium text-xs flex-1 leading-4">
+                Modo Restringido: Viajes en efectivo pausados por deuda. Tocá aquí para ir a la Bóveda.
               </Text>
             </View>
           </TouchableOpacity>
@@ -311,8 +313,8 @@ export default function DriverDashboardScreen() {
 
         {/* Si hay viaje activo: deja libre el área superior para las indicaciones giro a giro de Google Navigation SDK */}
         {activeTrip && activeTrip.status !== 'completed' ? null : (
-          <View className="px-4 py-3 flex-row items-center justify-between" pointerEvents="box-none">
-            {/* Left: Floating Glass Logout Capsule */}
+          <View className="px-5 py-3 flex-row items-center justify-between" pointerEvents="box-none">
+            {/* Left: Circular Logout Button */}
             <TouchableOpacity
               onPress={() => {
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -321,35 +323,28 @@ export default function DriverDashboardScreen() {
               accessibilityRole="button"
               accessibilityLabel="Cerrar sesión"
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              className="w-11 h-11 rounded-2xl bg-black/60 items-center justify-center border border-white/15 shadow-lg relative overflow-hidden active:scale-95"
+              className="w-12 h-12 rounded-full bg-surface items-center justify-center border border-charcoal shadow-lg shadow-black/60 active:scale-95"
             >
-              <View className="absolute top-0 left-2.5 right-2.5 h-[1px] bg-white/20 pointer-events-none" />
-              <Ionicons name="log-out-outline" size={19} color={THEME_COLORS.platinum} />
+              <Ionicons name="log-out-outline" size={20} color={THEME_COLORS.platinum} />
             </TouchableOpacity>
 
-            {/* Center: Unified VIP Executive Console Dock (Bóveda + Caja/Saldo + Agenda) */}
+            {/* Center: Floating SALDO Pill + Quick Actions */}
             {!activeTrip && (() => {
               const displayBalance = synchronizedStats?.balance ?? 0;
               const isNegative = displayBalance < 0;
+              const amountToDisplay = isNegative
+                ? Math.abs(displayBalance)
+                : (displayBalance > 0 ? displayBalance : (synchronizedStats?.earningsToday ?? 0));
               const formattedAmount = isNegative
-                ? `-$${Math.abs(displayBalance).toFixed(2)}`
-                : `$${(displayBalance > 0 ? displayBalance : (synchronizedStats?.earningsToday ?? 0)).toFixed(2)}`;
+                ? `-$${Math.round(amountToDisplay).toLocaleString('es-AR')}`
+                : `$${Math.round(amountToDisplay).toLocaleString('es-AR')}`;
 
               return (
                 <View
-                  className={`flex-row items-center rounded-2xl p-1 border shadow-lg relative overflow-hidden bg-black/60 ${
-                    isNegative
-                      ? 'border-red-500/50'
-                      : 'border-white/15'
+                  className={`flex-row items-center rounded-full px-1.5 py-1.5 border shadow-lg shadow-black/60 bg-surface ${
+                    isNegative ? 'border-charcoal' : 'border-charcoal'
                   }`}
                 >
-                  {/* Top Specular Edge */}
-                  <View
-                    className={`absolute top-0 left-4 right-4 h-[1px] pointer-events-none ${
-                      isNegative ? 'bg-red-400/40' : 'bg-gold/40'
-                    }`}
-                  />
-
                   {/* Bóveda Financiera */}
                   <TouchableOpacity
                     onPress={() => {
@@ -359,15 +354,15 @@ export default function DriverDashboardScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Ir a la Bóveda"
                     hitSlop={{ top: 8, bottom: 8, left: 6, right: 4 }}
-                    className="w-9 h-9 rounded-xl bg-gold/15 items-center justify-center relative active:scale-95"
+                    className="w-8 h-8 rounded-full bg-field items-center justify-center relative active:scale-95"
                   >
-                    <Ionicons name="wallet" size={16} color={THEME_COLORS.gold} />
+                    <Ionicons name="wallet-outline" size={15} color={THEME_COLORS.gold} />
                     {summary?.pending_payout && (
-                      <View className="w-2 h-2 rounded-full bg-amber-400 absolute top-1.5 right-1.5 border border-[#0B0C12]" />
+                      <View className="w-2 h-2 rounded-full bg-gold absolute top-1 right-1 border border-surface" />
                     )}
                   </TouchableOpacity>
 
-                  {/* Central Earnings / Balance Console Trigger */}
+                  {/* Central SALDO Trigger */}
                   <TouchableOpacity
                     activeOpacity={0.8}
                     onPress={() => {
@@ -379,34 +374,17 @@ export default function DriverDashboardScreen() {
                     hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
                     className="flex-row items-center px-3 py-1"
                   >
-                    <View className="items-center mr-2">
-                      <Text
-                        className={`font-montserrat-bold text-[8px] uppercase tracking-widest ${
-                          isNegative ? 'text-red-400' : 'text-gold'
-                        }`}
-                      >
-                        {isNegative ? 'SALDO DEUDA' : 'CAJA HOY'}
-                      </Text>
-                      <Text
-                        style={{ fontVariant: ['tabular-nums'] }}
-                        className={`font-montserrat-bold text-sm leading-tight ${
-                          isNegative ? 'text-red-300' : 'text-white'
-                        }`}
-                      >
-                        {formattedAmount}
-                      </Text>
-                    </View>
-                    <View
-                      className={`w-5 h-5 rounded-full items-center justify-center ${
-                        isNegative ? 'bg-red-500/20' : 'bg-gold/15'
+                    <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px] mr-2">
+                      SALDO
+                    </Text>
+                    <Text
+                      style={{ fontVariant: ['tabular-nums'] }}
+                      className={`font-display text-[15px] leading-tight ${
+                        isNegative ? 'text-danger' : 'text-platinum'
                       }`}
                     >
-                      <Ionicons
-                        name={isStatsExpanded ? 'chevron-up' : 'chevron-down'}
-                        size={12}
-                        color={isNegative ? '#FCA5A5' : THEME_COLORS.gold}
-                      />
-                    </View>
+                      {formattedAmount}
+                    </Text>
                   </TouchableOpacity>
 
                   {/* Reservas Programadas */}
@@ -418,15 +396,15 @@ export default function DriverDashboardScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Ver mis reservas programadas"
                     hitSlop={{ top: 8, bottom: 8, left: 4, right: 6 }}
-                    className="w-9 h-9 rounded-xl bg-white/[0.08] items-center justify-center active:scale-95"
+                    className="w-8 h-8 rounded-full bg-field items-center justify-center active:scale-95"
                   >
-                    <Ionicons name="calendar" size={15} color={THEME_COLORS.gold} />
+                    <Ionicons name="calendar-outline" size={15} color={THEME_COLORS.ash} />
                   </TouchableOpacity>
                 </View>
               );
             })()}
 
-            {/* Right: VIP Chauffeur Profile Avatar Capsule (Sin doble borde) */}
+            {/* Right: Circular Gold-Ring Chauffeur Avatar */}
             <TouchableOpacity
               onPress={() => {
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -435,21 +413,20 @@ export default function DriverDashboardScreen() {
               accessibilityRole="button"
               accessibilityLabel="Ver perfil del conductor"
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              className="w-11 h-11 rounded-2xl bg-black/60 items-center justify-center border border-gold/50 shadow-lg relative overflow-hidden active:scale-95"
+              className="w-12 h-12 rounded-full bg-surface items-center justify-center border-2 border-gold shadow-lg shadow-black/60 relative overflow-hidden active:scale-95"
             >
-              <View className="absolute top-0 left-2 right-2 h-[1px] bg-gold/50 pointer-events-none" />
               <ProfileAvatarImage
                 avatarUrl={user?.avatar_url}
                 expiresAt={user?.avatar_url_expires_at}
                 initials={user?.first_name?.charAt(0).toUpperCase() || 'C'}
-                initialsClassName="text-gold font-montserrat-bold text-sm"
-                fallbackContainerClassName="w-full h-full items-center justify-center bg-gold/15"
+                initialsClassName="text-gold font-display text-sm"
+                fallbackContainerClassName="w-full h-full items-center justify-center bg-field"
                 onRefreshUrl={refreshAvatarUrl}
               />
               {/* Status Online Micro-Badge */}
               <View
-                className={`w-3 h-3 rounded-full absolute bottom-0.5 right-0.5 border-2 border-black ${
-                  isAvailable ? 'bg-emerald-400' : 'bg-zinc-500'
+                className={`w-3 h-3 rounded-full absolute bottom-0 right-0 border-2 border-obsidian ${
+                  isAvailable ? 'bg-success' : 'bg-ash-muted'
                 }`}
               />
             </TouchableOpacity>

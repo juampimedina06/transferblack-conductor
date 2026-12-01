@@ -24,7 +24,7 @@ export const ChatQuickReplies: React.FC<ChatQuickRepliesProps> = ({ disabled, on
   };
 
   return (
-    <View className="shrink-0 bg-[#0A0A0C] border-t border-white/[0.06] py-2">
+    <View className="shrink-0 bg-[#0A090C] border-t border-white/[0.06] py-2">
       <ScrollView
         horizontal
         style={{ flexGrow: 0 }}

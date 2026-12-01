@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { DriverScheduledTrip } from '../../../core/trip/interface/trip.interface';
 import { THEME_COLORS } from '../../../core/constants/theme';
-import { LiquidGlassContainer } from '../ui/LiquidGlassContainer';
+import { VisualGradient } from '../ui/VisualGradient';
 
 interface ScheduledTripCardProps {
   trip: DriverScheduledTrip;
@@ -86,29 +86,31 @@ export const ScheduledTripCard = ({ trip, onPress }: ScheduledTripCardProps) => 
       accessibilityRole="button"
       accessibilityLabel={`Reserva para ${passengerName}, fecha ${formatScheduledDate(trip.scheduledAt)}`}
     >
-      <LiquidGlassContainer
-        variant={trip.isRecurring ? 'gold' : 'elevated'}
-        className="rounded-[28px] p-5 border border-white/15"
+      <View
+        className={`rounded-[28px] p-5 bg-surface border overflow-hidden shadow-lg shadow-black/50 ${
+          trip.isRecurring ? 'border-gold/35' : 'border-charcoal'
+        }`}
       >
+        <VisualGradient tone={trip.isRecurring ? 'benefit' : 'surface'} />
         {/* Left Accent Strip for VIP Boarding Pass feel */}
         <View
           pointerEvents="none"
           className={`absolute left-0 top-6 bottom-6 w-[3px] rounded-r-full ${
-            trip.isRecurring ? 'bg-gold' : 'bg-emerald-400'
+            trip.isRecurring ? 'bg-gold' : 'bg-success'
           }`}
         />
 
         {/* Top Header: Schedule Date & VIP Service Tier Badge */}
-        <View className="flex-row items-center justify-between mb-3.5 pb-3 border-b border-white/10">
+        <View className="flex-row items-center justify-between mb-3.5 pb-3 border-b border-charcoal">
           <View className="flex-row items-center flex-1 mr-2">
-            <View className="w-9 h-9 rounded-xl bg-gold/15 border border-gold/40 items-center justify-center mr-3">
-              <Ionicons name="calendar" size={16} color={THEME_COLORS.gold} />
+            <View className="w-9 h-9 rounded-xl bg-field border border-charcoal items-center justify-center mr-3">
+              <Ionicons name="calendar-outline" size={16} color={THEME_COLORS.gold} />
             </View>
             <View className="flex-1">
-              <Text className="text-gold/80 font-montserrat-bold text-[9px] uppercase tracking-widest mb-0.5">
+              <Text className="text-gold font-montserrat-semibold text-[9px] uppercase tracking-[1.2px] mb-0.5">
                 HORARIO PROGRAMADO
               </Text>
-              <Text className="text-white font-montserrat-bold text-sm" numberOfLines={1}>
+              <Text className="text-platinum font-montserrat-bold text-sm" numberOfLines={1}>
                 {formatScheduledDate(trip.scheduledAt)}
               </Text>
             </View>
@@ -116,21 +118,21 @@ export const ScheduledTripCard = ({ trip, onPress }: ScheduledTripCardProps) => 
 
           {/* Badge Abono Corporativo vs Reserva VIP */}
           <View
-            className={`flex-row items-center px-3 py-1.5 rounded-full border ${
+            className={`flex-row items-center px-3 py-1 rounded-full border ${
               trip.isRecurring
                 ? 'bg-gold/15 border-gold/45'
-                : 'bg-white/[0.08] border-white/20'
+                : 'bg-field border-charcoal'
             }`}
           >
             <Ionicons
               name={trip.isRecurring ? 'repeat' : 'diamond-outline'}
               size={11}
-              color={trip.isRecurring ? THEME_COLORS.gold : '#FFFFFF'}
+              color={trip.isRecurring ? THEME_COLORS.gold : THEME_COLORS.platinum}
               style={{ marginRight: 5 }}
             />
             <Text
               className={`font-montserrat-bold text-[10px] tracking-wider uppercase ${
-                trip.isRecurring ? 'text-gold' : 'text-white'
+                trip.isRecurring ? 'text-gold' : 'text-platinum'
               }`}
             >
               {trip.isRecurring ? 'Abono VIP' : 'Puntual'}
@@ -139,19 +141,19 @@ export const ScheduledTripCard = ({ trip, onPress }: ScheduledTripCardProps) => 
         </View>
 
         {/* Passenger Chamber with Monogram & Direct Call */}
-        <View className="flex-row items-center justify-between bg-white/[0.04] border border-white/10 rounded-2xl p-3 mb-4">
+        <View className="flex-row items-center justify-between bg-field border border-charcoal rounded-2xl p-3 mb-4">
           <View className="flex-row items-center flex-1 mr-2">
-            <View className="w-11 h-11 rounded-2xl bg-gold/15 border border-gold/45 items-center justify-center mr-3">
-              <Text className="text-gold font-montserrat-bold text-base">
+            <View className="w-11 h-11 rounded-full bg-surface border border-gold/40 items-center justify-center mr-3">
+              <Text className="text-gold font-display text-base">
                 {initialLetter}
               </Text>
             </View>
             <View className="flex-1">
-              <Text className="text-white font-montserrat-bold text-sm" numberOfLines={1}>
+              <Text className="text-platinum font-montserrat-bold text-sm" numberOfLines={1}>
                 {passengerName}
               </Text>
               <View className="flex-row items-center mt-1">
-                <View className="flex-row items-center bg-gold/15 border border-gold/30 px-2 py-0.5 rounded-md mr-2">
+                <View className="flex-row items-center bg-surface border border-gold/30 px-2 py-0.5 rounded-full mr-2">
                   <Ionicons
                     name={isThirdParty ? 'people' : 'shield-checkmark'}
                     size={10}
@@ -173,9 +175,9 @@ export const ScheduledTripCard = ({ trip, onPress }: ScheduledTripCardProps) => 
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityRole="button"
               accessibilityLabel={`Llamar a ${passengerName}`}
-              className="w-11 h-11 rounded-2xl bg-gold/15 border border-gold/40 items-center justify-center active:opacity-80"
+              className="w-11 h-11 rounded-full bg-gold items-center justify-center active:opacity-80"
             >
-              <Ionicons name="call" size={17} color={THEME_COLORS.gold} />
+              <Ionicons name="call" size={17} color={THEME_COLORS.obsidian} />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -184,17 +186,15 @@ export const ScheduledTripCard = ({ trip, onPress }: ScheduledTripCardProps) => 
         <View className="mb-4 px-1">
           {/* Origen */}
           <View className="flex-row items-start">
-            <View className="items-center mr-3.5 pt-0.5">
-              <View className="w-6 h-6 rounded-full bg-emerald-500/15 border border-emerald-400/50 items-center justify-center">
-                <View className="w-2 h-2 rounded-full bg-emerald-400" />
-              </View>
-              <View className="w-[1.5px] h-6 bg-white/15 my-1" />
+            <View className="items-center mr-3.5 pt-1">
+              <View className="w-3 h-3 rounded-full bg-success" />
+              <View className="w-[1.5px] h-7 bg-charcoal my-1" />
             </View>
             <View className="flex-1 pb-2">
               <Text className="text-ash font-montserrat-bold text-[9px] uppercase tracking-widest mb-0.5">
                 PUNTO DE PARTIDA
               </Text>
-              <Text className="text-white font-montserrat-semibold text-sm leading-5" numberOfLines={1}>
+              <Text className="text-platinum font-montserrat-semibold text-sm leading-5" numberOfLines={1}>
                 {trip.origin?.address || 'Ubicación de partida'}
               </Text>
             </View>
@@ -202,16 +202,14 @@ export const ScheduledTripCard = ({ trip, onPress }: ScheduledTripCardProps) => 
 
           {/* Destino */}
           <View className="flex-row items-start">
-            <View className="items-center mr-3.5 pt-0.5">
-              <View className="w-6 h-6 rounded-full bg-gold/15 border border-gold/50 items-center justify-center">
-                <Ionicons name="location" size={13} color={THEME_COLORS.gold} />
-              </View>
+            <View className="items-center mr-3.5 pt-1">
+              <View className="w-3 h-3 rounded-full bg-gold" />
             </View>
             <View className="flex-1">
-              <Text className="text-gold/80 font-montserrat-bold text-[9px] uppercase tracking-widest mb-0.5">
+              <Text className="text-gold font-montserrat-bold text-[9px] uppercase tracking-widest mb-0.5">
                 DESTINO FINAL
               </Text>
-              <Text className="text-white font-montserrat-semibold text-sm leading-5" numberOfLines={1}>
+              <Text className="text-platinum font-montserrat-semibold text-sm leading-5" numberOfLines={1}>
                 {trip.destination?.address || 'Destino final'}
               </Text>
             </View>
@@ -219,14 +217,14 @@ export const ScheduledTripCard = ({ trip, onPress }: ScheduledTripCardProps) => 
         </View>
 
         {/* Footer: Net Earnings in Champagne Gold + Total Fare + Action */}
-        <View className="flex-row items-end justify-between pt-3.5 border-t border-white/10">
+        <View className="flex-row items-end justify-between pt-3.5 border-t border-charcoal">
           <View>
-            <Text className="text-ash font-montserrat-bold text-[9px] uppercase tracking-widest">
+            <Text className="text-ash font-montserrat-semibold text-[9px] uppercase tracking-widest">
               GANANCIA NETA ESTIMADA
             </Text>
             <View className="flex-row items-baseline mt-0.5">
               <Text
-                className="text-gold font-montserrat-bold text-2xl tracking-tight"
+                className="text-gold font-display text-2xl tracking-tight"
                 style={{ fontVariant: ['tabular-nums'] }}
               >
                 ${Number(trip.netEarnings || 0).toLocaleString('es-AR')}
@@ -238,14 +236,14 @@ export const ScheduledTripCard = ({ trip, onPress }: ScheduledTripCardProps) => 
           </View>
 
           <View className="items-end">
-            <Text className="text-white/50 font-montserrat text-[10px] mb-1" style={{ fontVariant: ['tabular-nums'] }}>
+            <Text className="text-ash font-montserrat text-[11px] mb-1.5" style={{ fontVariant: ['tabular-nums'] }}>
               Total: ${Number(trip.fare || 0).toLocaleString('es-AR')}
             </Text>
             <View
-              className={`flex-row items-center px-3 py-1.5 rounded-full border ${
+              className={`flex-row items-center px-3.5 py-1.5 rounded-full border ${
                 isActionableOffer || isLiveAssigned
                   ? 'bg-gold border-gold'
-                  : 'bg-white/[0.06] border-white/15'
+                  : 'bg-field border-charcoal'
               }`}
             >
               <Text
@@ -262,12 +260,12 @@ export const ScheduledTripCard = ({ trip, onPress }: ScheduledTripCardProps) => 
               <Ionicons
                 name="chevron-forward"
                 size={12}
-                color={isActionableOffer || isLiveAssigned ? '#0A0A0C' : THEME_COLORS.gold}
+                color={isActionableOffer || isLiveAssigned ? THEME_COLORS.obsidian : THEME_COLORS.gold}
               />
             </View>
           </View>
         </View>
-      </LiquidGlassContainer>
+      </View>
     </TouchableOpacity>
   );
 };

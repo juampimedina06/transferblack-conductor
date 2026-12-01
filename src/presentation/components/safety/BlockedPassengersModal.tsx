@@ -5,16 +5,15 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Platform,
-  StyleSheet,
   Alert,
 } from 'react-native';
-import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { THEME_COLORS } from '../../../core/constants/theme';
 import { useSafetyStore } from '../../safety/store/useSafetyStore';
 import { BlockedPassengerRecord } from '../../../core/safety/interface/incident.interface';
+import { Button } from '../ui/Button';
+import { CircleIconButton } from '../ui/CircleIconButton';
 
 interface BlockedPassengersModalProps {
   visible: boolean;
@@ -55,68 +54,52 @@ export const BlockedPassengersModal: React.FC<BlockedPassengersModalProps> = ({
       onRequestClose={onClose}
     >
       <View className="flex-1 bg-black/80 justify-end">
-        <View className="bg-[#0B0C10] rounded-t-[32px] border-t border-white/20 max-h-[85%] pb-8 shadow-2xl relative overflow-hidden">
-          {/* Blur Glass Layer */}
-          <BlurView
-            intensity={Platform.OS === 'ios' ? 70 : 90}
-            tint="dark"
-            style={StyleSheet.absoluteFill}
-          />
-          <View
-            pointerEvents="none"
-            style={StyleSheet.absoluteFill}
-            className="bg-[#0A0A0C]/90"
-          />
-
-          {/* Top Specular Line */}
-          <View
-            pointerEvents="none"
-            className="absolute top-0 left-8 right-8 h-[1px] bg-white/30 rounded-full"
-          />
-
+        <View className="bg-surface rounded-t-[32px] border-t border-charcoal max-h-[85%] pb-6 shadow-2xl">
           {/* Handle */}
-          <View className="w-10 h-1 bg-white/25 rounded-full self-center mt-3 mb-2" />
+          <View className="w-12 h-1 bg-charcoal rounded-full self-center mt-3 mb-4" />
 
           {/* Header */}
-          <View className="px-5 pt-2 pb-3.5 flex-row items-center justify-between border-b border-white/10">
-            <TouchableOpacity
+          <View className="px-5 pb-4 flex-row items-center justify-between border-b border-charcoal">
+            <View className="flex-row items-center flex-1 mr-3">
+              <View className="w-11 h-11 rounded-2xl bg-field border border-charcoal items-center justify-center mr-3">
+                <Ionicons name="ban-outline" size={20} color={THEME_COLORS.gold} />
+              </View>
+              <View className="flex-1">
+                <Text className="text-platinum font-display text-lg">
+                  Pasajeros bloqueados
+                </Text>
+                <Text className="text-ash font-montserrat text-xs mt-0.5">
+                  Exclusión de emparejamiento por seguridad
+                </Text>
+              </View>
+            </View>
+
+            <CircleIconButton
+              icon="close"
+              accessibilityLabel="Cerrar lista de bloqueados"
               onPress={() => {
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 onClose();
               }}
-              accessibilityLabel="Cerrar lista de bloqueados"
-              accessibilityRole="button"
-              className="w-10 h-10 items-center justify-center rounded-2xl bg-white/5 border border-white/15"
-            >
-              <Ionicons name="close" size={20} color={THEME_COLORS.platinum} />
-            </TouchableOpacity>
-
-            <View className="items-center flex-1 pr-10">
-              <Text className="text-white font-montserrat-bold text-sm uppercase tracking-wider text-center">
-                Pasajeros Bloqueados
-              </Text>
-              <Text className="text-ash font-montserrat text-[11px] text-center">
-                Exclusión de emparejamiento por seguridad
-              </Text>
-            </View>
+            />
           </View>
 
           <ScrollView
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 24 }}
+            contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12 }}
           >
             {blockedPassengers.length > 0 ? (
               blockedPassengers.map((record) => (
                 <View
                   key={record.passengerId}
-                  className="bg-white/[0.04] border border-white/10 rounded-2xl p-4 mb-3 flex-row items-center justify-between"
+                  className="bg-obsidian/70 border border-charcoal rounded-2xl p-4 mb-3 flex-row items-center justify-between"
                 >
                   <View className="flex-row items-center flex-1 mr-3">
-                    <View className="w-11 h-11 rounded-full bg-rose-500/15 border border-rose-500/30 items-center justify-center mr-3">
-                      <Ionicons name="person-remove" size={18} color="#F43F5E" />
+                    <View className="w-11 h-11 rounded-2xl bg-[#291216] border border-danger/30 items-center justify-center mr-3">
+                      <Ionicons name="person-remove-outline" size={18} color={THEME_COLORS.danger} />
                     </View>
                     <View className="flex-1">
-                      <Text className="font-montserrat-bold text-sm text-white mb-0.5">
+                      <Text className="font-montserrat-bold text-sm text-platinum mb-0.5">
                         {record.passengerName || 'Pasajero no identificado'}
                       </Text>
                       <Text className="font-montserrat text-xs text-ash leading-4 mb-1">
@@ -130,9 +113,9 @@ export const BlockedPassengersModal: React.FC<BlockedPassengersModalProps> = ({
 
                   <TouchableOpacity
                     onPress={() => handleUnblock(record)}
-                    activeOpacity={0.7}
+                    activeOpacity={0.75}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    className="px-3 py-2 rounded-xl bg-white/5 border border-white/15 items-center justify-center"
+                    className="px-3.5 py-2 rounded-full bg-field border border-charcoal items-center justify-center"
                   >
                     <Text className="font-montserrat-semibold text-[11px] text-gold">
                       Desbloquear
@@ -141,11 +124,12 @@ export const BlockedPassengersModal: React.FC<BlockedPassengersModalProps> = ({
                 </View>
               ))
             ) : (
-              <View className="items-center py-10 px-4">
-                <View className="w-16 h-16 rounded-full bg-white/5 border border-white/15 items-center justify-center mb-4">
-                  <Ionicons name="shield-checkmark-outline" size={30} color={THEME_COLORS.gold} />
+              <View className="items-center py-10 px-4 rounded-3xl bg-obsidian/60 border border-charcoal">
+                {/* Image slot: Ilustración para estado vacío de pasajeros bloqueados */}
+                <View className="w-16 h-16 rounded-2xl bg-field border border-charcoal items-center justify-center mb-4">
+                  <Ionicons name="shield-checkmark-outline" size={28} color={THEME_COLORS.gold} />
                 </View>
-                <Text className="font-montserrat-bold text-base text-white text-center mb-2">
+                <Text className="font-display text-lg text-platinum text-center mb-2">
                   No tenés pasajeros bloqueados
                 </Text>
                 <Text className="font-montserrat text-xs text-ash text-center leading-5 max-w-[85%]">
@@ -155,18 +139,15 @@ export const BlockedPassengersModal: React.FC<BlockedPassengersModalProps> = ({
               </View>
             )}
 
-            <TouchableOpacity
-              onPress={() => {
-                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                onClose();
-              }}
-              activeOpacity={0.85}
-              className="w-full h-12 rounded-2xl bg-white/10 border border-white/15 items-center justify-center mt-3"
-            >
-              <Text className="font-montserrat-semibold text-xs text-white">
-                Volver
-              </Text>
-            </TouchableOpacity>
+            <View className="mt-4">
+              <Button
+                label="Cerrar"
+                onPress={() => {
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  onClose();
+                }}
+              />
+            </View>
           </ScrollView>
         </View>
       </View>

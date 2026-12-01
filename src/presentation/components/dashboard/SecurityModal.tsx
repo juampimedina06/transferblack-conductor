@@ -16,7 +16,8 @@ import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { THEME_COLORS } from '../../../core/constants/theme';
-import { AmbientGlow } from '../ui/AmbientGlow';
+import { CircleIconButton } from '../ui/CircleIconButton';
+import { VisualGradient } from '../ui/VisualGradient';
 import { LegalTermsConsultModal } from '../legal/LegalTermsConsultModal';
 import { DriverDocumentsModal } from '../compliance/DriverDocumentsModal';
 import { IncidentReportModal } from '../trip/IncidentReportModal';
@@ -261,7 +262,7 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
         <TouchableWithoutFeedback onPress={onClose}>
           <View className="flex-1 bg-black/75 justify-end">
             <TouchableWithoutFeedback>
-              <View className="bg-[#0A0B10]/98 rounded-t-[36px] border-t border-red-500/30 max-h-[85%] pb-8 shadow-2xl relative overflow-hidden">
+              <View className="bg-surface rounded-t-[32px] border-t border-charcoal max-h-[85%] pb-8 shadow-2xl relative overflow-hidden">
                 {/* Blur Glass Layer solo en iOS (en Android evita caídas de FPS sobre el mapa) */}
                 {Platform.OS === 'ios' && (
                   <BlurView
@@ -270,47 +271,37 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                     style={StyleSheet.absoluteFill}
                   />
                 )}
+                <VisualGradient tone="sheet" />
+
+                {/* Top Accent Line */}
                 <View
                   pointerEvents="none"
-                  style={StyleSheet.absoluteFill}
-                  className={Platform.OS === 'ios' ? 'bg-[#0A0B10]/90' : 'bg-[#0E1015]'}
+                  className="absolute top-0 left-10 right-10 h-[1.5px] bg-danger/55 rounded-full"
                 />
-
-                {/* Top Specular Edge Glass Highlight */}
-                <View
-                  pointerEvents="none"
-                  className="absolute top-0 left-8 right-8 h-[1px] bg-white/25 rounded-full"
-                />
-
-                {/* Ambient Glow */}
-                <AmbientGlow position="top-right" height={220} opacity={0.18} color="#EF4444" />
 
                 {/* Drag Handle Indicator */}
-                <View className="w-11 h-1 bg-white/25 rounded-full self-center mt-3 mb-1" />
+                <View className="w-11 h-1 bg-charcoal rounded-full self-center mt-3 mb-1" />
 
                 {/* Header */}
-                <View className="px-5 pt-3 pb-3 flex-row items-center justify-between border-b border-white/10">
-                  <TouchableOpacity
+                <View className="px-5 pt-3 pb-3.5 flex-row items-center justify-between border-b border-charcoal">
+                  <CircleIconButton
+                    icon="close"
+                    accessibilityLabel="Cerrar funciones de seguridad"
                     onPress={() => {
                       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                       onClose();
                     }}
-                    className="w-10 h-10 items-center justify-center rounded-2xl bg-white/5 border border-white/15"
-                    accessibilityLabel="Cerrar funciones de seguridad"
-                    accessibilityRole="button"
-                  >
-                    <Ionicons name="close" size={20} color={THEME_COLORS.platinum} />
-                  </TouchableOpacity>
+                  />
 
-                  <Text className="text-white font-montserrat-bold text-base text-center flex-1 pr-10 uppercase tracking-wide">
-                    Funciones de Seguridad
+                  <Text className="text-platinum font-display text-lg text-center flex-1 pr-11">
+                    Funciones de seguridad
                   </Text>
                 </View>
 
                 {/* Items List */}
                 <ScrollView
                   showsVerticalScrollIndicator={false}
-                  contentContainerStyle={{ paddingVertical: 10, paddingHorizontal: 16 }}
+                  contentContainerStyle={{ paddingVertical: 12, paddingHorizontal: 16 }}
                 >
                   {securityItems.map((item) => (
                     <TouchableOpacity
@@ -321,16 +312,16 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                       accessibilityLabel={item.title}
                       className={`flex-row items-center px-4 py-3.5 mb-2.5 rounded-2xl border ${
                         item.id === '911'
-                          ? 'bg-red-500/15 border-red-500/40'
-                          : 'bg-white/[0.03] border-white/10'
+                          ? 'bg-danger/10 border-danger/40'
+                          : 'bg-field border-charcoal'
                       }`}
                     >
                       {/* Left Icon */}
                       <View
-                        className={`w-11 h-11 rounded-xl items-center justify-center mr-3 ${
+                        className={`w-11 h-11 rounded-xl items-center justify-center mr-3 border ${
                           item.id === '911'
-                            ? 'bg-red-500/20'
-                            : 'bg-white/5 border border-white/10'
+                            ? 'bg-danger/15 border-danger/30'
+                            : 'bg-surface border-charcoal'
                         }`}
                       >
                         <Ionicons
@@ -338,7 +329,7 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                           size={21}
                           color={
                             item.iconColor ||
-                            (item.id === '911' ? '#EF4444' : THEME_COLORS.platinum)
+                            (item.id === '911' ? THEME_COLORS.danger : THEME_COLORS.platinum)
                           }
                         />
                       </View>
@@ -348,8 +339,8 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                         <Text
                           className={`font-montserrat-semibold text-sm mb-0.5 ${
                             item.id === '911'
-                              ? 'text-red-400 font-montserrat-bold'
-                              : 'text-white'
+                              ? 'text-danger font-montserrat-bold'
+                              : 'text-platinum'
                           }`}
                         >
                           {item.title}
@@ -364,13 +355,13 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                         <View
                           className={`px-2.5 py-1 rounded-full mr-2 border ${
                             item.id === '911'
-                              ? 'bg-red-500/20 border-red-500/40'
-                              : 'bg-white/10 border-white/15'
+                              ? 'bg-danger/15 border-danger/40'
+                              : 'bg-surface border-charcoal'
                           }`}
                         >
                           <Text
                             className={`font-montserrat-bold text-[10px] uppercase ${
-                              item.id === '911' ? 'text-red-400' : 'text-ash'
+                              item.id === '911' ? 'text-danger' : 'text-gold'
                             }`}
                           >
                             {item.badge}
@@ -382,7 +373,7 @@ export const SecurityModal: React.FC<SecurityModalProps> = ({
                       <Ionicons
                         name="chevron-forward"
                         size={16}
-                        color={item.id === '911' ? '#F87171' : THEME_COLORS.ash}
+                        color={item.id === '911' ? THEME_COLORS.danger : THEME_COLORS.ash}
                       />
                     </TouchableOpacity>
                   ))}

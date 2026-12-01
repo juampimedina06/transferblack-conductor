@@ -71,13 +71,10 @@ export const SwipeToFinishButton = ({ onFinish, isLoading = false }: SwipeToFini
     <View 
       onLayout={onLayout}
       style={styles.container} 
-      className="bg-[#0F1016]/95 border border-[#D4AF37]/45 rounded-full justify-center shadow-xl shadow-black w-full relative overflow-hidden my-2"
+      className="bg-surface border border-gold/45 rounded-full justify-center shadow-xl shadow-black w-full relative overflow-hidden my-2"
     >
-      {/* Specular Top Edge Light Refraction */}
-      <View className="absolute top-0 left-6 right-6 h-[1px] bg-white/20 pointer-events-none" />
-
-      <Text className="absolute self-center text-platinum font-montserrat-bold text-xs tracking-widest uppercase">
-        {isLoading ? 'FINALIZANDO VIAJE...' : 'DESLIZAR AL COMPLETAR >>'}
+      <Text className="absolute self-center text-platinum font-montserrat-bold text-xs tracking-[1.2px] uppercase pl-6">
+        {isLoading ? 'Finalizando viaje...' : 'Deslizar al completar'}
       </Text>
       
       <GestureDetector gesture={panGesture}>
@@ -85,7 +82,7 @@ export const SwipeToFinishButton = ({ onFinish, isLoading = false }: SwipeToFini
           style={[styles.swipeable, animatedStyle]} 
           className="bg-gold rounded-full items-center justify-center shadow-lg shadow-black"
         >
-          <Ionicons name="chevron-forward" size={26} color={THEME_COLORS.obsidian} />
+          <Ionicons name="arrow-forward" size={22} color={THEME_COLORS.obsidian} />
         </Animated.View>
       </GestureDetector>
     </View>

@@ -34,38 +34,38 @@ interface BannerVisualConfig {
 const VISUAL_CONFIG: Record<BannerNotificationType, BannerVisualConfig> = {
   success: {
     icon: 'checkmark-circle',
-    accentColor: '#34D399',
-    iconBg: 'rgba(16, 185, 129, 0.16)',
+    accentColor: THEME_COLORS.success,
+    iconBg: 'rgba(52, 211, 153, 0.14)',
     borderColor: 'rgba(52, 211, 153, 0.35)',
   },
   error: {
     icon: 'alert-circle',
-    accentColor: '#F87171',
-    iconBg: 'rgba(239, 68, 68, 0.16)',
+    accentColor: THEME_COLORS.danger,
+    iconBg: 'rgba(248, 113, 113, 0.14)',
     borderColor: 'rgba(248, 113, 113, 0.38)',
   },
   warning: {
     icon: 'warning',
-    accentColor: '#FBBF24',
-    iconBg: 'rgba(245, 158, 11, 0.16)',
-    borderColor: 'rgba(251, 191, 36, 0.38)',
+    accentColor: THEME_COLORS.gold,
+    iconBg: 'rgba(223, 190, 106, 0.14)',
+    borderColor: 'rgba(223, 190, 106, 0.38)',
   },
   info: {
     icon: 'information-circle',
     accentColor: THEME_COLORS.gold,
-    iconBg: 'rgba(212, 175, 55, 0.16)',
-    borderColor: 'rgba(212, 175, 55, 0.35)',
+    iconBg: 'rgba(223, 190, 106, 0.14)',
+    borderColor: 'rgba(223, 190, 106, 0.35)',
   },
   trip: {
     icon: 'car-sport',
     accentColor: THEME_COLORS.gold,
-    iconBg: 'rgba(212, 175, 55, 0.18)',
-    borderColor: 'rgba(212, 175, 55, 0.45)',
+    iconBg: 'rgba(223, 190, 106, 0.16)',
+    borderColor: 'rgba(223, 190, 106, 0.45)',
   },
   chat: {
     icon: 'chatbubble-ellipses',
     accentColor: '#60A5FA',
-    iconBg: 'rgba(59, 130, 246, 0.18)',
+    iconBg: 'rgba(59, 130, 246, 0.16)',
     borderColor: 'rgba(96, 165, 250, 0.4)',
   },
 };
@@ -206,7 +206,7 @@ export const TopNotificationBanner: React.FC<TopNotificationBannerProps> = ({
           style={[
             animatedStyle,
             {
-              backgroundColor: 'rgba(18, 19, 26, 0.97)',
+              backgroundColor: 'rgba(22, 20, 28, 0.97)',
               borderColor: visual.borderColor,
               shadowColor: '#000',
               shadowOffset: { width: 0, height: 10 },
@@ -215,7 +215,7 @@ export const TopNotificationBanner: React.FC<TopNotificationBannerProps> = ({
               elevation: 18,
             },
           ]}
-          className="rounded-2xl border overflow-hidden"
+          className="rounded-3xl border overflow-hidden"
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
         >

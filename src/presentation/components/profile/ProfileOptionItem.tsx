@@ -33,18 +33,20 @@ export function ProfileOptionItem({
       className="px-4 py-3.5 flex-row items-center justify-between"
       style={
         showDivider
-          ? { borderBottomWidth: 1, borderBottomColor: 'rgba(255, 255, 255, 0.06)' }
+          ? { borderBottomWidth: 1, borderBottomColor: THEME_COLORS.charcoal }
           : undefined
       }
     >
       <View className="flex-row items-center flex-1 mr-3">
-        <Ionicons name={iconName} size={20} color={THEME_COLORS.ash} style={{ marginRight: 14 }} />
+        <View className="w-9 h-9 rounded-xl bg-field border border-charcoal items-center justify-center mr-3.5">
+          <Ionicons name={iconName} size={18} color={THEME_COLORS.gold} />
+        </View>
         <View className="flex-1">
-          <Text className="text-platinum font-montserrat-medium text-sm">
+          <Text className="text-platinum font-montserrat-semibold text-sm">
             {title}
           </Text>
           {subtitle ? (
-            <Text className="text-ash/80 font-montserrat text-xs mt-0.5" numberOfLines={1}>
+            <Text className="text-ash font-montserrat text-xs mt-0.5" numberOfLines={1}>
               {subtitle}
             </Text>
           ) : null}
@@ -53,9 +55,11 @@ export function ProfileOptionItem({
 
       <View className="flex-row items-center">
         {badge ? (
-          <Text className="text-emerald-400 font-montserrat-medium text-xs mr-2">
-            {badge}
-          </Text>
+          <View className="px-2.5 py-0.5 rounded-full bg-success/10 border border-success/30 mr-2">
+            <Text className="text-success font-montserrat-semibold text-[11px]">
+              {badge}
+            </Text>
+          </View>
         ) : null}
         <Ionicons name="chevron-forward" size={16} color={THEME_COLORS.ashMuted} />
       </View>
