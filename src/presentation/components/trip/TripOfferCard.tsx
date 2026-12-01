@@ -228,13 +228,6 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
             >
               ${netEarningsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
             </Text>
-
-            <Text
-              className="font-montserrat text-[13px] text-ash mt-1"
-              style={{ fontVariant: ['tabular-nums'] }}
-            >
-              Valor del servicio: ${totalFareAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
-            </Text>
           </View>
 
           <View className="items-end">

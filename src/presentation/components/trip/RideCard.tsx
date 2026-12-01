@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Linking,
   Text,
   TouchableOpacity,
   View,
@@ -15,6 +14,7 @@ import {
   TripStopPoint,
   getPaymentMethodInfo,
 } from '../../../core/trip/interface/trip.interface';
+import { openPhoneDialer } from '../../../core/utils/phoneCall';
 import { THEME_COLORS } from '../../../core/constants/theme';
 import { MetallicAvatarRing } from '../ui/MetallicAvatarRing';
 import { MetallicDivider } from '../ui/MetallicDivider';
@@ -129,8 +129,8 @@ export const PassengerProfileRow: React.FC<PassengerProfileRowProps> = ({
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (onCall) {
       onCall();
-    } else if (phone) {
-      void Linking.openURL(`tel:${phone}`);
+    } else {
+      void openPhoneDialer(phone, 'el pasajero');
     }
   };
 

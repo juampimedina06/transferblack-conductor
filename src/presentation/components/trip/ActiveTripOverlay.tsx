@@ -1,8 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import { openPhoneDialer } from '../../../core/utils/phoneCall';
 
 import {
   Trip,
@@ -257,12 +258,8 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
   };
 
   const handleCall = () => {
-    const phone = trip.passenger?.phone;
-    if (phone) {
-      void Linking.openURL(`tel:${phone}`);
-    } else {
-      Alert.alert('Contacto', 'El número de teléfono del pasajero no está disponible.');
-    }
+    const phone = trip.third_party?.phone_e164 || trip.passenger?.phone;
+    void openPhoneDialer(phone, 'el pasajero');
   };
 
   const handleChat = () => {

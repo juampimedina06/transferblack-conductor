@@ -19,6 +19,8 @@ export type OfferSoundTone =
 interface DriverOverlayNativeModule {
   canDrawOverlays?: () => Promise<boolean>;
   requestOverlayPermission?: () => Promise<boolean>;
+  isIgnoringBatteryOptimizations?: () => Promise<boolean>;
+  requestIgnoreBatteryOptimizations?: () => Promise<boolean>;
   showOfferOverlay?: (payload: DriverOverlayPayload) => Promise<boolean>;
   hideOfferOverlay?: () => Promise<boolean>;
   showFloatingBubble?: (status: FloatingBubbleStatus) => Promise<boolean>;
@@ -29,6 +31,7 @@ interface DriverOverlayNativeModule {
 
 const DEFAULT_OVERLAY_TTL_SECONDS = 20;
 let hasPromptedOverlayPermissionThisSession = false;
+let hasPromptedBatteryExemptionThisSession = false;
 
 function getNativeDriverOverlay(): DriverOverlayNativeModule | null {
   if (Platform.OS !== 'android') {
@@ -49,6 +52,87 @@ function getNativeDriverOverlay(): DriverOverlayNativeModule | null {
  */
 export function resetOverlayPromptStateForTests(): void {
   hasPromptedOverlayPermissionThisSession = false;
+  hasPromptedBatteryExemptionThisSession = false;
+}
+
+export async function isIgnoringBatteryOptimizations(): Promise<boolean> {
+  const nativeModule = getNativeDriverOverlay();
+  if (!nativeModule || typeof nativeModule.isIgnoringBatteryOptimizations !== 'function') {
+    return true;
+  }
+
+  try {
+    return Boolean(await nativeModule.isIgnoringBatteryOptimizations());
+  } catch {
+    return false;
+  }
+}
+
+export async function requestIgnoreBatteryOptimizations(): Promise<boolean> {
+  const nativeModule = getNativeDriverOverlay();
+  if (!nativeModule || typeof nativeModule.requestIgnoreBatteryOptimizations !== 'function') {
+    return false;
+  }
+
+  try {
+    return Boolean(await nativeModule.requestIgnoreBatteryOptimizations());
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Evita que Android Doze Mode cierre la app o congele el socket tras varias horas en línea.
+ */
+export async function ensureBatteryOptimizationExemptionWithPrompt(): Promise<boolean> {
+  if (Platform.OS !== 'android') {
+    return true;
+  }
+
+  const alreadyExempt = await isIgnoringBatteryOptimizations();
+  if (alreadyExempt) {
+    return true;
+  }
+
+  if (hasPromptedBatteryExemptionThisSession) {
+    return false;
+  }
+
+  hasPromptedBatteryExemptionThisSession = true;
+
+  return new Promise<boolean>((resolve) => {
+    let isSettled = false;
+    const settle = (value: boolean) => {
+      if (!isSettled) {
+        isSettled = true;
+        resolve(value);
+      }
+    };
+
+    Alert.alert(
+      'Mantener conexión activa sin cortes',
+      'Para evitar que Android cierre la app o desconecte los viajes después de varias horas en línea, permití el uso de batería sin restricciones para TransferBlack Conductor.',
+      [
+        {
+          text: 'Ahora no',
+          style: 'cancel',
+          onPress: () => settle(false),
+        },
+        {
+          text: 'Permitir',
+          onPress: () => {
+            void requestIgnoreBatteryOptimizations()
+              .then(settle)
+              .catch(() => settle(false));
+          },
+        },
+      ],
+      {
+        cancelable: true,
+        onDismiss: () => settle(false),
+      }
+    );
+  });
 }
 
 /**
@@ -271,6 +355,9 @@ export const driverOverlay = {
   canDrawOverlays,
   requestOverlayPermission,
   ensureOverlayPermissionWithPrompt,
+  isIgnoringBatteryOptimizations,
+  requestIgnoreBatteryOptimizations,
+  ensureBatteryOptimizationExemptionWithPrompt,
   showOfferOverlay,
   hideOfferOverlay,
   showFloatingBubble,

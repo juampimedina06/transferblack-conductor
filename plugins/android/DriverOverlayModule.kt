@@ -18,6 +18,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
 import android.text.TextUtils
 import android.util.TypedValue
@@ -103,6 +104,56 @@ class DriverOverlayModule(reactContext: ReactApplicationContext) :
       promise.resolve(true)
     } catch (_: Exception) {
       promise.resolve(false)
+    }
+  }
+
+  @ReactMethod
+  fun isIgnoringBatteryOptimizations(promise: Promise) {
+    try {
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+        promise.resolve(true)
+        return
+      }
+      val pm = reactApplicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+      val ignoring = pm?.isIgnoringBatteryOptimizations(reactApplicationContext.packageName) ?: false
+      promise.resolve(ignoring)
+    } catch (_: Exception) {
+      promise.resolve(false)
+    }
+  }
+
+  @SuppressLint("BatteryLife")
+  @ReactMethod
+  fun requestIgnoreBatteryOptimizations(promise: Promise) {
+    try {
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+        promise.resolve(true)
+        return
+      }
+      val pkg = reactApplicationContext.packageName
+      val pm = reactApplicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+      if (pm?.isIgnoringBatteryOptimizations(pkg) == true) {
+        promise.resolve(true)
+        return
+      }
+      val intent = Intent(
+        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+        Uri.parse("package:$pkg")
+      ).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      }
+      reactApplicationContext.startActivity(intent)
+      promise.resolve(true)
+    } catch (_: Exception) {
+      try {
+        val fallbackIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        reactApplicationContext.startActivity(fallbackIntent)
+        promise.resolve(true)
+      } catch (_: Exception) {
+        promise.resolve(false)
+      }
     }
   }
 
@@ -899,20 +950,20 @@ class DriverOverlayModule(reactContext: ReactApplicationContext) :
   }
 
   private fun resolvePriceDisplay(payload: ReadableMap): String {
-    val directPrice = readNumber(payload, "price")
     val directFare = readNumber(payload, "fare")
+    val directPrice = readNumber(payload, "price")
     val nestedFare = if (payload.hasKey("fare") && !payload.isNull("fare") &&
       payload.getType("fare") == ReadableType.Map
     ) {
       val fareMap = payload.getMap("fare")
       fareMap?.let {
-        readNumber(it, "totalFare") ?: readNumber(it, "netEarnings")
+        readNumber(it, "netEarnings") ?: readNumber(it, "totalFare")
       }
     } else {
       null
     }
 
-    val amount = directPrice ?: directFare ?: nestedFare ?: 0.0
+    val amount = directFare ?: nestedFare ?: directPrice ?: 0.0
     return if (amount % 1.0 == 0.0) {
       amount.toLong().toString()
     } else {

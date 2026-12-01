@@ -207,7 +207,11 @@ export default function DriverDashboardScreen() {
         })
         .finally(() => {
           if (Platform.OS === 'android') {
-            void driverOverlay.ensureOverlayPermissionWithPrompt();
+            void driverOverlay
+              .ensureOverlayPermissionWithPrompt()
+              .finally(() => {
+                void driverOverlay.ensureBatteryOptimizationExemptionWithPrompt();
+              });
           }
         });
     } else {

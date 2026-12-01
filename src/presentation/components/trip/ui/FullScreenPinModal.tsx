@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
-  Linking,
   Modal,
   Platform,
   ScrollView,
@@ -18,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 
+import { openPhoneDialer } from '../../../../core/utils/phoneCall';
 import { THEME_COLORS } from '../../../../core/constants/theme';
 import { CircleIconButton } from '../../ui/CircleIconButton';
 import { MineralSurface } from '../../ui/MineralSurface';
@@ -93,9 +93,7 @@ export const FullScreenPinModal: React.FC<FullScreenPinModalProps> = ({
 
   const handleCall = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (passengerPhone) {
-      void Linking.openURL(`tel:${passengerPhone}`);
-    }
+    void openPhoneDialer(passengerPhone, 'el pasajero');
   };
 
   const handleStart = () => {

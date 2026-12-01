@@ -22,7 +22,28 @@ const withDriverOverlayManifest = (config) => {
 
     AndroidConfig.Permissions.ensurePermissions(androidManifest, [
       'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
     ]);
+
+    // Permitir resolver links tel: en Android 11+ (package visibility)
+    androidManifest.manifest.queries = androidManifest.manifest.queries || [];
+    const hasTelQuery = androidManifest.manifest.queries.some((query) =>
+      Array.isArray(query.intent) &&
+      query.intent.some((intent) =>
+        Array.isArray(intent.data) &&
+        intent.data.some((d) => d?.$?.['android:scheme'] === 'tel')
+      )
+    );
+    if (!hasTelQuery) {
+      androidManifest.manifest.queries.push({
+        intent: [
+          {
+            action: [{ $: { 'android:name': 'android.intent.action.DIAL' } }],
+            data: [{ $: { 'android:scheme': 'tel' } }],
+          },
+        ],
+      });
+    }
 
     const mainActivity = AndroidConfig.Manifest.getMainActivity(androidManifest);
     if (mainActivity) {

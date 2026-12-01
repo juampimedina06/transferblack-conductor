@@ -1,16 +1,22 @@
-import React from 'react';
-import { View, Text, ScrollView, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { View, Text, ScrollView, Alert, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { THEME_COLORS } from '../../core/constants/theme';
+import { ParsedArgentineDni } from '../../core/onboarding/utils/parseArgentineDniPdf417';
 import { profileSchema, ProfileFormData } from '../../presentation/onboarding/schemas/onboarding.schema';
 import { useOnboardingStore } from '../../presentation/onboarding/store/useOnboardingStore';
 import { useOnboardingMutations } from '../../presentation/onboarding/hooks/useOnboardingMutations';
+import { DniBarcodeScannerModal } from '../../presentation/onboarding/components/DniBarcodeScannerModal';
+import { showBannerNotification } from '../../presentation/notifications/store/useBannerNotificationStore';
 import { AmbientGlow } from '../../presentation/components/ui/AmbientGlow';
 import { Input } from '../../presentation/components/ui/Input';
 import { Button } from '../../presentation/components/ui/Button';
 import { CircleIconButton } from '../../presentation/components/ui/CircleIconButton';
+import { MineralSurface } from '../../presentation/components/ui/MineralSurface';
 import { Select } from '../../presentation/components/ui/Select';
 import { DatePickerInput } from '../../presentation/components/ui/DatePickerInput';
 import { PhoneInput } from '../../presentation/components/ui/PhoneInput';
@@ -60,7 +66,9 @@ export default function ProfileScreen() {
   const docNumRef = React.useRef<any>(null);
   const addressRef = React.useRef<any>(null);
 
-  const { control, handleSubmit, reset, formState: { errors, isDirty } } = useForm<ProfileFormData>({
+  const [isDniScannerOpen, setIsDniScannerOpen] = useState(false);
+
+  const { control, handleSubmit, reset, setValue, formState: { errors, isDirty } } = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
     mode: 'onTouched',
     defaultValues: profileData || {
@@ -74,6 +82,25 @@ export default function ProfileScreen() {
       address_text: user?.address_text || '',
     },
   });
+
+  const handleDniScanned = useCallback(
+    (dni: ParsedArgentineDni) => {
+      setValue('first_name', dni.firstName, { shouldValidate: true, shouldDirty: true });
+      setValue('last_name', dni.lastName, { shouldValidate: true, shouldDirty: true });
+      setValue('document_type', 'DNI', { shouldValidate: true, shouldDirty: true });
+      setValue('document_number', dni.documentNumber, { shouldValidate: true, shouldDirty: true });
+      setValue('birth_date', dni.birthDate, { shouldValidate: true, shouldDirty: true });
+      setValue('gender', dni.gender, { shouldValidate: true, shouldDirty: true });
+
+      showBannerNotification({
+        type: 'success',
+        title: 'DNI escaneado correctamente',
+        message: 'Autocompletamos tus datos. Revisalos y completá tu teléfono y domicilio.',
+        durationMs: 4500,
+      });
+    },
+    [setValue]
+  );
 
   React.useEffect(() => {
     if (isHydrated && profileData && !isDirty) {
@@ -158,7 +185,7 @@ export default function ProfileScreen() {
           </View>
 
           {/* Header Title */}
-          <View className="mb-7">
+          <View className="mb-5">
             <Text className="text-3xl font-display text-platinum mb-2.5">
               Perfil del conductor
             </Text>
@@ -166,6 +193,34 @@ export default function ProfileScreen() {
               Completá tus datos personales para avanzar con la certificación exclusiva de Transfer Black.
             </Text>
           </View>
+
+          {/* Fast autofill via Argentine DNI PDF417 barcode */}
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => setIsDniScannerOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Escanear DNI para autocompletar datos personales"
+            className="mb-6"
+          >
+            <MineralSurface
+              tone="surface"
+              accent="gold"
+              className="flex-row items-center rounded-2xl px-4 py-3.5"
+            >
+              <View className="w-11 h-11 rounded-xl bg-field border border-gold/40 items-center justify-center mr-3.5">
+                <Ionicons name="barcode-outline" size={24} color={THEME_COLORS.gold} />
+              </View>
+              <View className="flex-1">
+                <Text className="text-platinum font-montserrat-bold text-sm">
+                  Escanear DNI para autocompletar
+                </Text>
+                <Text className="text-ash font-montserrat text-xs mt-0.5 leading-4">
+                  Completa nombre, apellido, DNI y fecha de nacimiento en 1 segundo.
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={THEME_COLORS.gold} />
+            </MineralSurface>
+          </TouchableOpacity>
 
           {/* Form Fields */}
           <Controller
@@ -335,6 +390,12 @@ export default function ProfileScreen() {
             }}
           />
         </View>
+
+        <DniBarcodeScannerModal
+          visible={isDniScannerOpen}
+          onClose={() => setIsDniScannerOpen(false)}
+          onScanned={handleDniScanned}
+        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

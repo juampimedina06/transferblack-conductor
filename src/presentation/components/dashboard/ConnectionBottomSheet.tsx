@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
+import Constants, { AppOwnership } from 'expo-constants';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
-import { Alert, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Platform, Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -31,6 +32,19 @@ import { TripOfferCard } from '../trip/TripOfferCard';
 import { MineralSurface } from '../ui/MineralSurface';
 import { VisualGradient } from '../ui/VisualGradient';
 import { THEME_COLORS } from '../../../core/constants/theme';
+
+const isExpoGoOnAndroid =
+  Platform.OS === 'android' && Constants.appOwnership === AppOwnership.Expo;
+
+const dismissOfferNotificationsSafely = async (): Promise<void> => {
+  if (isExpoGoOnAndroid) return;
+  try {
+    const Notifications = await import('expo-notifications');
+    await Notifications.dismissAllNotificationsAsync();
+  } catch {
+    // No-op en Expo Go o entornos sin módulo nativo
+  }
+};
 
 interface ConnectionBottomSheetProps {
   isAvailable: boolean;
@@ -163,6 +177,7 @@ export const ConnectionBottomSheet = ({ isAvailable, onToggleAvailability, onHei
     } else {
       void offerAlarmService.stop();
       void driverOverlay.hideOfferOverlay();
+      void dismissOfferNotificationsSafely();
     }
     return () => {
       void offerAlarmService.stop();
@@ -254,11 +269,15 @@ export const ConnectionBottomSheet = ({ isAvailable, onToggleAvailability, onHei
       setActiveTrip(activeTrip);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       void offerAlarmService.stop();
+      void driverOverlay.hideOfferOverlay();
+      void dismissOfferNotificationsSafely();
       clearAllOffers();
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert('Aviso', error.message);
       void offerAlarmService.stop();
+      void driverOverlay.hideOfferOverlay();
+      void dismissOfferNotificationsSafely();
       clearOffer();
     } finally {
       setIsAccepting(false);
@@ -268,6 +287,8 @@ export const ConnectionBottomSheet = ({ isAvailable, onToggleAvailability, onHei
   const handleReject = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     void offerAlarmService.stop();
+    void driverOverlay.hideOfferOverlay();
+    void dismissOfferNotificationsSafely();
     clearOffer();
   };
 
