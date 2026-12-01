@@ -24,6 +24,7 @@ import {
 import { Input } from '../../../presentation/components/ui/Input';
 import { Button } from '../../../presentation/components/ui/Button';
 import { CircleIconButton } from '../../../presentation/components/ui/CircleIconButton';
+import { MineralSurface } from '../../../presentation/components/ui/MineralSurface';
 import * as Haptics from 'expo-haptics';
 import { SkeletonBox } from '../../../presentation/components/ui/SkeletonBox';
 
@@ -152,7 +153,11 @@ export default function PayoutMethodScreen() {
             <>
               {/* Error Banner when loading payout method fails */}
               {payoutMethodError && !isLoadingPayoutMethod && (
-                <View className="rounded-3xl p-4 mb-5 bg-[#291216] border border-danger/35">
+                <MineralSurface
+                  tone="garnet"
+                  accent="rhodium"
+                  className="rounded-3xl p-4 mb-5 border-danger/35"
+                >
                   <View className="flex-row items-center mb-2">
                     <Ionicons name="alert-circle" size={20} color={THEME_COLORS.danger} />
                     <Text className="text-danger font-montserrat-bold text-sm ml-2">
@@ -174,11 +179,15 @@ export default function PayoutMethodScreen() {
                       Reintentar
                     </Text>
                   </TouchableOpacity>
-                </View>
+                </MineralSurface>
               )}
 
               {/* Info Banner */}
-              <View className="rounded-3xl p-4 mb-5 flex-row items-start bg-surface border border-charcoal">
+              <MineralSurface
+                tone="surface"
+                accent="rhodium"
+                className="rounded-3xl p-4 mb-5 flex-row items-start"
+              >
                 <View className="w-10 h-10 rounded-2xl bg-field border border-charcoal items-center justify-center mr-3">
                   <Ionicons name="shield-checkmark-outline" size={20} color={THEME_COLORS.gold} />
                 </View>
@@ -190,7 +199,7 @@ export default function PayoutMethodScreen() {
                     Asegurate de que los datos correspondan a una cuenta bancaria o virtual activa a tu nombre.
                   </Text>
                 </View>
-              </View>
+              </MineralSurface>
 
               {/* Selector CBU / CVU */}
               <View className="mb-5">
@@ -210,7 +219,7 @@ export default function PayoutMethodScreen() {
                         }}
                         className={`flex-1 h-12 rounded-full border items-center justify-center ${
                           value === 'CVU'
-                            ? 'bg-[#241E11] border-gold'
+                            ? 'bg-warning-surface border-gold'
                             : 'bg-field border-charcoal'
                         }`}
                         accessibilityRole="button"
@@ -233,7 +242,7 @@ export default function PayoutMethodScreen() {
                         }}
                         className={`flex-1 h-12 rounded-full border items-center justify-center ${
                           value === 'CBU'
-                            ? 'bg-[#241E11] border-gold'
+                            ? 'bg-warning-surface border-gold'
                             : 'bg-field border-charcoal'
                         }`}
                         accessibilityRole="button"

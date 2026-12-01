@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Dimensions } from 'react-native';
+import { Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Gesture, GestureDetector, TouchableOpacity } from 'react-native-gesture-handler';
@@ -9,6 +9,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import { THEME_COLORS } from '../../../core/constants/theme';
+import { MineralSurface } from '../ui/MineralSurface';
 
 interface MapControlsDockProps {
   isPolyline: boolean;
@@ -90,7 +91,11 @@ export const MapControlsDock = ({
         className="absolute right-4 z-40 items-center"
         style={animatedStyle}
       >
-        <View className="w-[50px] bg-surface rounded-full border border-charcoal items-center py-2.5 shadow-2xl shadow-black/70">
+        <MineralSurface
+          tone="surface"
+          accent="rhodium"
+          className="w-[50px] rounded-full items-center py-2.5"
+        >
           {/* Button 1: Toggle Route Polyline */}
           <TouchableOpacity
             activeOpacity={0.75}
@@ -144,7 +149,7 @@ export const MapControlsDock = ({
               color={THEME_COLORS.gold}
             />
           </TouchableOpacity>
-        </View>
+        </MineralSurface>
       </Animated.View>
     </GestureDetector>
   );

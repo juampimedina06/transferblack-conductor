@@ -28,6 +28,7 @@ import { useDriverTripStore } from '../../trip/store/useDriverTripStore';
 import { DocumentExpirationBlockModal } from '../compliance/DocumentExpirationBlockModal';
 import { TermsAcceptanceModal } from '../legal/TermsAcceptanceModal';
 import { TripOfferCard } from '../trip/TripOfferCard';
+import { MineralSurface } from '../ui/MineralSurface';
 import { VisualGradient } from '../ui/VisualGradient';
 import { THEME_COLORS } from '../../../core/constants/theme';
 
@@ -293,20 +294,7 @@ export const ConnectionBottomSheet = ({ isAvailable, onToggleAvailability, onHei
       className="absolute bottom-0 left-0 right-0 z-50 px-3"
       style={{ paddingBottom: Math.max(insets.bottom, 14) }}
     >
-      <View className="w-full rounded-[28px] bg-surface border border-charcoal overflow-hidden shadow-2xl shadow-black">
-        <VisualGradient tone="sheet" />
-
-        {/* Subtle Top Accent Line */}
-        <View
-          className={`absolute top-0 left-10 right-10 h-[1.5px] pointer-events-none ${
-            isAvailable
-              ? isSuspended
-                ? 'bg-gold/70'
-                : 'bg-success/70'
-              : 'bg-gold/80'
-          }`}
-        />
-
+      <MineralSurface tone="sheet" accent="gold" className="w-full rounded-[28px]">
         <View className="w-full px-5 pt-5 pb-4">
           {/* Top Status Row */}
           <View className="flex-row items-center">
@@ -500,7 +488,7 @@ export const ConnectionBottomSheet = ({ isAvailable, onToggleAvailability, onHei
             </View>
           )}
         </View>
-      </View>
+      </MineralSurface>
 
       {/* Modal bloqueante por documentación vencida */}
       <DocumentExpirationBlockModal

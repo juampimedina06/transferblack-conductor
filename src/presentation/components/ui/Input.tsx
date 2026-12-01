@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TextInputProps, TouchableOpacity } from 'react-native';
+import { StyleSheet, View, Text, TextInput, TextInputProps, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { THEME_COLORS } from '../../../core/constants/theme';
+import { VisualGradient } from './VisualGradient';
 
 interface InputProps extends TextInputProps {
   label?: string;
@@ -14,6 +15,7 @@ export const Input = React.forwardRef<React.ComponentRef<typeof TextInput>, Inpu
   error,
   isPassword,
   secureTextEntry,
+  editable = true,
   onFocus,
   onBlur,
   ...props
@@ -24,20 +26,38 @@ export const Input = React.forwardRef<React.ComponentRef<typeof TextInput>, Inpu
 
   const isPasswordField = isPassword || secureTextEntry;
   const isSecure = isPasswordField ? !isPasswordVisible : false;
+  const isDisabled = editable === false;
 
   return (
     <View className="mb-5">
-      {label && <Text className="mb-2 text-base font-montserrat-bold text-platinum">{label}</Text>}
+      {label ? (
+        <Text className="mb-2 text-sm font-montserrat-semibold text-platinum">{label}</Text>
+      ) : null}
       <View
-        className={`h-[52px] flex-row items-center rounded-2xl border px-4 ${
-          error ? 'border-danger bg-danger/10' : isFocused ? 'border-gold bg-field' : 'border-charcoal bg-field'
+        className={`relative h-[52px] flex-row items-center overflow-hidden rounded-2xl px-4 ${
+          error
+            ? 'border-[1.5px] border-danger bg-danger-surface'
+            : isDisabled
+              ? 'border border-charcoal bg-surface'
+              : isFocused
+                ? 'border-[1.5px] border-gold bg-field'
+                : 'border border-charcoal bg-field'
         }`}
       >
+        {!error && !isDisabled ? <VisualGradient tone="field" /> : null}
+        {error ? <VisualGradient tone="garnet" /> : null}
+        <View pointerEvents="none" style={styles.innerTopShadow} />
+
         <TextInput
           ref={ref}
           {...props}
-          className="flex-1 h-full text-base text-white font-montserrat pr-2 py-0"
+          editable={editable}
+          className={`flex-1 h-full text-base font-montserrat pr-2 py-0 ${
+            isDisabled ? 'text-ash' : 'text-platinum'
+          }`}
           placeholderTextColor={props.placeholderTextColor ?? THEME_COLORS.ash}
+          selectionColor={THEME_COLORS.gold}
+          cursorColor={THEME_COLORS.gold}
           secureTextEntry={isSecure}
           selection={props.selection ?? selection}
           onSelectionChange={(e) => {
@@ -54,7 +74,7 @@ export const Input = React.forwardRef<React.ComponentRef<typeof TextInput>, Inpu
           }}
           style={[{ paddingVertical: 0, textAlignVertical: 'center', includeFontPadding: false }, props.style]}
         />
-        {isPasswordField && (
+        {isPasswordField ? (
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={isPasswordVisible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
@@ -69,16 +89,31 @@ export const Input = React.forwardRef<React.ComponentRef<typeof TextInput>, Inpu
           >
             <Ionicons
               name={isPasswordVisible ? 'eye-off-outline' : 'eye-outline'}
-              size={22}
-              color={THEME_COLORS.ash}
+              size={20}
+              color={isFocused ? THEME_COLORS.gold : THEME_COLORS.ash}
             />
           </TouchableOpacity>
-        )}
+        ) : null}
       </View>
-      {error && <Text className="mt-1 text-xs text-red-400 font-montserrat">{error}</Text>}
+      {error ? (
+        <View className="mt-1.5 flex-row items-center gap-1.5">
+          <Ionicons name="alert-circle-outline" size={14} color={THEME_COLORS.danger} />
+          <Text className="text-xs text-danger font-montserrat-medium flex-1">{error}</Text>
+        </View>
+      ) : null}
     </View>
   );
 });
 
 Input.displayName = 'Input';
 
+const styles = StyleSheet.create({
+  innerTopShadow: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.28)',
+  },
+});

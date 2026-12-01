@@ -15,8 +15,6 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-
 import { THEME_COLORS } from '../../../core/constants/theme';
 import {
   TripOfferPayload,
@@ -24,7 +22,10 @@ import {
   getPaymentMethodInfo,
 } from '../../../core/trip/interface/trip.interface';
 import { useOfferTimer } from '../../trip/hooks/useOfferTimer';
-import { VisualGradient } from '../ui/VisualGradient';
+import { MetallicAvatarRing } from '../ui/MetallicAvatarRing';
+import { MetallicDivider } from '../ui/MetallicDivider';
+import { MineralSurface } from '../ui/MineralSurface';
+import { StatusPill } from '../ui/StatusPill';
 import { AppleIntelligenceOfferAura } from './ui/AppleIntelligenceOfferAura';
 
 export interface TripOfferCardProps {
@@ -154,16 +155,18 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
 
   if (isLoading) {
     return (
-      <View
+      <MineralSurface
+        tone="sheet"
+        accent="rhodium"
         onLayout={(e) => onHeightChange?.(e.nativeEvent.layout.height)}
-        className="absolute bottom-0 left-0 right-0 w-full z-50 rounded-t-[28px] border-t border-charcoal bg-surface px-5 pt-3"
+        className="absolute bottom-0 left-0 right-0 w-full z-50 rounded-t-[28px] border-b-0 px-5 pt-3"
         style={{ paddingBottom: Math.max(bottomInset, 20) }}
       >
         <View className="w-10 h-1 bg-charcoal rounded-full self-center mb-4" />
         <View className="w-32 h-4 bg-field rounded-md mb-2" />
         <View className="w-48 h-11 bg-field rounded-lg mb-4" />
         <View className="w-full h-14 bg-field rounded-full" />
-      </View>
+      </MineralSurface>
     );
   }
 
@@ -176,11 +179,14 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
         onLayout={(e) => onHeightChange?.(e.nativeEvent.layout.height)}
         entering={reduceMotion ? FadeIn : FadeInDown.duration(220)}
         exiting={reduceMotion ? undefined : FadeOutDown.duration(180)}
-        className="absolute bottom-0 left-0 right-0 w-full z-50 rounded-t-[28px] border-t border-charcoal bg-surface px-5 pt-3 shadow-2xl overflow-hidden"
-        style={{ paddingBottom: Math.max(bottomInset, 18) }}
+        className="absolute bottom-0 left-0 right-0 w-full z-50"
       >
-        <VisualGradient tone="sheet" />
-
+        <MineralSurface
+          tone="sheet"
+          accent="gold"
+          className="w-full rounded-t-[28px] border-b-0 px-5 pt-3"
+          style={{ paddingBottom: Math.max(bottomInset, 18) }}
+        >
         {/* Handle sutil */}
         <View className="w-11 h-1 rounded-full bg-charcoal self-center mb-3.5" />
 
@@ -194,14 +200,20 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
               {isScheduledOffer && (
                 <View className="flex-row items-center bg-field border border-charcoal px-2 py-0.5 rounded-full">
                   <Ionicons name="calendar-outline" size={10} color={THEME_COLORS.gold} />
-                  <Text className="font-montserrat-semibold text-[10px] text-gold ml-1">
+                  <Text
+                    className="font-montserrat-semibold text-[10px] text-gold ml-1"
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
                     {scheduledTimeLabel ? `Reserva ${scheduledTimeLabel}` : 'Reserva'}
                   </Text>
                 </View>
               )}
               {queueCount > 0 && (
                 <View className="bg-field border border-charcoal px-2 py-0.5 rounded-full">
-                  <Text className="font-montserrat-semibold text-[10px] text-platinum">
+                  <Text
+                    className="font-montserrat-semibold text-[10px] text-platinum"
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
                     +{queueCount}
                   </Text>
                 </View>
@@ -227,28 +239,18 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
 
           <View className="items-end">
             {/* Píldora de método de pago */}
-            <View
-              className={`px-3.5 py-1 rounded-full border mb-2 ${
-                isCashOffer
-                  ? 'bg-success/10 border-success/45'
-                  : 'bg-gold/10 border-gold/45'
-              }`}
-            >
-              <Text
-                className={`font-montserrat-bold text-[11px] uppercase tracking-[1.2px] ${
-                  isCashOffer ? 'text-success' : 'text-gold'
-                }`}
-              >
-                {isCashOffer ? 'Efectivo' : 'Pago Digital'}
-              </Text>
-            </View>
+            <StatusPill
+              label={isCashOffer ? 'Efectivo' : 'Pago Digital'}
+              variant={isCashOffer ? 'emerald' : 'rhodium'}
+              className="mb-2"
+            />
 
             {/* Píldora de categoría VIP */}
-            <View className="flex-row items-center px-3 py-1 rounded-full bg-gold/10 border border-gold/40 mb-1.5">
-              <Text className="font-montserrat-bold text-[11px] tracking-[1.2px] text-gold uppercase">
-                {categoryLabel}
-              </Text>
-            </View>
+            <StatusPill
+              label={categoryLabel}
+              variant="electrum"
+              className="mb-1.5"
+            />
 
             {/* Contador de vigencia */}
             <Text
@@ -264,18 +266,7 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
         </View>
 
         {/* Divisor dorado con degradé */}
-        <View className="w-full h-[2px] my-4">
-          <Svg width="100%" height="2">
-            <Defs>
-              <LinearGradient id="offer-gold-divider" x1="0%" y1="0%" x2="100%" y2="0%">
-                <Stop offset="0%" stopColor={THEME_COLORS.gold} stopOpacity="0" />
-                <Stop offset="50%" stopColor="#F3E5AB" stopOpacity="0.9" />
-                <Stop offset="100%" stopColor={THEME_COLORS.gold} stopOpacity="0" />
-              </LinearGradient>
-            </Defs>
-            <Rect width="100%" height="2" fill="url(#offer-gold-divider)" />
-          </Svg>
-        </View>
+        <MetallicDivider tone="gold" className="my-4" />
 
         {/* 2. LÍNEA DE TIEMPO VERTICAL UNIFICADA */}
         <View className="mb-4">
@@ -375,10 +366,12 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
         {/* 3. PASAJERO */}
         <View className="flex-row items-center justify-between mb-5">
           <View className="flex-row items-center flex-1 mr-2">
-            <View className="w-11 h-11 rounded-full bg-field border border-charcoal items-center justify-center mr-3">
-              <Text className="text-platinum font-montserrat-bold text-sm">
-                {passengerInitial}
-              </Text>
+            <View className="mr-3">
+              <MetallicAvatarRing size={44} active={true}>
+                <Text className="text-platinum font-montserrat-bold text-sm">
+                  {passengerInitial}
+                </Text>
+              </MetallicAvatarRing>
             </View>
             <View className="flex-1">
               <Text
@@ -399,11 +392,7 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
             </View>
           </View>
 
-          <View className="px-3.5 py-1.5 rounded-full bg-surface border border-gold/45">
-            <Text className="font-montserrat-semibold text-xs text-gold">
-              Verificado
-            </Text>
-          </View>
+          <StatusPill label="Verificado" variant="rhodium" />
         </View>
 
         {/* 4. BOTONES INFERIORES: OMITIR + ACEPTAR VIAJE VIP */}
@@ -460,6 +449,7 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
             )}
           </TouchableOpacity>
         </View>
+        </MineralSurface>
       </Animated.View>
     </>
   );

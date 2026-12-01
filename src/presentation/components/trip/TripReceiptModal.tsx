@@ -15,7 +15,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Trip, getPaymentMethodInfo } from '../../../core/trip/interface/trip.interface';
 import { THEME_COLORS } from '../../../core/constants/theme';
 import { useDriverTripStore } from '../../trip/store/useDriverTripStore';
@@ -23,6 +22,10 @@ import { useWalletStore } from '../../wallet/store/useWalletStore';
 import { useSafetyStore } from '../../safety/store/useSafetyStore';
 import { ratePassenger } from '../../../core/trip/actions/trip.actions';
 import { CircleIconButton } from '../ui/CircleIconButton';
+import { MetallicAvatarRing } from '../ui/MetallicAvatarRing';
+import { MetallicDivider } from '../ui/MetallicDivider';
+import { MineralSurface } from '../ui/MineralSurface';
+import { StatusPill } from '../ui/StatusPill';
 import { VisualGradient } from '../ui/VisualGradient';
 import { IncidentReportModal } from './IncidentReportModal';
 
@@ -206,13 +209,13 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
 
               {/* Tarjeta principal de cobro */}
               {isCash ? (
-                <View className="w-full rounded-[28px] p-6 mb-5 items-center bg-[#0E1E19] border border-success/40">
+                <MineralSurface
+                  tone="emerald"
+                  accent="gold"
+                  className="w-full rounded-[28px] p-6 mb-5 items-center border-success/40"
+                >
                   {/* Badge superior */}
-                  <View className="px-4 py-1.5 rounded-full bg-success/10 border border-success/45 mb-4">
-                    <Text className="text-success font-montserrat-bold text-[11px] uppercase tracking-[1.4px]">
-                      Cobro en efectivo
-                    </Text>
-                  </View>
+                  <StatusPill label="Cobro en efectivo" variant="emerald" className="mb-4" />
 
                   {/* Título de cobro */}
                   <Text className="text-success font-montserrat-bold text-[11px] uppercase tracking-[1.4px] text-center">
@@ -231,16 +234,22 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
 
                   {/* Mensaje instructivo para el conductor */}
                   <View className="bg-success/10 border border-success/30 rounded-2xl px-4 py-3.5 w-full mt-2">
-                    <Text className="text-platinum font-montserrat text-[13px] text-center leading-5">
+                    <Text
+                      className="text-platinum font-montserrat text-[13px] text-center leading-5"
+                      style={{ fontVariant: ['tabular-nums'] }}
+                    >
                       {displayTollsAmount > 0
                         ? `Incluye $${displayTollsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })} en peajes y extras declarados. Cobrá el total antes de que descienda.`
                         : 'Cobrá este importe al pasajero antes de que descienda del vehículo.'}
                     </Text>
                   </View>
-                </View>
+                </MineralSurface>
               ) : (
-                <View className="w-full rounded-[28px] p-6 mb-5 bg-surface border border-charcoal overflow-hidden">
-                  <VisualGradient tone="surface" />
+                <MineralSurface
+                  tone="surface"
+                  accent="gold"
+                  className="w-full rounded-[28px] p-6 mb-5"
+                >
                   <View className="flex-row items-center mb-3">
                     <View className="w-12 h-12 rounded-2xl bg-field border border-charcoal items-center justify-center mr-3.5">
                       <Ionicons name="card-outline" size={24} color={THEME_COLORS.gold} />
@@ -260,13 +269,15 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
                   <Text className="text-success font-montserrat-semibold text-xs">
                     Pago electrónico acreditado. No cobrar al pasajero.
                   </Text>
-                </View>
+                </MineralSurface>
               )}
 
               {/* Tarjeta de desglose y ganancia neta */}
-              <View className="w-full rounded-[28px] p-5 mb-6 bg-surface border border-gold/30 overflow-hidden">
-                <VisualGradient tone="benefit" />
-
+              <MineralSurface
+                tone="benefit"
+                accent="gold"
+                className="w-full rounded-[28px] p-5 mb-6 border-gold/30"
+              >
                 <View className="flex-row items-center justify-between bg-field p-4 rounded-2xl border border-charcoal">
                   <View className="flex-1 mr-3">
                     <Text className="text-ash font-montserrat-semibold text-[11px] tracking-[1.2px] uppercase">
@@ -285,18 +296,7 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
                 </View>
 
                 {/* Divisor dorado con degradé */}
-                <View className="w-full h-[2px] my-4">
-                  <Svg width="100%" height="2">
-                    <Defs>
-                      <LinearGradient id="receipt-gold-divider" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <Stop offset="0%" stopColor={THEME_COLORS.gold} stopOpacity="0" />
-                        <Stop offset="50%" stopColor="#F3E5AB" stopOpacity="0.9" />
-                        <Stop offset="100%" stopColor={THEME_COLORS.gold} stopOpacity="0" />
-                      </LinearGradient>
-                    </Defs>
-                    <Rect width="100%" height="2" fill="url(#receipt-gold-divider)" />
-                  </Svg>
-                </View>
+                <MetallicDivider tone="gold" className="my-4" />
 
                 {/* Line items */}
                 <View className="w-full gap-3">
@@ -361,7 +361,7 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
                     </Text>
                   </View>
                 </View>
-              </View>
+              </MineralSurface>
 
               {/* Footer buttons */}
               <View className="w-full mt-auto pb-4">
@@ -418,12 +418,18 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
               </View>
 
               {/* Rating Card */}
-              <View className="w-full rounded-[28px] p-6 mb-4 bg-surface border border-charcoal">
+              <MineralSurface
+                tone="surface"
+                accent="rhodium"
+                className="w-full rounded-[28px] p-6 mb-4"
+              >
                 <View className="items-center mb-4">
-                  <View className="w-16 h-16 rounded-full bg-field border border-charcoal items-center justify-center mb-3">
-                    <Text className="text-platinum font-montserrat-bold text-xl">
-                      {passengerInitial}
-                    </Text>
+                  <View className="mb-3">
+                    <MetallicAvatarRing size={64} active={true}>
+                      <Text className="text-platinum font-montserrat-bold text-xl">
+                        {passengerInitial}
+                      </Text>
+                    </MetallicAvatarRing>
                   </View>
                   <Text className="text-platinum font-montserrat-bold text-base text-center">
                     {passengerName}
@@ -467,17 +473,21 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
 
                 {/* Error banner if submission failed */}
                 {submitError && (
-                  <View className="w-full bg-danger/10 border border-danger/40 rounded-2xl p-3 mt-3 flex-row items-center">
+                  <View className="w-full bg-danger-surface border border-danger/40 rounded-2xl p-3 mt-3 flex-row items-center">
                     <Ionicons name="alert-circle" size={16} color={THEME_COLORS.danger} />
                     <Text className="text-danger font-montserrat text-xs ml-2 flex-1">
                       {submitError}
                     </Text>
                   </View>
                 )}
-              </View>
+              </MineralSurface>
 
               {/* Bloqueo de pasajero card */}
-              <View className="flex-row items-center justify-between p-4 rounded-[22px] bg-surface border border-charcoal mb-4">
+              <MineralSurface
+                tone="surface"
+                accent="rhodium"
+                className="flex-row items-center justify-between p-4 rounded-[22px] mb-4"
+              >
                 <View className="flex-1 mr-3">
                   <Text className="text-platinum font-montserrat-bold text-sm">
                     Bloquear emparejamientos futuros
@@ -495,19 +505,26 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
                   trackColor={{ false: THEME_COLORS.field, true: THEME_COLORS.danger }}
                   thumbColor={THEME_COLORS.platinum}
                 />
-              </View>
+              </MineralSurface>
 
               {/* Acceso a Reporte de Incidente / Daños */}
               <TouchableOpacity
                 onPress={() => setIsIncidentModalVisible(true)}
-                className="w-full py-4 px-5 rounded-[22px] border border-danger/35 bg-[#2A1216] flex-row items-center justify-between mb-6"
+                activeOpacity={0.85}
+                className="w-full mb-6"
                 accessibilityRole="button"
                 accessibilityLabel="Reportar incidente o pasajero conflictivo"
               >
-                <Text className="text-platinum font-montserrat-medium text-sm flex-1 pr-3 leading-5">
-                  ¿Hubo agresión, suciedad o daños?
-                </Text>
-                <Text className="text-danger font-montserrat-bold text-sm">Reportar →</Text>
+                <MineralSurface
+                  tone="garnet"
+                  accent="rhodium"
+                  className="w-full py-4 px-5 rounded-[22px] border-danger/35 flex-row items-center justify-between"
+                >
+                  <Text className="text-platinum font-montserrat-medium text-sm flex-1 pr-3 leading-5">
+                    ¿Hubo agresión, suciedad o daños?
+                  </Text>
+                  <Text className="text-danger font-montserrat-bold text-sm">Reportar →</Text>
+                </MineralSurface>
               </TouchableOpacity>
 
               {/* Footer 56px Ergonomic Pill Button */}

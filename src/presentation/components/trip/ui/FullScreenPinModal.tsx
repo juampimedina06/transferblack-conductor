@@ -20,6 +20,8 @@ import * as Haptics from 'expo-haptics';
 
 import { THEME_COLORS } from '../../../../core/constants/theme';
 import { CircleIconButton } from '../../ui/CircleIconButton';
+import { MineralSurface } from '../../ui/MineralSurface';
+import { StatusPill } from '../../ui/StatusPill';
 import { VisualGradient } from '../../ui/VisualGradient';
 
 export interface FullScreenPinModalProps {
@@ -145,12 +147,11 @@ export const FullScreenPinModal: React.FC<FullScreenPinModalProps> = ({
         >
           {/* Top Bar */}
           <View className="flex-row items-center justify-between">
-            <View className="flex-row items-center bg-gold/10 px-3.5 py-1.5 rounded-full border border-gold/45">
-              <Ionicons name="shield-outline" size={14} color={THEME_COLORS.gold} />
-              <Text className="font-montserrat-bold text-[11px] tracking-[1.2px] text-gold uppercase ml-1.5">
-                Validación de seguridad
-              </Text>
-            </View>
+            <StatusPill
+              label="Validación de seguridad"
+              variant="rhodium"
+              icon={<Ionicons name="shield-outline" size={14} color={THEME_COLORS.gold} />}
+            />
 
             <CircleIconButton
               icon="close"
@@ -162,9 +163,13 @@ export const FullScreenPinModal: React.FC<FullScreenPinModalProps> = ({
           {/* Contenido Central: Títulos + PIN Boxes */}
           <View className="items-center my-auto py-6">
             {/* Ícono de PIN */}
-            <View className="w-20 h-20 rounded-3xl bg-surface border border-gold/35 items-center justify-center mb-6">
+            <MineralSurface
+              tone="surface"
+              accent="gold"
+              className="w-20 h-20 rounded-3xl border-gold/35 items-center justify-center mb-6"
+            >
               <Ionicons name="keypad" size={34} color={THEME_COLORS.gold} />
-            </View>
+            </MineralSurface>
 
             <Text className="font-display text-2xl text-platinum text-center tracking-tight mb-2.5">
               Ingresá el PIN del viaje
@@ -192,9 +197,10 @@ export const FullScreenPinModal: React.FC<FullScreenPinModalProps> = ({
                     keyboardType="number-pad"
                     maxLength={1}
                     selectTextOnFocus
+                    style={{ fontVariant: ['tabular-nums'] }}
                     className={`w-[68px] h-[82px] rounded-2xl border font-display text-3xl text-platinum text-center ${
                       isError
-                        ? 'border-danger bg-danger/10'
+                        ? 'border-danger bg-danger-surface'
                         : digit || isFirstEmpty
                           ? 'border-gold bg-surface'
                           : 'border-charcoal bg-surface'
@@ -212,8 +218,11 @@ export const FullScreenPinModal: React.FC<FullScreenPinModalProps> = ({
           </View>
 
           {/* Tarjeta inferior: Llamar / Mensaje + Iniciar viaje + Badge */}
-          <View className="w-full rounded-[28px] bg-surface border border-charcoal p-5 overflow-hidden">
-            <VisualGradient tone="sheet" />
+          <MineralSurface
+            tone="sheet"
+            accent="gold"
+            className="w-full rounded-[28px] p-5"
+          >
 
             {/* Acceso Rápido al Pasajero (Llamar / Mensaje) */}
             <View className="flex-row items-center gap-3 mb-4">
@@ -276,11 +285,7 @@ export const FullScreenPinModal: React.FC<FullScreenPinModalProps> = ({
             {/* Badge inferior */}
             {!isComplete && (
               <View className="items-center mt-3.5">
-                <View className="px-4 py-1.5 rounded-full bg-gold/10 border border-gold/45">
-                  <Text className="font-montserrat-bold text-[10px] tracking-[1.3px] text-gold uppercase">
-                    PIN requerido para iniciar
-                  </Text>
-                </View>
+                <StatusPill label="PIN requerido para iniciar" variant="rhodium" />
               </View>
             )}
 
@@ -294,7 +299,7 @@ export const FullScreenPinModal: React.FC<FullScreenPinModalProps> = ({
                 Volver al mapa
               </Text>
             </TouchableOpacity>
-          </View>
+          </MineralSurface>
         </ScrollView>
     </KeyboardAvoidingView>
   </Modal>

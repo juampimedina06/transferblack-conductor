@@ -1,11 +1,10 @@
 import React from 'react';
-import { Platform, StyleSheet, View, Text } from 'react-native';
-import { BlurView } from 'expo-blur';
+import { View, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Trip } from '../../../core/trip/interface/trip.interface';
 import { THEME_COLORS } from '../../../core/constants/theme';
 import { useCourtesyTimer } from '../../trip/hooks/useCourtesyTimer';
-import { VisualGradient } from '../ui/VisualGradient';
+import { MineralSurface } from '../ui/MineralSurface';
 
 interface ActiveTripTopHeaderProps {
   trip: Trip;
@@ -86,16 +85,11 @@ export const ActiveTripTopHeader: React.FC<ActiveTripTopHeaderProps> = ({ trip }
 
   return (
     <View className="w-full px-4 pt-2">
-      <View className="w-full rounded-[24px] bg-surface border border-charcoal px-4 py-3.5 shadow-2xl shadow-black flex-row items-center relative overflow-hidden">
-        {Platform.OS === 'ios' && (
-          <BlurView
-            intensity={65}
-            tint="dark"
-            style={StyleSheet.absoluteFill}
-          />
-        )}
-        <VisualGradient tone="surface" />
-
+      <MineralSurface
+        tone="surface"
+        accent="rhodium"
+        className="w-full rounded-[24px] px-4 py-3.5 flex-row items-center"
+      >
         {/* Sculpted Maneuver Icon Box */}
         <View
           className={`w-12 h-12 rounded-2xl border ${iconBoxClasses} items-center justify-center mr-3.5`}
@@ -140,7 +134,7 @@ export const ActiveTripTopHeader: React.FC<ActiveTripTopHeaderProps> = ({ trip }
             {badgeValue}
           </Text>
         </View>
-      </View>
+      </MineralSurface>
     </View>
   );
 };

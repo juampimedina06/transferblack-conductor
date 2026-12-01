@@ -14,7 +14,6 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { transferApi } from '@/core/api/transferApi';
 import type { UserProfileResponse } from '@/core/auth/interface/auth.interface';
@@ -32,6 +31,10 @@ import { DriverDocumentsModal } from '@/presentation/components/compliance/Drive
 import { DeleteAccountModal } from '@/presentation/components/profile/DeleteAccountModal';
 import { CircleIconButton } from '@/presentation/components/ui/CircleIconButton';
 import { Button } from '@/presentation/components/ui/Button';
+import { MetallicAvatarRing } from '@/presentation/components/ui/MetallicAvatarRing';
+import { MetallicDivider } from '@/presentation/components/ui/MetallicDivider';
+import { MineralSurface } from '@/presentation/components/ui/MineralSurface';
+import { StatusPill } from '@/presentation/components/ui/StatusPill';
 import { usePushNotifications } from '@/presentation/hooks/usePushNotifications';
 import { useProfileAvatar } from '@/presentation/profile/hooks/useProfileAvatar';
 import {
@@ -246,19 +249,26 @@ export default function DriverProfileScreen() {
           ? 'Por vencer'
           : 'Al día';
 
-  const documentCardStyle =
+  const documentCardStyle: {
+    tone: 'garnet' | 'amber' | 'emerald';
+    border: string;
+    label: string;
+  } =
     complianceStatus === 'suspended_documents'
       ? {
-          container: 'bg-[#291216] border-danger/40',
+          tone: 'garnet',
+          border: 'border-danger/40',
           label: 'text-danger',
         }
       : hasActiveGraceDocs || complianceStatus === 'expiring_soon'
         ? {
-            container: 'bg-[#261E0F] border-gold/40',
-            label: 'text-gold',
+            tone: 'amber',
+            border: 'border-warning/40',
+            label: 'text-warning',
           }
         : {
-            container: 'bg-[#0B261C] border-success/35',
+            tone: 'emerald',
+            border: 'border-success/35',
             label: 'text-success',
           };
 
@@ -290,8 +300,12 @@ export default function DriverProfileScreen() {
           <ProfileSkeleton />
         ) : error ? (
           <View className="flex-1 items-center justify-center px-6">
-            <View className="rounded-3xl p-6 bg-surface border border-charcoal items-center w-full max-w-[340px]">
-              <View className="w-12 h-12 rounded-2xl bg-danger/10 border border-danger/30 items-center justify-center">
+            <MineralSurface
+              tone="surface"
+              accent="rhodium"
+              className="rounded-3xl p-6 items-center w-full max-w-[340px]"
+            >
+              <View className="w-12 h-12 rounded-2xl bg-danger-surface border border-danger/35 items-center justify-center">
                 <Ionicons name="alert-circle-outline" size={26} color={THEME_COLORS.danger} />
               </View>
               <Text className="text-platinum font-display text-lg mt-4 mb-1.5 text-center">
@@ -306,7 +320,7 @@ export default function DriverProfileScreen() {
                   void refetch();
                 }}
               />
-            </View>
+            </MineralSurface>
           </View>
         ) : (
           <ScrollView
@@ -334,8 +348,8 @@ export default function DriverProfileScreen() {
                 accessibilityLabel="Cambiar foto de perfil"
                 className="relative mr-4"
               >
-                <View className="w-[84px] h-[84px] rounded-full p-[2px] border-2 border-gold bg-surface overflow-hidden items-center justify-center">
-                  <View className="w-full h-full rounded-full overflow-hidden items-center justify-center relative">
+                <MetallicAvatarRing size={84} active>
+                  <View className="w-full h-full items-center justify-center relative">
                     <ProfileAvatarImage
                       avatarUrl={avatarUrl}
                       expiresAt={user?.avatar_url_expires_at}
@@ -349,7 +363,7 @@ export default function DriverProfileScreen() {
                       </View>
                     )}
                   </View>
-                </View>
+                </MetallicAvatarRing>
 
                 <View className="absolute -bottom-0.5 -right-0.5 bg-gold border-2 border-obsidian w-8 h-8 rounded-full items-center justify-center">
                   <Ionicons name="camera-outline" size={15} color={THEME_COLORS.obsidian} />
@@ -392,22 +406,15 @@ export default function DriverProfileScreen() {
             </View>
 
             {/* Línea divisoria dorada con degradé */}
-            <View className="w-full h-[1px] mb-5">
-              <Svg width="100%" height="1">
-                <Defs>
-                  <LinearGradient id="profile-gold-divider" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <Stop offset="0%" stopColor={THEME_COLORS.gold} stopOpacity="0" />
-                    <Stop offset="50%" stopColor={THEME_COLORS.gold} stopOpacity="0.65" />
-                    <Stop offset="100%" stopColor={THEME_COLORS.gold} stopOpacity="0" />
-                  </LinearGradient>
-                </Defs>
-                <Rect x="0" y="0" width="100%" height="1" fill="url(#profile-gold-divider)" />
-              </Svg>
-            </View>
+            <MetallicDivider tone="gold" className="mb-5" />
 
             {/* Grilla 2 columnas: Calificación y Documentos */}
             <View className="flex-row gap-3 mb-4">
-              <View className="flex-1 rounded-3xl bg-surface border border-charcoal p-4 justify-between min-h-[136px]">
+              <MineralSurface
+                tone="benefit"
+                accent="gold"
+                className="flex-1 rounded-3xl p-4 justify-between min-h-[136px]"
+              >
                 <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px]">
                   CALIFICACIÓN
                 </Text>
@@ -427,10 +434,13 @@ export default function DriverProfileScreen() {
                   />
                 </View>
 
-                <Text className="text-ash font-montserrat text-xs">
+                <Text
+                  className="text-ash font-montserrat text-xs"
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
                   {ratingCount} {ratingCount === 1 ? 'evaluación' : 'evaluaciones'}
                 </Text>
-              </View>
+              </MineralSurface>
 
               <TouchableOpacity
                 activeOpacity={0.8}
@@ -440,22 +450,28 @@ export default function DriverProfileScreen() {
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={`Documentos: ${documentStatusLabel}`}
-                className={`flex-1 rounded-3xl border p-4 justify-between min-h-[136px] ${documentCardStyle.container}`}
+                className="flex-1"
               >
-                <View className="flex-row items-center justify-between">
-                  <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px]">
-                    DOCUMENTOS
+                <MineralSurface
+                  tone={documentCardStyle.tone}
+                  accent="rhodium"
+                  className={`flex-1 rounded-3xl p-4 justify-between min-h-[136px] ${documentCardStyle.border}`}
+                >
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px]">
+                      DOCUMENTOS
+                    </Text>
+                    <Ionicons name="chevron-forward" size={16} color={THEME_COLORS.platinum} />
+                  </View>
+
+                  <Text className={`font-montserrat-bold text-xl my-1 ${documentCardStyle.label}`}>
+                    {documentStatusLabel}
                   </Text>
-                  <Ionicons name="chevron-forward" size={16} color={THEME_COLORS.platinum} />
-                </View>
 
-                <Text className={`font-montserrat-bold text-xl my-1 ${documentCardStyle.label}`}>
-                  {documentStatusLabel}
-                </Text>
-
-                <Text className="text-ash font-montserrat text-xs leading-4">
-                  Licencia, seguro y habilitaciones
-                </Text>
+                  <Text className="text-ash font-montserrat text-xs leading-4">
+                    Licencia, seguro y habilitaciones
+                  </Text>
+                </MineralSurface>
               </TouchableOpacity>
             </View>
 
@@ -471,35 +487,31 @@ export default function DriverProfileScreen() {
                 onPress={handleSettingsPress}
                 accessibilityRole="button"
                 accessibilityLabel="Alertas y ajustes"
-                className="flex-1 rounded-3xl bg-surface border border-charcoal p-4 justify-between min-h-[144px]"
+                className="flex-1"
               >
-                <View className="flex-row items-center justify-between">
-                  <Ionicons name="notifications-outline" size={20} color={THEME_COLORS.ash} />
-                  <View
-                    className={`px-2.5 py-1 rounded-full border ${
-                      isPushRegistered
-                        ? 'bg-[#0B261C] border-success/40'
-                        : 'bg-[#261E0F] border-gold/40'
-                    }`}
-                  >
-                    <Text
-                      className={`font-montserrat-bold text-[10px] tracking-wider uppercase ${
-                        isPushRegistered ? 'text-success' : 'text-gold'
-                      }`}
-                    >
-                      {isPushRegistered ? 'ACTIVAS' : 'AJUSTAR'}
+                <MineralSurface
+                  tone="surface"
+                  accent="rhodium"
+                  className="flex-1 rounded-3xl p-4 justify-between min-h-[144px]"
+                >
+                  <View className="flex-row items-center justify-between">
+                    <Ionicons name="notifications-outline" size={20} color={THEME_COLORS.ash} />
+                    <StatusPill
+                      label={isPushRegistered ? 'ACTIVAS' : 'AJUSTAR'}
+                      variant={isPushRegistered ? 'emerald' : 'amber'}
+                      className="px-2.5 py-0.5"
+                    />
+                  </View>
+
+                  <View className="mt-4">
+                    <Text className="text-platinum font-montserrat-bold text-[15px]">
+                      Alertas y ajustes
+                    </Text>
+                    <Text className="text-ash font-montserrat text-xs mt-1 leading-4">
+                      Sonido, vibración y navegación
                     </Text>
                   </View>
-                </View>
-
-                <View className="mt-4">
-                  <Text className="text-platinum font-montserrat-bold text-[15px]">
-                    Alertas y ajustes
-                  </Text>
-                  <Text className="text-ash font-montserrat text-xs mt-1 leading-4">
-                    Sonido, vibración y navegación
-                  </Text>
-                </View>
+                </MineralSurface>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -510,25 +522,31 @@ export default function DriverProfileScreen() {
                 }}
                 accessibilityRole="button"
                 accessibilityLabel="Soporte 24/7"
-                className="flex-1 rounded-3xl bg-surface border border-charcoal p-4 justify-between min-h-[144px]"
+                className="flex-1"
               >
-                <View className="flex-row items-center justify-between">
-                  <Ionicons name="headset-outline" size={20} color={THEME_COLORS.ash} />
-                  <View className="px-2.5 py-1 rounded-full bg-field border border-charcoal">
-                    <Text className="text-platinum font-montserrat-semibold text-[11px]">
-                      24/7
+                <MineralSurface
+                  tone="surface"
+                  accent="rhodium"
+                  className="flex-1 rounded-3xl p-4 justify-between min-h-[144px]"
+                >
+                  <View className="flex-row items-center justify-between">
+                    <Ionicons name="headset-outline" size={20} color={THEME_COLORS.ash} />
+                    <StatusPill
+                      label="24/7"
+                      variant="rhodium"
+                      className="px-2.5 py-0.5"
+                    />
+                  </View>
+
+                  <View className="mt-4">
+                    <Text className="text-platinum font-montserrat-bold text-[15px]">
+                      Soporte
+                    </Text>
+                    <Text className="text-ash font-montserrat text-xs mt-1 leading-4">
+                      Atención para conductores
                     </Text>
                   </View>
-                </View>
-
-                <View className="mt-4">
-                  <Text className="text-platinum font-montserrat-bold text-[15px]">
-                    Soporte
-                  </Text>
-                  <Text className="text-ash font-montserrat text-xs mt-1 leading-4">
-                    Atención para conductores
-                  </Text>
-                </View>
+                </MineralSurface>
               </TouchableOpacity>
             </View>
 
@@ -540,7 +558,7 @@ export default function DriverProfileScreen() {
                 disabled={isLoggingOut}
                 accessibilityRole="button"
                 accessibilityLabel="Cerrar sesión"
-                className={`w-full min-h-[56px] rounded-full bg-[#2B1419] border border-danger/35 flex-row items-center justify-center ${
+                className={`w-full min-h-[56px] rounded-full bg-danger-surface border border-danger/35 flex-row items-center justify-center ${
                   isLoggingOut ? 'opacity-60' : ''
                 }`}
               >

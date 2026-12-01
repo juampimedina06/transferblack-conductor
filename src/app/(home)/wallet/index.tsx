@@ -20,7 +20,10 @@ import {
 } from '../../../core/wallet/utils/wallet.utils';
 import { Button } from '../../../presentation/components/ui/Button';
 import { CircleIconButton } from '../../../presentation/components/ui/CircleIconButton';
+import { MetallicDivider } from '../../../presentation/components/ui/MetallicDivider';
+import { MineralSurface } from '../../../presentation/components/ui/MineralSurface';
 import { SkeletonBox } from '../../../presentation/components/ui/SkeletonBox';
+import { StatusPill, type StatusPillVariant } from '../../../presentation/components/ui/StatusPill';
 import { PayoutModal } from '../../../presentation/components/wallet/PayoutModal';
 import { useWalletStore } from '../../../presentation/wallet/store/useWalletStore';
 
@@ -191,6 +194,12 @@ export default function WalletScreen() {
     ? getNormalizedPayoutStatusMeta(summary.pending_payout.status)
     : null;
 
+  const pendingPayoutVariant: StatusPillVariant = pendingPayoutMeta?.isFailed
+    ? 'garnet'
+    : summary?.pending_payout?.status === 'completed' || summary?.pending_payout?.status === 'paid'
+      ? 'emerald'
+      : 'amber';
+
   const handleShowHowItWorks = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     Alert.alert(
@@ -245,7 +254,11 @@ export default function WalletScreen() {
       >
         {/* Error Banner with Retry */}
         {error && !summary && (
-          <View className="rounded-3xl p-5 mb-4 bg-[#291216] border border-danger/40">
+          <MineralSurface
+            tone="garnet"
+            accent="rhodium"
+            className="rounded-3xl p-5 mb-4 border-danger/40"
+          >
             <View className="flex-row items-center mb-2">
               <Ionicons name="alert-circle" size={20} color={THEME_COLORS.danger} />
               <Text className="text-danger font-montserrat-bold text-sm ml-2">
@@ -265,15 +278,15 @@ export default function WalletScreen() {
                 Reintentar
               </Text>
             </TouchableOpacity>
-          </View>
+          </MineralSurface>
         )}
 
         {/* Hero Balance / Debt Card */}
-        <View
-          className={`rounded-3xl p-6 mb-4 border ${
-            hasDebt
-              ? 'bg-[#291216] border-danger/35'
-              : 'bg-surface border-gold/30'
+        <MineralSurface
+          tone={hasDebt ? 'garnet' : 'benefit'}
+          accent="gold"
+          className={`rounded-3xl p-6 mb-4 ${
+            hasDebt ? 'border-danger/35' : 'border-gold/30'
           }`}
         >
           <View className="flex-row items-center justify-between mb-3">
@@ -285,19 +298,10 @@ export default function WalletScreen() {
               {hasDebt ? 'SALDO ACTUAL · DEUDA' : 'SALDO DISPONIBLE'}
             </Text>
 
-            {hasDebt ? (
-              <View className="px-3 py-1 rounded-full bg-danger/10 border border-danger/35">
-                <Text className="text-danger font-montserrat-bold text-[10px] tracking-[1px] uppercase">
-                  {isRestricted ? 'BLOQUEANTE' : 'PENDIENTE'}
-                </Text>
-              </View>
-            ) : (
-              <View className="px-3 py-1 rounded-full bg-success/10 border border-success/35">
-                <Text className="text-success font-montserrat-bold text-[10px] tracking-[1px] uppercase">
-                  AL DÍA
-                </Text>
-              </View>
-            )}
+            <StatusPill
+              label={hasDebt ? (isRestricted ? 'BLOQUEANTE' : 'PENDIENTE') : 'AL DÍA'}
+              variant={hasDebt ? (isRestricted ? 'garnet' : 'amber') : 'emerald'}
+            />
           </View>
 
           <Text
@@ -309,7 +313,10 @@ export default function WalletScreen() {
             {hasDebt ? formatArs(balance) : formatArs(availableBalance)}
           </Text>
 
-          <Text className="text-platinum/85 font-montserrat text-sm leading-5">
+          <Text
+            className="text-platinum/85 font-montserrat text-sm leading-5"
+            style={{ fontVariant: ['tabular-nums'] }}
+          >
             {hasDebt
               ? `Comisiones de ${summary?.completedTripsToday ?? 0} viajes en efectivo. ${
                   isRestricted
@@ -318,7 +325,7 @@ export default function WalletScreen() {
                 }`
               : `Saldo total contable ${formatArs(balance)} · Límite operativo ${formatArs(debtLimit)}.`}
           </Text>
-        </View>
+        </MineralSurface>
 
         {/* Pending Payout Banner */}
         {summary?.pending_payout && pendingPayoutMeta && (
@@ -328,55 +335,68 @@ export default function WalletScreen() {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               router.push('/(home)/wallet/payout-history' as any);
             }}
-            className="rounded-3xl p-5 mb-4 bg-surface border border-gold/35"
+            className="mb-4"
           >
-            <View className="flex-row items-center justify-between mb-1.5">
-              <View className="flex-row items-center flex-1 mr-2">
-                <Ionicons
-                  name={pendingPayoutMeta.iconName}
-                  size={18}
-                  color={pendingPayoutMeta.iconColor}
-                />
-                <Text className={`font-montserrat-semibold text-xs ml-2 ${pendingPayoutMeta.textColor}`}>
-                  Retiro en curso · {pendingPayoutMeta.label}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color={THEME_COLORS.gold} />
-            </View>
-
-            <Text
-              className="text-platinum font-display text-2xl my-1"
-              style={{ fontVariant: ['tabular-nums'] }}
+            <MineralSurface
+              tone="surface"
+              accent="gold"
+              className="rounded-3xl p-5 border-gold/35"
             >
-              {formatArs(parseMoneySafe(summary.pending_payout.amount))}{' '}
-              <Text className="text-ash text-xs font-montserrat">{summary.currency || 'ARS'}</Text>
-            </Text>
-
-            {summary.pending_payout.fee_amount && parseMoneySafe(summary.pending_payout.fee_amount) > 0 && (
-              <Text className="text-ash text-xs font-montserrat mb-1">
-                Comisión: {formatArs(parseMoneySafe(summary.pending_payout.fee_amount))} · Neto:{' '}
-                <Text className="text-success font-montserrat-semibold">
-                  {formatArs(parseMoneySafe(summary.pending_payout.net_amount || summary.pending_payout.amount))}
-                </Text>
-              </Text>
-            )}
-
-            {summary.pending_payout.is_outside_hours && (
-              <View className="bg-gold/10 border border-gold/30 rounded-full px-3 py-1 my-1 self-start">
-                <Text className="text-gold font-montserrat-medium text-[11px]">
-                  Agendado para las 08:00 hs (fuera de horario)
-                </Text>
+              <View className="flex-row items-center justify-between mb-2">
+                <StatusPill
+                  label={pendingPayoutMeta.label}
+                  variant={pendingPayoutVariant}
+                  icon={
+                    <Ionicons
+                      name={pendingPayoutMeta.iconName}
+                      size={13}
+                      color={pendingPayoutMeta.iconColor}
+                    />
+                  }
+                />
+                <Ionicons name="chevron-forward" size={16} color={THEME_COLORS.gold} />
               </View>
-            )}
 
-            <Text className="text-ash text-xs font-montserrat mt-1">
-              Solicitado el {formatDate(summary.pending_payout.requested_at || summary.pending_payout.created_at || '')}. Tocá para ver el historial.
-            </Text>
+              <Text
+                className="text-platinum font-display text-2xl my-1"
+                style={{ fontVariant: ['tabular-nums'] }}
+              >
+                {formatArs(parseMoneySafe(summary.pending_payout.amount))}{' '}
+                <Text className="text-ash text-xs font-montserrat">{summary.currency || 'ARS'}</Text>
+              </Text>
+
+              {summary.pending_payout.fee_amount && parseMoneySafe(summary.pending_payout.fee_amount) > 0 && (
+                <Text
+                  className="text-ash text-xs font-montserrat mb-1"
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  Comisión: {formatArs(parseMoneySafe(summary.pending_payout.fee_amount))} · Neto:{' '}
+                  <Text className="text-success font-montserrat-semibold">
+                    {formatArs(parseMoneySafe(summary.pending_payout.net_amount || summary.pending_payout.amount))}
+                  </Text>
+                </Text>
+              )}
+
+              {summary.pending_payout.is_outside_hours && (
+                <View className="bg-warning-surface border border-warning/35 rounded-full px-3 py-1 my-1 self-start">
+                  <Text className="text-warning font-montserrat-medium text-[11px]">
+                    Agendado para las 08:00 hs (fuera de horario)
+                  </Text>
+                </View>
+              )}
+
+              <Text
+                className="text-ash text-xs font-montserrat mt-1"
+                style={{ fontVariant: ['tabular-nums'] }}
+              >
+                Solicitado el {formatDate(summary.pending_payout.requested_at || summary.pending_payout.created_at || '')}. Tocá para ver el historial.
+              </Text>
+            </MineralSurface>
           </TouchableOpacity>
         )}
 
         {/* Cómo se salda / Detalle de cuenta */}
-        <View className="rounded-3xl bg-surface border border-charcoal p-5 mb-5">
+        <MineralSurface tone="surface" accent="rhodium" className="rounded-3xl p-5 mb-5">
           <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px] mb-3.5">
             {hasDebt ? 'CÓMO SE SALDA' : 'RESUMEN DE CUENTA'}
           </Text>
@@ -440,7 +460,7 @@ export default function WalletScreen() {
               </View>
             )}
           </View>
-        </View>
+        </MineralSurface>
 
         {/* Accesos directos: Cuenta de Cobro e Historial */}
         <View className="flex-row gap-3 mb-5">
@@ -450,33 +470,37 @@ export default function WalletScreen() {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               router.push('/(home)/wallet/payout-method' as any);
             }}
-            className="flex-1 rounded-3xl bg-surface border border-charcoal p-4 justify-between min-h-[112px]"
+            className="flex-1"
             accessibilityRole="button"
             accessibilityLabel="Configurar cuenta de cobro"
           >
-            <View className="flex-row items-center justify-between">
-              <View className="w-9 h-9 rounded-2xl bg-field border border-charcoal items-center justify-center">
-                <Ionicons name="card-outline" size={18} color={THEME_COLORS.gold} />
-              </View>
-              {!payoutMethod ? (
-                <View className="px-2.5 py-0.5 rounded-full bg-[#261E0F] border border-gold/40">
-                  <Text className="text-[10px] text-gold font-montserrat-bold uppercase">Pendiente</Text>
+            <MineralSurface
+              tone="surface"
+              accent="rhodium"
+              className="flex-1 rounded-3xl p-4 justify-between min-h-[112px]"
+            >
+              <View className="flex-row items-center justify-between">
+                <View className="w-9 h-9 rounded-2xl bg-field border border-charcoal items-center justify-center">
+                  <Ionicons name="card-outline" size={18} color={THEME_COLORS.gold} />
                 </View>
-              ) : (
-                <Ionicons name="chevron-forward" size={16} color={THEME_COLORS.ash} />
-              )}
-            </View>
+                {!payoutMethod ? (
+                  <StatusPill label="Pendiente" variant="amber" className="px-2.5 py-0.5" />
+                ) : (
+                  <Ionicons name="chevron-forward" size={16} color={THEME_COLORS.ash} />
+                )}
+              </View>
 
-            <View className="mt-3">
-              <Text className="text-platinum font-montserrat-bold text-xs">
-                Cuenta de cobro
-              </Text>
-              <Text className="text-ash font-montserrat text-[11px] mt-0.5" numberOfLines={1}>
-                {payoutMethod
-                  ? `${payoutMethod.account_type}: ${payoutMethod.alias}`
-                  : 'Sin configurar'}
-              </Text>
-            </View>
+              <View className="mt-3">
+                <Text className="text-platinum font-montserrat-bold text-xs">
+                  Cuenta de cobro
+                </Text>
+                <Text className="text-ash font-montserrat text-[11px] mt-0.5" numberOfLines={1}>
+                  {payoutMethod
+                    ? `${payoutMethod.account_type}: ${payoutMethod.alias}`
+                    : 'Sin configurar'}
+                </Text>
+              </View>
+            </MineralSurface>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -485,25 +509,31 @@ export default function WalletScreen() {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               router.push('/(home)/wallet/payout-history' as any);
             }}
-            className="flex-1 rounded-3xl bg-surface border border-charcoal p-4 justify-between min-h-[112px]"
+            className="flex-1"
             accessibilityRole="button"
             accessibilityLabel="Ver historial de retiros"
           >
-            <View className="flex-row items-center justify-between">
-              <View className="w-9 h-9 rounded-2xl bg-field border border-charcoal items-center justify-center">
-                <Ionicons name="time-outline" size={18} color={THEME_COLORS.platinum} />
+            <MineralSurface
+              tone="surface"
+              accent="rhodium"
+              className="flex-1 rounded-3xl p-4 justify-between min-h-[112px]"
+            >
+              <View className="flex-row items-center justify-between">
+                <View className="w-9 h-9 rounded-2xl bg-field border border-charcoal items-center justify-center">
+                  <Ionicons name="time-outline" size={18} color={THEME_COLORS.platinum} />
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={THEME_COLORS.ash} />
               </View>
-              <Ionicons name="chevron-forward" size={16} color={THEME_COLORS.ash} />
-            </View>
 
-            <View className="mt-3">
-              <Text className="text-platinum font-montserrat-bold text-xs">
-                Historial de retiros
-              </Text>
-              <Text className="text-ash font-montserrat text-[11px] mt-0.5">
-                Ver solicitudes y recibos
-              </Text>
-            </View>
+              <View className="mt-3">
+                <Text className="text-platinum font-montserrat-bold text-xs">
+                  Historial de retiros
+                </Text>
+                <Text className="text-ash font-montserrat text-[11px] mt-0.5">
+                  Ver solicitudes y recibos
+                </Text>
+              </View>
+            </MineralSurface>
           </TouchableOpacity>
         </View>
 
@@ -537,7 +567,7 @@ export default function WalletScreen() {
                     }}
                     className={`h-9 px-4 rounded-full border items-center justify-center ${
                       isActive
-                        ? 'bg-[#241E11] border-gold'
+                        ? 'bg-warning-surface border-gold'
                         : 'bg-field border-charcoal'
                     }`}
                     accessibilityRole="button"
@@ -564,7 +594,11 @@ export default function WalletScreen() {
               <SkeletonBox className="h-16 w-full rounded-2xl" />
             </View>
           ) : transactionsError && transactions.length === 0 ? (
-            <View className="rounded-3xl p-5 bg-[#291216] border border-danger/35">
+            <MineralSurface
+              tone="garnet"
+              accent="rhodium"
+              className="rounded-3xl p-5 border-danger/35"
+            >
               <View className="flex-row items-center mb-2">
                 <Ionicons name="alert-circle" size={20} color={THEME_COLORS.danger} />
                 <Text className="text-danger font-montserrat-bold text-sm ml-2">
@@ -586,20 +620,24 @@ export default function WalletScreen() {
                   Reintentar
                 </Text>
               </TouchableOpacity>
-            </View>
+            </MineralSurface>
           ) : filteredTransactions.length === 0 ? (
-            <View className="bg-surface border border-charcoal rounded-3xl px-6 py-8 items-center justify-center">
+            <MineralSurface
+              tone="surface"
+              accent="rhodium"
+              className="rounded-3xl px-6 py-8 items-center justify-center"
+            >
               {/* Image slot: Ilustración sutil de estado vacío de movimientos en Bóveda */}
               <Text className="text-ash font-montserrat text-sm text-center leading-5">
                 {transactions.length === 0
                   ? 'Todavía no hay movimientos en este período.\nLos cobros en efectivo y comisiones aparecen acá, en orden cronológico.'
                   : 'No hay movimientos registrados en esta categoría.'}
               </Text>
-            </View>
+            </MineralSurface>
           ) : (
-            <View className="bg-surface border border-charcoal rounded-3xl overflow-hidden">
+            <MineralSurface tone="surface" accent="rhodium" className="rounded-3xl">
               {transactionsError && (
-                <View className="p-3.5 bg-[#291216] border-b border-danger/30 flex-row items-center justify-between">
+                <View className="p-3.5 bg-danger-surface border-b border-danger/30 flex-row items-center justify-between">
                   <View className="flex-row items-center flex-1 pr-3">
                     <Ionicons name="alert-circle" size={18} color={THEME_COLORS.danger} />
                     <Text className="text-platinum/85 font-montserrat text-xs ml-2 flex-1">
@@ -627,47 +665,48 @@ export default function WalletScreen() {
                 const isLast = index === filteredTransactions.length - 1;
 
                 return (
-                  <View
-                    key={tx.id}
-                    className={`p-4 flex-row items-center justify-between ${
-                      !isLast ? 'border-b border-charcoal' : ''
-                    }`}
-                  >
-                    <View className="flex-row items-center flex-1 mr-3">
-                      <View
-                        style={{ backgroundColor: `${meta.color}18` }}
-                        className="w-10 h-10 rounded-2xl items-center justify-center mr-3 border border-charcoal"
-                      >
-                        <Ionicons name={meta.icon} size={18} color={meta.color} />
-                      </View>
-                      <View className="flex-1">
-                        <Text
-                          className="text-platinum font-montserrat-semibold text-sm"
-                          numberOfLines={1}
+                  <View key={tx.id}>
+                    <View className="p-4 flex-row items-center justify-between">
+                      <View className="flex-row items-center flex-1 mr-3">
+                        <View
+                          style={{ backgroundColor: `${meta.color}18` }}
+                          className="w-10 h-10 rounded-2xl items-center justify-center mr-3 border border-charcoal"
                         >
-                          {meta.label}
-                        </Text>
-                        <Text className="text-ash font-montserrat text-xs mt-0.5">
-                          {formatDate(tx.created_at)}
-                          {tx.notes ? ` · ${tx.notes}` : ''}
-                        </Text>
+                          <Ionicons name={meta.icon} size={18} color={meta.color} />
+                        </View>
+                        <View className="flex-1">
+                          <Text
+                            className="text-platinum font-montserrat-semibold text-sm"
+                            numberOfLines={1}
+                          >
+                            {meta.label}
+                          </Text>
+                          <Text
+                            className="text-ash font-montserrat text-xs mt-0.5"
+                            style={{ fontVariant: ['tabular-nums'] }}
+                          >
+                            {formatDate(tx.created_at)}
+                            {tx.notes ? ` · ${tx.notes}` : ''}
+                          </Text>
+                        </View>
                       </View>
-                    </View>
 
-                    <Text
-                      className={`font-montserrat-bold text-sm ${
-                        isPositive ? 'text-success' : 'text-danger'
-                      }`}
-                      style={{ fontVariant: ['tabular-nums'] }}
-                    >
-                      {isPositive
-                        ? `+${formatArs(numAmount)}`
-                        : `-${formatArs(Math.abs(numAmount))}`}
-                    </Text>
+                      <Text
+                        className={`font-montserrat-bold text-sm ${
+                          isPositive ? 'text-success' : 'text-danger'
+                        }`}
+                        style={{ fontVariant: ['tabular-nums'] }}
+                      >
+                        {isPositive
+                          ? `+${formatArs(numAmount)}`
+                          : `-${formatArs(Math.abs(numAmount))}`}
+                      </Text>
+                    </View>
+                    {!isLast ? <MetallicDivider tone="mineral" className="my-0" /> : null}
                   </View>
                 );
               })}
-            </View>
+            </MineralSurface>
           )}
         </View>
       </ScrollView>

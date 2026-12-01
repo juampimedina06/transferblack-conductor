@@ -16,6 +16,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { THEME_COLORS } from '../../../../core/constants/theme';
+import { VisualGradient } from '../../ui/VisualGradient';
 import { TripOfferTheme } from '../theme/tripOfferTheme';
 
 export interface SlideToCompleteProps {
@@ -138,6 +140,10 @@ export const SlideToComplete: React.FC<SlideToCompleteProps> = React.memo(({
     transform: [{ translateX: translateX.value }],
   }));
 
+  const fillAnimatedStyle = useAnimatedStyle(() => ({
+    width: translateX.value + THUMB_SIZE + 6,
+  }));
+
   const textAnimatedStyle = useAnimatedStyle(() => {
     const opacity = maxTranslate > 0 ? Math.max(0.2, 1 - (translateX.value / maxTranslate) * 1.2) : 1;
     return { opacity };
@@ -153,8 +159,8 @@ export const SlideToComplete: React.FC<SlideToCompleteProps> = React.memo(({
       style={[
         styles.container,
         {
-          backgroundColor: theme.innerSurfaceBg,
-          borderColor: theme.accentBorder,
+          backgroundColor: isCompleted ? THEME_COLORS.successSurface : THEME_COLORS.surface,
+          borderColor: isCompleted ? 'rgba(52, 211, 153, 0.5)' : theme.accentBorder,
         },
       ]}
       accessible={true}
@@ -162,14 +168,28 @@ export const SlideToComplete: React.FC<SlideToCompleteProps> = React.memo(({
       accessibilityLabel={label}
       accessibilityState={{ disabled: disabled || isLoading }}
     >
-      {/* Specular line */}
+      <VisualGradient tone={isCompleted ? 'emerald' : 'field'} />
+
+      {/* Recessed top inner shadow */}
       <View
         pointerEvents="none"
         style={[
           styles.specularLine,
-          { backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.6)' },
+          { backgroundColor: 'rgba(0, 0, 0, 0.35)' },
         ]}
       />
+
+      {/* Dynamic gold trail behind the sliding thumb */}
+      {!isCompleted ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.fillTrack,
+            { backgroundColor: 'rgba(223, 190, 106, 0.22)' },
+            fillAnimatedStyle,
+          ]}
+        />
+      ) : null}
 
       {/* Label central */}
       <Animated.View style={[styles.labelWrapper, textAnimatedStyle]}>
@@ -177,29 +197,36 @@ export const SlideToComplete: React.FC<SlideToCompleteProps> = React.memo(({
           numberOfLines={1}
           style={[
             styles.labelText,
-            { color: theme.textSecondary },
+            { color: isCompleted ? THEME_COLORS.success : THEME_COLORS.platinum },
           ]}
         >
-          {isLoading ? loadingLabel : `${label} >>`}
+          {isCompleted ? 'COMPLETADO' : isLoading ? loadingLabel : label}
         </Text>
       </Animated.View>
 
-      {/* Thumb arrastrable */}
+      {/* Thumb arrastrable metálico */}
       <GestureDetector gesture={panGesture}>
         <Animated.View
           style={[
             styles.thumb,
             {
-              backgroundColor: theme.accent,
-              shadowColor: theme.accent,
+              backgroundColor: isCompleted ? THEME_COLORS.successSurface : THEME_COLORS.gold,
+              borderColor: isCompleted ? 'rgba(52, 211, 153, 0.6)' : 'rgba(243, 223, 158, 0.75)',
+              shadowColor: isCompleted ? THEME_COLORS.success : THEME_COLORS.gold,
             },
             thumbAnimatedStyle,
           ]}
         >
+          <VisualGradient tone={isCompleted ? 'emerald' : 'electrum'} />
+          <View pointerEvents="none" style={styles.thumbSheen} />
           {isLoading ? (
-            <ActivityIndicator size="small" color={theme.accentForeground} />
+            <ActivityIndicator size="small" color={THEME_COLORS.obsidian} />
           ) : (
-            <Ionicons name="chevron-forward" size={24} color={theme.accentForeground} />
+            <Ionicons
+              name={isCompleted ? 'checkmark-circle' : 'play-forward'}
+              size={20}
+              color={isCompleted ? THEME_COLORS.success : THEME_COLORS.obsidian}
+            />
           )}
         </Animated.View>
       </GestureDetector>
@@ -224,10 +251,17 @@ const styles = StyleSheet.create({
   specularLine: {
     position: 'absolute',
     top: 0,
-    left: 20,
-    right: 20,
+    left: 0,
+    right: 0,
     height: 1,
     zIndex: 2,
+  },
+  fillTrack: {
+    position: 'absolute',
+    top: 2,
+    bottom: 2,
+    left: 2,
+    borderRadius: 999,
   },
   labelWrapper: {
     ...StyleSheet.absoluteFill,
@@ -236,8 +270,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: THUMB_SIZE + 8,
   },
   labelText: {
-    fontSize: 11,
-    fontFamily: 'Montserrat_700Bold',
+    fontSize: 12,
+    fontFamily: 'Montserrat_600SemiBold',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -245,6 +279,8 @@ const styles = StyleSheet.create({
     width: THUMB_SIZE,
     height: THUMB_SIZE,
     borderRadius: THUMB_SIZE / 2,
+    borderWidth: 1,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     position: 'absolute',
@@ -252,8 +288,16 @@ const styles = StyleSheet.create({
     top: 3,
     zIndex: 10,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.4,
-    shadowRadius: 6,
-    elevation: 4,
+    shadowOpacity: 0.32,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  thumbSheen: {
+    position: 'absolute',
+    top: 0,
+    left: 10,
+    right: 10,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.45)',
   },
 });

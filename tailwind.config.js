@@ -1,4 +1,4 @@
-﻿/** @type {import('tailwindcss').Config} */
+/** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ["./src/**/*.{js,jsx,ts,tsx}"],
   presets: [require("nativewind/preset")],
@@ -9,6 +9,7 @@ module.exports = {
         "obsidian-card": "#16141C",
         "obsidian-glass": "rgba(15, 16, 22, 0.88)",
         gold: "#DFBE6A",
+        "gold-bright": "#E8CA7A",
         "gold-light": "#F3E5AB",
         "gold-muted": "rgba(223, 190, 106, 0.15)",
         platinum: "#F1F2F6",
@@ -18,7 +19,11 @@ module.exports = {
         surface: "#16141C",
         field: "#211E29",
         danger: "#F87171",
+        "danger-surface": "#2B1219",
         success: "#34D399",
+        "success-surface": "#0F2922",
+        warning: "#F59E0B",
+        "warning-surface": "#2E210D",
         "glass-border": "rgba(255, 255, 255, 0.12)",
         "glass-specular": "rgba(255, 255, 255, 0.28)",
       },

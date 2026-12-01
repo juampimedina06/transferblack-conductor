@@ -3,6 +3,7 @@ import { View, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { THEME_COLORS } from '@/core/constants/theme';
 import { DriverVehicle } from '@/core/driver/interface/driver.interface';
+import { MineralSurface } from '@/presentation/components/ui/MineralSurface';
 
 interface VehicleCardProps {
   vehicle: DriverVehicle | null;
@@ -11,16 +12,16 @@ interface VehicleCardProps {
 export function VehicleCard({ vehicle }: VehicleCardProps) {
   if (!vehicle) {
     return (
-      <View className="rounded-3xl bg-surface border border-charcoal p-5">
+      <MineralSurface tone="surface" accent="rhodium" className="rounded-3xl p-5">
         <View className="flex-row items-center justify-between mb-3.5">
           <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px]">
             Vehículo activo
           </Text>
-          <View className="px-3 py-1 rounded-xl bg-field border border-charcoal">
+          <MineralSurface tone="field" accent="none" className="px-3 py-1 rounded-xl">
             <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-wider">
               Sin asignar
             </Text>
-          </View>
+          </MineralSurface>
         </View>
         <View className="flex-row items-center">
           <View className="w-12 h-12 rounded-2xl bg-field border border-charcoal items-center justify-center mr-3.5">
@@ -35,7 +36,7 @@ export function VehicleCard({ vehicle }: VehicleCardProps) {
             </Text>
           </View>
         </View>
-      </View>
+      </MineralSurface>
     );
   }
 
@@ -48,19 +49,23 @@ export function VehicleCard({ vehicle }: VehicleCardProps) {
     .join(' · ');
 
   return (
-    <View className="rounded-3xl bg-surface border border-charcoal p-5">
+    <MineralSurface tone="surface" accent="rhodium" className="rounded-3xl p-5">
       <View className="flex-row items-center justify-between mb-4">
         <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px]">
           Vehículo activo
         </Text>
-        <View className="px-3.5 py-1.5 rounded-xl bg-field border border-charcoal">
+        <MineralSurface
+          tone="field"
+          accent="rhodium"
+          className="px-3.5 py-1.5 rounded-xl border-ash/30"
+        >
           <Text
-            className="text-platinum font-montserrat-bold text-xs tracking-[1.5px] uppercase"
+            className="text-platinum font-montserrat-bold text-xs tracking-[1.8px] uppercase"
             style={{ fontVariant: ['tabular-nums'] }}
           >
             {vehicle.plate}
           </Text>
-        </View>
+        </MineralSurface>
       </View>
 
       <View className="flex-row items-center">
@@ -75,7 +80,11 @@ export function VehicleCard({ vehicle }: VehicleCardProps) {
             {vehicle.brand} {vehicle.model}
           </Text>
           {details ? (
-            <Text className="text-ash font-montserrat text-xs mt-0.5 capitalize" numberOfLines={1}>
+            <Text
+              className="text-ash font-montserrat text-xs mt-0.5 capitalize"
+              numberOfLines={1}
+              style={{ fontVariant: ['tabular-nums'] }}
+            >
               {details}
             </Text>
           ) : null}
@@ -89,6 +98,6 @@ export function VehicleCard({ vehicle }: VehicleCardProps) {
           Espacio reservado para foto del vehículo
         </Text>
       </View>
-    </View>
+    </MineralSurface>
   );
 }

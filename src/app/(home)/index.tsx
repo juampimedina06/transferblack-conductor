@@ -50,6 +50,8 @@ import { usePeerSafetySocket } from '../../presentation/safety/hooks/usePeerSafe
 import { PeerAlertModals } from '../../presentation/components/safety/PeerAlertModals';
 import { useDriverSettingsStore } from '../../presentation/settings/store/useDriverSettingsStore';
 import { useDrivingTimeSync } from '../../presentation/driver/hooks/useDrivingTimeSync';
+import { MetallicAvatarRing } from '../../presentation/components/ui/MetallicAvatarRing';
+import { MineralSurface } from '../../presentation/components/ui/MineralSurface';
 
 export default function DriverDashboardScreen() {
   const user = useAuthStore(state => state.user);
@@ -278,7 +280,7 @@ export default function DriverDashboardScreen() {
           style={{ flex: 1 }}
         />
         {errorMsg && (
-          <View className="absolute top-20 self-center bg-surface border border-danger/50 px-4 py-2 rounded-full z-50 shadow-md shadow-black">
+          <View className="absolute top-20 self-center bg-danger-surface border border-danger/50 px-4 py-2 rounded-full z-50">
             <Text className="text-danger text-xs font-montserrat-semibold">{errorMsg}</Text>
           </View>
         )}
@@ -300,14 +302,18 @@ export default function DriverDashboardScreen() {
             onPress={() => router.push('/wallet' as any)}
             className="w-full px-4 mb-2 z-50"
           >
-            <View className="bg-surface rounded-2xl p-3.5 shadow-md shadow-black flex-row items-center border border-danger/45">
+            <MineralSurface
+              tone="garnet"
+              accent="rhodium"
+              className="rounded-2xl p-3.5 flex-row items-center border-danger/45"
+            >
               <View className="w-9 h-9 rounded-xl bg-danger/15 items-center justify-center mr-3">
                 <Ionicons name="warning" size={20} color={THEME_COLORS.danger} />
               </View>
               <Text className="text-platinum font-montserrat-medium text-xs flex-1 leading-4">
                 Modo Restringido: Viajes en efectivo pausados por deuda. Tocá aquí para ir a la Bóveda.
               </Text>
-            </View>
+            </MineralSurface>
           </TouchableOpacity>
         )}
 
@@ -323,7 +329,7 @@ export default function DriverDashboardScreen() {
               accessibilityRole="button"
               accessibilityLabel="Cerrar sesión"
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              className="w-12 h-12 rounded-full bg-surface items-center justify-center border border-charcoal shadow-lg shadow-black/60 active:scale-95"
+              className="w-12 h-12 rounded-full bg-surface items-center justify-center border border-charcoal active:scale-95"
             >
               <Ionicons name="log-out-outline" size={20} color={THEME_COLORS.platinum} />
             </TouchableOpacity>
@@ -340,10 +346,10 @@ export default function DriverDashboardScreen() {
                 : `$${Math.round(amountToDisplay).toLocaleString('es-AR')}`;
 
               return (
-                <View
-                  className={`flex-row items-center rounded-full px-1.5 py-1.5 border shadow-lg shadow-black/60 bg-surface ${
-                    isNegative ? 'border-charcoal' : 'border-charcoal'
-                  }`}
+                <MineralSurface
+                  tone="surface"
+                  accent="rhodium"
+                  className="flex-row items-center rounded-full px-1.5 py-1.5"
                 >
                   {/* Bóveda Financiera */}
                   <TouchableOpacity
@@ -400,7 +406,7 @@ export default function DriverDashboardScreen() {
                   >
                     <Ionicons name="calendar-outline" size={15} color={THEME_COLORS.ash} />
                   </TouchableOpacity>
-                </View>
+                </MineralSurface>
               );
             })()}
 
@@ -413,16 +419,18 @@ export default function DriverDashboardScreen() {
               accessibilityRole="button"
               accessibilityLabel="Ver perfil del conductor"
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              className="w-12 h-12 rounded-full bg-surface items-center justify-center border-2 border-gold shadow-lg shadow-black/60 relative overflow-hidden active:scale-95"
+              className="relative active:scale-95"
             >
-              <ProfileAvatarImage
-                avatarUrl={user?.avatar_url}
-                expiresAt={user?.avatar_url_expires_at}
-                initials={user?.first_name?.charAt(0).toUpperCase() || 'C'}
-                initialsClassName="text-gold font-display text-sm"
-                fallbackContainerClassName="w-full h-full items-center justify-center bg-field"
-                onRefreshUrl={refreshAvatarUrl}
-              />
+              <MetallicAvatarRing size={48} active={isAvailable}>
+                <ProfileAvatarImage
+                  avatarUrl={user?.avatar_url}
+                  expiresAt={user?.avatar_url_expires_at}
+                  initials={user?.first_name?.charAt(0).toUpperCase() || 'C'}
+                  initialsClassName="text-gold font-display text-sm"
+                  fallbackContainerClassName="w-full h-full items-center justify-center bg-field"
+                  onRefreshUrl={refreshAvatarUrl}
+                />
+              </MetallicAvatarRing>
               {/* Status Online Micro-Badge */}
               <View
                 className={`w-3 h-3 rounded-full absolute bottom-0 right-0 border-2 border-obsidian ${

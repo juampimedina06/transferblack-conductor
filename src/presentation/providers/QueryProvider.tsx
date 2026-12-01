@@ -1,5 +1,3 @@
-import React, { ReactNode, useEffect } from 'react';
-import { AppState, AppStateStatus, Platform } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import {
   focusManager,
@@ -7,6 +5,8 @@ import {
   QueryClient,
   QueryClientProvider,
 } from '@tanstack/react-query';
+import { ReactNode, useEffect } from 'react';
+import { AppState, AppStateStatus, Platform } from 'react-native';
 
 const getHttpStatus = (error: unknown): number | undefined => {
   if (typeof error !== 'object' || error === null) return undefined;

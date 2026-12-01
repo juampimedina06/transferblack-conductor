@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { TouchableOpacity, type TouchableOpacityProps } from 'react-native';
+import { StyleSheet, TouchableOpacity, View, type TouchableOpacityProps } from 'react-native';
 import { THEME_COLORS } from '../../../core/constants/theme';
+import { VisualGradient } from './VisualGradient';
 
 interface CircleIconButtonProps extends Omit<TouchableOpacityProps, 'children'> {
   icon?: React.ComponentProps<typeof Ionicons>['name'];
@@ -9,27 +10,44 @@ interface CircleIconButtonProps extends Omit<TouchableOpacityProps, 'children'> 
   iconColor?: string;
 }
 
-/** Round 44pt icon button used for back / header actions across screens. */
+/** Round 44pt mineral icon button with subtle metallic top rim (Design System V2.1). */
 export const CircleIconButton = ({
   icon = 'arrow-back',
   iconColor = THEME_COLORS.platinum,
   className,
+  style,
   ...props
 }: CircleIconButtonProps): React.JSX.Element => (
   <TouchableOpacity
     accessibilityRole="button"
     activeOpacity={0.8}
     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-    className={`h-11 w-11 items-center justify-center rounded-full border border-charcoal bg-field ${className ?? ''}`}
-    style={{
-      elevation: 3,
-      shadowColor: '#000',
-      shadowOpacity: 0.4,
-      shadowRadius: 6,
-      shadowOffset: { width: 0, height: 3 },
-    }}
+    className={`relative h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-charcoal bg-surface ${className ?? ''}`}
+    style={[
+      {
+        elevation: 2,
+        shadowColor: '#000',
+        shadowOpacity: 0.28,
+        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 3 },
+      },
+      style,
+    ]}
     {...props}
   >
-    <Ionicons name={icon} size={22} color={iconColor} />
+    <VisualGradient tone="surface" />
+    <View pointerEvents="none" style={styles.topRim} />
+    <Ionicons name={icon} size={21} color={iconColor} />
   </TouchableOpacity>
 );
+
+const styles = StyleSheet.create({
+  topRim: {
+    position: 'absolute',
+    top: 0,
+    left: 8,
+    right: 8,
+    height: 1,
+    backgroundColor: 'rgba(241, 242, 246, 0.14)',
+  },
+});

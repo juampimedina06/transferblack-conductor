@@ -9,7 +9,6 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import {
   Trip,
@@ -17,6 +16,9 @@ import {
   getPaymentMethodInfo,
 } from '../../../core/trip/interface/trip.interface';
 import { THEME_COLORS } from '../../../core/constants/theme';
+import { MetallicAvatarRing } from '../ui/MetallicAvatarRing';
+import { MetallicDivider } from '../ui/MetallicDivider';
+import { MineralSurface } from '../ui/MineralSurface';
 import { VisualGradient } from '../ui/VisualGradient';
 import { SlideToComplete } from './ui/SlideToComplete';
 import { getTripOfferTheme } from './theme/tripOfferTheme';
@@ -140,8 +142,10 @@ export const PassengerProfileRow: React.FC<PassengerProfileRowProps> = ({
   return (
     <View className="flex-row items-center justify-between">
       <View className="flex-row items-center flex-1 mr-3">
-        <View className="w-12 h-12 rounded-full bg-field border border-charcoal items-center justify-center mr-3">
-          <Text className="font-montserrat-bold text-base text-platinum">{avatarLetter}</Text>
+        <View className="mr-3">
+          <MetallicAvatarRing size={48} active={true}>
+            <Text className="font-montserrat-bold text-base text-platinum">{avatarLetter}</Text>
+          </MetallicAvatarRing>
         </View>
 
         <View className="flex-1">
@@ -150,7 +154,10 @@ export const PassengerProfileRow: React.FC<PassengerProfileRowProps> = ({
           </Text>
           <View className="flex-row items-center mt-0.5">
             <Ionicons name="star" size={12} color={THEME_COLORS.gold} />
-            <Text className="font-montserrat-semibold text-xs text-gold ml-1">
+            <Text
+              className="font-montserrat-semibold text-xs text-gold ml-1"
+              style={{ fontVariant: ['tabular-nums'] }}
+            >
               {rating}
             </Text>
             <Text numberOfLines={1} className="font-montserrat text-xs text-ash ml-1.5 flex-1">
@@ -290,7 +297,7 @@ export const FareReceiptWidget: React.FC<FareReceiptWidgetProps> = ({
         </View>
       </View>
 
-      <View className="h-px bg-white/[0.07] my-4" />
+      <MetallicDivider tone="mineral" className="my-4" />
 
       <View className="items-center">
         <Text className="font-montserrat-medium text-xs text-white/60 mb-2">
@@ -384,14 +391,14 @@ export const RideCard: React.FC<RideCardProps> = ({
   const isCompactInProgress = status === 'IN_PROGRESS';
 
   return (
-    <View
-      className="w-full rounded-t-[28px] bg-surface border-t border-charcoal px-5 pt-3 overflow-hidden"
+    <MineralSurface
+      tone="sheet"
+      accent="gold"
+      className="w-full rounded-t-[28px] border-b-0 px-5 pt-3"
       style={{ paddingBottom: Math.max(effectiveBottomInset, 14) }}
       accessible={true}
       accessibilityRole="summary"
     >
-      <VisualGradient tone="sheet" />
-
       {/* Handle sutil */}
       <View className="w-11 h-1 rounded-full bg-charcoal self-center mb-3" />
 
@@ -429,18 +436,7 @@ export const RideCard: React.FC<RideCardProps> = ({
           </View>
 
           {/* Divisor dorado con degradé */}
-          <View className="w-full h-[2px] my-3.5">
-            <Svg width="100%" height="2">
-              <Defs>
-                <LinearGradient id="ride-gold-divider" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <Stop offset="0%" stopColor={THEME_COLORS.gold} stopOpacity="0" />
-                  <Stop offset="50%" stopColor="#F3E5AB" stopOpacity="0.9" />
-                  <Stop offset="100%" stopColor={THEME_COLORS.gold} stopOpacity="0" />
-                </LinearGradient>
-              </Defs>
-              <Rect width="100%" height="2" fill="url(#ride-gold-divider)" />
-            </Svg>
-          </View>
+          <MetallicDivider tone="gold" className="my-3.5" />
         </>
       )}
 
@@ -487,7 +483,7 @@ export const RideCard: React.FC<RideCardProps> = ({
             onChat={onChat}
           />
 
-          <View className="h-px bg-white/[0.07] my-2.5" />
+          <MetallicDivider tone="mineral" className="my-2.5" />
 
           <RouteAddressRow type="pickup" address={displayPickup} isSingleLine />
 
@@ -562,7 +558,7 @@ export const RideCard: React.FC<RideCardProps> = ({
             onChat={onChat}
           />
 
-          <View className="h-px bg-white/[0.07] my-2.5" />
+          <MetallicDivider tone="mineral" className="my-2.5" />
 
           {/* Cronómetro de cortesía inline */}
           <View className="flex-row items-center justify-between">
@@ -593,7 +589,7 @@ export const RideCard: React.FC<RideCardProps> = ({
           {/* PIN de seguridad */}
           {isPinRequired && (
             <>
-              <View className="h-px bg-white/[0.07] my-2.5" />
+              <MetallicDivider tone="mineral" className="my-2.5" />
               <TouchableOpacity
                 onPress={() => {
                   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -611,7 +607,10 @@ export const RideCard: React.FC<RideCardProps> = ({
                     color={isPinComplete ? '#34D399' : THEME_COLORS.gold}
                     style={{ marginRight: 10 }}
                   />
-                  <Text className="font-montserrat-medium text-sm text-white">
+                  <Text
+                    className="font-montserrat-medium text-sm text-white"
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
                     {isPinComplete
                       ? `PIN verificado (${pinDigits.join(' ')})`
                       : 'PIN de seguridad requerido'}
@@ -787,7 +786,7 @@ export const RideCard: React.FC<RideCardProps> = ({
             onRatingScoreChange={onRatingScoreChange}
           />
 
-          <View className="h-px bg-white/[0.07] my-4" />
+          <MetallicDivider tone="mineral" className="my-4" />
 
           <RouteAddressRow
             type="dropoff"
@@ -812,6 +811,6 @@ export const RideCard: React.FC<RideCardProps> = ({
           </TouchableOpacity>
         </View>
       )}
-    </View>
+    </MineralSurface>
   );
 };

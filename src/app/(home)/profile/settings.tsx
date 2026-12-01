@@ -19,6 +19,8 @@ import * as Haptics from 'expo-haptics';
 
 import { THEME_COLORS } from '@/core/constants/theme';
 import { CircleIconButton } from '@/presentation/components/ui/CircleIconButton';
+import { MetallicDivider } from '@/presentation/components/ui/MetallicDivider';
+import { MineralSurface } from '@/presentation/components/ui/MineralSurface';
 import {
   checkBackgroundLocationPermission,
   requestBackgroundLocationPermission,
@@ -49,29 +51,28 @@ const SettingToggleRow: React.FC<SettingToggleRowProps> = ({
   onValueChange,
   showDivider = false,
 }) => (
-  <View
-    className={`flex-row items-center justify-between px-4 py-4 ${
-      showDivider ? 'border-b border-charcoal' : ''
-    }`}
-  >
-    <View className="flex-1 mr-4">
-      <Text className="text-platinum font-montserrat-bold text-[15px]">{title}</Text>
-      <Text className="text-ash font-montserrat text-xs mt-1 leading-4">
-        {subtitle}
-      </Text>
-    </View>
+  <View>
+    <View className="flex-row items-center justify-between px-4 py-4">
+      <View className="flex-1 mr-4">
+        <Text className="text-platinum font-montserrat-bold text-[15px]">{title}</Text>
+        <Text className="text-ash font-montserrat text-xs mt-1 leading-4">
+          {subtitle}
+        </Text>
+      </View>
 
-    <Switch
-      value={value}
-      onValueChange={(next) => {
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        onValueChange(next);
-      }}
-      trackColor={{ false: THEME_COLORS.charcoal, true: THEME_COLORS.gold }}
-      thumbColor={value ? THEME_COLORS.platinum : THEME_COLORS.ash}
-      ios_backgroundColor={THEME_COLORS.charcoal}
-      accessibilityLabel={title}
-    />
+      <Switch
+        value={value}
+        onValueChange={(next) => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          onValueChange(next);
+        }}
+        trackColor={{ false: THEME_COLORS.charcoal, true: THEME_COLORS.gold }}
+        thumbColor={value ? THEME_COLORS.platinum : THEME_COLORS.ash}
+        ios_backgroundColor={THEME_COLORS.charcoal}
+        accessibilityLabel={title}
+      />
+    </View>
+    {showDivider ? <MetallicDivider tone="mineral" className="my-0" /> : null}
   </View>
 );
 
@@ -94,39 +95,40 @@ const PermissionStatusRow: React.FC<PermissionStatusRowProps> = ({
   onPress,
   showDivider = false,
 }) => (
-  <TouchableOpacity
-    onPress={onPress}
-    activeOpacity={0.75}
-    accessibilityRole="button"
-    accessibilityLabel={`${title}: ${statusLabel}`}
-    className={`flex-row items-center justify-between px-4 py-4 min-h-[60px] ${
-      showDivider ? 'border-b border-charcoal' : ''
-    }`}
-  >
-    <View className="flex-row items-center flex-1 mr-3">
-      <View className="w-10 h-10 rounded-2xl bg-field border border-charcoal items-center justify-center mr-3">
-        <Ionicons
-          name={icon}
-          size={18}
-          color={isGranted ? THEME_COLORS.success : THEME_COLORS.gold}
-        />
+  <View>
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.75}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}: ${statusLabel}`}
+      className="flex-row items-center justify-between px-4 py-4 min-h-[60px]"
+    >
+      <View className="flex-row items-center flex-1 mr-3">
+        <View className="w-10 h-10 rounded-2xl bg-field border border-charcoal items-center justify-center mr-3">
+          <Ionicons
+            name={icon}
+            size={18}
+            color={isGranted ? THEME_COLORS.success : THEME_COLORS.warning}
+          />
+        </View>
+        <View className="flex-1">
+          <Text className="text-platinum font-montserrat-bold text-sm">{title}</Text>
+          <Text
+            className={`font-montserrat-medium text-xs mt-0.5 ${
+              isGranted ? 'text-success' : 'text-warning'
+            }`}
+          >
+            {statusLabel}
+          </Text>
+        </View>
       </View>
-      <View className="flex-1">
-        <Text className="text-platinum font-montserrat-bold text-sm">{title}</Text>
-        <Text
-          className={`font-montserrat-medium text-xs mt-0.5 ${
-            isGranted ? 'text-success' : 'text-gold'
-          }`}
-        >
-          {statusLabel}
-        </Text>
-      </View>
-    </View>
 
-    <View className="px-3 py-1.5 rounded-full bg-field border border-charcoal">
-      <Text className="text-gold font-montserrat-semibold text-xs">{actionLabel}</Text>
-    </View>
-  </TouchableOpacity>
+      <View className="px-3 py-1.5 rounded-full bg-field border border-charcoal">
+        <Text className="text-gold font-montserrat-semibold text-xs">{actionLabel}</Text>
+      </View>
+    </TouchableOpacity>
+    {showDivider ? <MetallicDivider tone="mineral" className="my-0" /> : null}
+  </View>
 );
 
 const SOUND_TONE_OPTIONS: {
@@ -267,7 +269,7 @@ export default function DriverSettingsScreen(): React.JSX.Element {
             <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.5px] mb-3 px-1">
               ALERTAS DE VIAJE
             </Text>
-            <View className="rounded-3xl bg-surface border border-charcoal overflow-hidden">
+            <MineralSurface tone="surface" accent="rhodium" className="rounded-3xl">
               <SettingToggleRow
                 title="Sonido al recibir oferta"
                 subtitle="Aviso cuando entra una solicitud"
@@ -277,55 +279,58 @@ export default function DriverSettingsScreen(): React.JSX.Element {
               />
 
               {settings.offerSoundEnabled && (
-                <View className="px-4 pb-4 pt-1 border-b border-charcoal">
-                  <Text className="text-ash font-montserrat text-xs mb-2.5">
-                    Tono
-                  </Text>
-                  <View className="flex-row gap-2.5">
-                    {SOUND_TONE_OPTIONS.map((option) => {
-                      const selected = settings.offerSoundTone === option.value;
-                      return (
-                        <TouchableOpacity
-                          key={option.value}
-                          onPress={() => {
-                            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                            settings.setSetting('offerSoundTone', option.value);
-                            void offerAlarmService.testAlert({
-                              vibrate: false,
-                              intensity: settings.offerVibrationIntensity,
-                              sound: true,
-                              tone: option.value,
-                            });
-                          }}
-                          activeOpacity={0.8}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected }}
-                          accessibilityLabel={`${option.label}: ${option.description}`}
-                          className={`flex-1 min-h-[76px] px-3.5 py-3 rounded-2xl justify-center border ${
-                            selected
-                              ? 'bg-[#241E11] border-gold'
-                              : 'bg-field border-charcoal'
-                          }`}
-                        >
-                          <Text
-                            className={`font-montserrat-bold text-sm leading-5 ${
-                              selected ? 'text-gold' : 'text-platinum'
+                <View>
+                  <View className="px-4 pb-4 pt-1">
+                    <Text className="text-ash font-montserrat text-xs mb-2.5">
+                      Tono
+                    </Text>
+                    <View className="flex-row gap-2.5">
+                      {SOUND_TONE_OPTIONS.map((option) => {
+                        const selected = settings.offerSoundTone === option.value;
+                        return (
+                          <TouchableOpacity
+                            key={option.value}
+                            onPress={() => {
+                              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                              settings.setSetting('offerSoundTone', option.value);
+                              void offerAlarmService.testAlert({
+                                vibrate: false,
+                                intensity: settings.offerVibrationIntensity,
+                                sound: true,
+                                tone: option.value,
+                              });
+                            }}
+                            activeOpacity={0.8}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected }}
+                            accessibilityLabel={`${option.label}: ${option.description}`}
+                            className={`flex-1 min-h-[76px] px-3.5 py-3 rounded-2xl justify-center border ${
+                              selected
+                                ? 'bg-warning-surface border-gold'
+                                : 'bg-field border-charcoal'
                             }`}
                           >
-                            {option.label}
-                          </Text>
-                          <Text
-                            className={`font-montserrat text-xs mt-1 ${
-                              selected ? 'text-gold/75' : 'text-ash'
-                            }`}
-                            numberOfLines={1}
-                          >
-                            {option.description}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
+                            <Text
+                              className={`font-montserrat-bold text-sm leading-5 ${
+                                selected ? 'text-gold' : 'text-platinum'
+                              }`}
+                            >
+                              {option.label}
+                            </Text>
+                            <Text
+                              className={`font-montserrat text-xs mt-1 ${
+                                selected ? 'text-gold/75' : 'text-ash'
+                              }`}
+                              numberOfLines={1}
+                            >
+                              {option.description}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
                   </View>
+                  <MetallicDivider tone="mineral" className="my-0" />
                 </View>
               )}
 
@@ -338,40 +343,43 @@ export default function DriverSettingsScreen(): React.JSX.Element {
               />
 
               {settings.offerVibrationEnabled && (
-                <View className="px-4 pb-4 pt-1 border-b border-charcoal">
-                  <Text className="text-ash font-montserrat text-xs mb-2.5">
-                    Intensidad
-                  </Text>
-                  <View className="flex-row gap-2.5">
-                    {VIBRATION_OPTIONS.map((option) => {
-                      const selected = settings.offerVibrationIntensity === option.value;
-                      return (
-                        <TouchableOpacity
-                          key={option.value}
-                          onPress={() => {
-                            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                            settings.setSetting('offerVibrationIntensity', option.value);
-                          }}
-                          activeOpacity={0.8}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected }}
-                          className={`flex-1 h-11 rounded-full items-center justify-center border ${
-                            selected
-                              ? 'bg-[#241E11] border-gold'
-                              : 'bg-field border-charcoal'
-                          }`}
-                        >
-                          <Text
-                            className={`font-montserrat-semibold text-sm ${
-                              selected ? 'text-gold' : 'text-platinum'
+                <View>
+                  <View className="px-4 pb-4 pt-1">
+                    <Text className="text-ash font-montserrat text-xs mb-2.5">
+                      Intensidad
+                    </Text>
+                    <View className="flex-row gap-2.5">
+                      {VIBRATION_OPTIONS.map((option) => {
+                        const selected = settings.offerVibrationIntensity === option.value;
+                        return (
+                          <TouchableOpacity
+                            key={option.value}
+                            onPress={() => {
+                              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                              settings.setSetting('offerVibrationIntensity', option.value);
+                            }}
+                            activeOpacity={0.8}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected }}
+                            className={`flex-1 h-11 rounded-full items-center justify-center border ${
+                              selected
+                                ? 'bg-warning-surface border-gold'
+                                : 'bg-field border-charcoal'
                             }`}
                           >
-                            {option.label}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
+                            <Text
+                              className={`font-montserrat-semibold text-sm ${
+                                selected ? 'text-gold' : 'text-platinum'
+                              }`}
+                            >
+                              {option.label}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
                   </View>
+                  <MetallicDivider tone="mineral" className="my-0" />
                 </View>
               )}
 
@@ -400,7 +408,7 @@ export default function DriverSettingsScreen(): React.JSX.Element {
                   </Text>
                 </TouchableOpacity>
               </View>
-            </View>
+            </MineralSurface>
           </View>
 
           {/* 2. NAVEGACIÓN Y CONDUCCIÓN */}
@@ -408,7 +416,7 @@ export default function DriverSettingsScreen(): React.JSX.Element {
             <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.5px] mb-3 px-1">
               NAVEGACIÓN Y CONDUCCIÓN
             </Text>
-            <View className="rounded-3xl bg-surface border border-charcoal overflow-hidden">
+            <MineralSurface tone="surface" accent="rhodium" className="rounded-3xl">
               <SettingToggleRow
                 title="Indicaciones por voz"
                 subtitle="Guía hablada giro a giro en Google Navigation"
@@ -446,7 +454,7 @@ export default function DriverSettingsScreen(): React.JSX.Element {
                 value={settings.hapticFeedbackEnabled}
                 onValueChange={(val) => settings.setSetting('hapticFeedbackEnabled', val)}
               />
-            </View>
+            </MineralSurface>
           </View>
 
           {/* 3. SEGURIDAD Y RETAGUARDIA */}
@@ -454,7 +462,7 @@ export default function DriverSettingsScreen(): React.JSX.Element {
             <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.5px] mb-3 px-1">
               SEGURIDAD Y COMPAÑEROS
             </Text>
-            <View className="rounded-3xl bg-surface border border-charcoal overflow-hidden">
+            <MineralSurface tone="surface" accent="rhodium" className="rounded-3xl">
               <SettingToggleRow
                 title="Alertas de respaldo cercanas"
                 subtitle="Recibir pedidos de retaguardia de otros conductores"
@@ -482,7 +490,7 @@ export default function DriverSettingsScreen(): React.JSX.Element {
                         accessibilityState={{ selected }}
                         className={`flex-1 h-11 rounded-full items-center justify-center border ${
                           selected
-                            ? 'bg-[#241E11] border-gold'
+                            ? 'bg-warning-surface border-gold'
                             : 'bg-field border-charcoal'
                         }`}
                       >
@@ -490,6 +498,7 @@ export default function DriverSettingsScreen(): React.JSX.Element {
                           className={`font-montserrat-semibold text-sm ${
                             selected ? 'text-gold' : 'text-platinum'
                           }`}
+                          style={{ fontVariant: ['tabular-nums'] }}
                         >
                           {option.label}
                         </Text>
@@ -498,7 +507,7 @@ export default function DriverSettingsScreen(): React.JSX.Element {
                   })}
                 </View>
               </View>
-            </View>
+            </MineralSurface>
           </View>
 
           {/* 4. PERMISOS Y SISTEMA */}
@@ -506,7 +515,7 @@ export default function DriverSettingsScreen(): React.JSX.Element {
             <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.5px] mb-3 px-1">
               PERMISOS Y SISTEMA
             </Text>
-            <View className="rounded-3xl bg-surface border border-charcoal overflow-hidden">
+            <MineralSurface tone="surface" accent="rhodium" className="rounded-3xl">
               <PermissionStatusRow
                 icon="notifications-outline"
                 title="Notificaciones push"
@@ -565,7 +574,7 @@ export default function DriverSettingsScreen(): React.JSX.Element {
                   }}
                 />
               )}
-            </View>
+            </MineralSurface>
           </View>
 
           {/* Pie: Restablecer + Versión */}
@@ -581,7 +590,10 @@ export default function DriverSettingsScreen(): React.JSX.Element {
             </Text>
           </TouchableOpacity>
 
-          <Text className="text-ash-muted font-montserrat text-xs text-center">
+          <Text
+            className="text-ash-muted font-montserrat text-xs text-center"
+            style={{ fontVariant: ['tabular-nums'] }}
+          >
             Transfer Black Conductor · v{appVersion}
           </Text>
         </ScrollView>
