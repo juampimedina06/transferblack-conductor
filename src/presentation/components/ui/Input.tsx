@@ -27,10 +27,10 @@ export const Input = React.forwardRef<React.ComponentRef<typeof TextInput>, Inpu
 
   return (
     <View className="mb-5">
-      {label && <Text className="mb-2 text-sm font-montserrat-medium text-platinum">{label}</Text>}
+      {label && <Text className="mb-2 text-base font-montserrat-bold text-platinum">{label}</Text>}
       <View
-        className={`h-14 flex-row items-center rounded-xl border px-4 bg-charcoal ${
-          error ? 'border-red-500 bg-red-900/20' : isFocused ? 'border-gold' : 'border-charcoal'
+        className={`h-[52px] flex-row items-center rounded-2xl border px-4 ${
+          error ? 'border-danger bg-danger/10' : isFocused ? 'border-gold bg-field' : 'border-charcoal bg-field'
         }`}
       >
         <TextInput

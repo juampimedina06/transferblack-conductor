@@ -1,20 +1,24 @@
-/** @type {import('tailwindcss').Config} */
+﻿/** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ["./src/**/*.{js,jsx,ts,tsx}"],
   presets: [require("nativewind/preset")],
   theme: {
     extend: {
       colors: {
-        obsidian: "#0A0A0C",
-        "obsidian-card": "#12131A",
+        obsidian: "#0A090C",
+        "obsidian-card": "#16141C",
         "obsidian-glass": "rgba(15, 16, 22, 0.88)",
-        gold: "#D4AF37",
+        gold: "#DFBE6A",
         "gold-light": "#F3E5AB",
-        "gold-muted": "rgba(212, 175, 55, 0.15)",
-        platinum: "#E4E4E5",
-        ash: "#A1A1AA",
+        "gold-muted": "rgba(223, 190, 106, 0.15)",
+        platinum: "#F1F2F6",
+        ash: "#9CA1B5",
         "ash-muted": "#71717A",
-        charcoal: "#27272A",
+        charcoal: "#2E2B38",
+        surface: "#16141C",
+        field: "#211E29",
+        danger: "#F87171",
+        success: "#34D399",
         "glass-border": "rgba(255, 255, 255, 0.12)",
         "glass-specular": "rgba(255, 255, 255, 0.28)",
       },
@@ -24,8 +28,11 @@ module.exports = {
         "montserrat-medium": ["Montserrat_500Medium"],
         "montserrat-semibold": ["Montserrat_600SemiBold"],
         "montserrat-bold": ["Montserrat_700Bold"],
+        display: ["Syne_700Bold"],
       },
     },
   },
   plugins: [],
 }
+
+

@@ -1,13 +1,7 @@
-import {
-    Montserrat_400Regular,
-    Montserrat_500Medium,
-    Montserrat_600SemiBold,
-    Montserrat_700Bold,
-    useFonts,
-} from "@expo-google-fonts/montserrat";
 import * as Sentry from "@sentry/react-native";
 import * as SplashScreen from "expo-splash-screen";
 import { router, Stack, type ErrorBoundaryProps } from "expo-router";
+import { useFonts } from "expo-font";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { QueryProvider } from "../presentation/providers/QueryProvider";
@@ -78,10 +72,12 @@ function PushNotificationRoot() {
 
 const Layout = () => {
     const [fontsLoaded, fontError] = useFonts({
-        Montserrat_400Regular,
-        Montserrat_500Medium,
-        Montserrat_600SemiBold,
-        Montserrat_700Bold,
+        // Legacy alias names are kept so every existing `fontFamily` resolves to the new DM Sans typography.
+        Montserrat_400Regular: require('../../assets/fonts/DMSans_400Regular.ttf'),
+        Montserrat_500Medium: require('../../assets/fonts/DMSans_500Medium.ttf'),
+        Montserrat_600SemiBold: require('../../assets/fonts/DMSans_600SemiBold.ttf'),
+        Montserrat_700Bold: require('../../assets/fonts/DMSans_700Bold.ttf'),
+        Syne_700Bold: require('../../assets/fonts/Syne_700Bold.ttf'),
     });
 
     const fontsReady = fontsLoaded || fontError !== null;

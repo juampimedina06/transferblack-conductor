@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as Haptics from 'expo-haptics';
-import { Image } from 'expo-image';
 import { Link, router, usePathname } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -154,36 +153,29 @@ export default function LoginScreen(): React.JSX.Element {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       className="flex-1 bg-obsidian relative overflow-hidden"
     >
-      {/* Champagne Ambient Glow Flare */}
-      <AmbientGlow position="top" height={380} opacity={0.25} />
+      <AmbientGlow position="top" height={380} opacity={0.12} />
 
       <ScrollView
         contentContainerStyle={{
           flexGrow: 1,
-          justifyContent: 'center',
-          paddingHorizontal: 24,
-          paddingTop: 40,
-          paddingBottom: 180,
+          paddingHorizontal: 20,
+          paddingTop: 64,
+          paddingBottom: 32,
         }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View className="items-center mb-12 mt-10">
-          <Image
-            source={require('../../../../assets/images/transferblack/logo_transferblack_sinfodo.png')}
-            style={{ width: 220, height: 60 }}
-            contentFit="contain"
-            transition={500}
-          />
-          <Text className="text-gold font-montserrat-medium mt-4 tracking-widest text-xs uppercase">
+        {/* Image slot: brand logo / hero image (drop an asset here) */}
+        <View className="items-center">
+          <Text className="text-gold font-montserrat-semibold tracking-widest text-sm uppercase">
             Conducí con estilo
           </Text>
         </View>
 
-        <View className="mb-8">
-          <Text className="text-3xl font-montserrat-bold text-platinum mb-2">Bienvenido</Text>
-          <Text className="text-ash font-montserrat text-base">
-            Iniciá sesión para continuar ganando con la mejor tarifa del mercado.
+        <View className="mt-14 mb-8">
+          <Text className="text-4xl font-display text-platinum mb-3">Bienvenido</Text>
+          <Text className="text-ash font-montserrat text-lg leading-7">
+            Iniciá sesión para seguir recibiendo viajes exclusivos.
           </Text>
         </View>
 
@@ -192,7 +184,7 @@ export default function LoginScreen(): React.JSX.Element {
           name="email"
           render={({ field: { onChange, onBlur, value } }) => (
             <Input
-              label="Correo Electrónico"
+              label="Correo electrónico"
               placeholder="conductor@transferblack.com"
               keyboardType="email-address"
               autoCapitalize="none"
@@ -212,7 +204,7 @@ export default function LoginScreen(): React.JSX.Element {
           render={({ field: { onChange, onBlur, value } }) => (
             <Input
               label="Contraseña"
-              placeholder="••••••••"
+              placeholder="Tu contraseña"
               secureTextEntry
               autoComplete="password"
               textContentType="password"
@@ -224,7 +216,7 @@ export default function LoginScreen(): React.JSX.Element {
           )}
         />
 
-        <View className="flex-row items-center justify-between -mt-1 mb-6">
+        <View className="flex-row items-center justify-between -mt-1 mb-8">
           <TouchableOpacity
             onPress={handleToggleRemember}
             activeOpacity={0.75}
@@ -234,12 +226,16 @@ export default function LoginScreen(): React.JSX.Element {
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             className="flex-row items-center min-h-[44px]"
           >
-            <Ionicons
-              name={rememberAccount ? 'checkbox' : 'square-outline'}
-              size={20}
-              color={rememberAccount ? THEME_COLORS.gold : '#A1A1AA'}
-            />
-            <Text className="text-platinum font-montserrat-medium text-sm ml-2">
+            <View
+              className={`h-5 w-5 items-center justify-center rounded-[5px] ${
+                rememberAccount ? 'bg-gold' : 'border border-charcoal bg-field'
+              }`}
+            >
+              {rememberAccount ? (
+                <Ionicons name="checkmark" size={16} color={THEME_COLORS.obsidian} />
+              ) : null}
+            </View>
+            <Text className="text-platinum font-montserrat-medium text-base ml-3">
               Recordar mi cuenta
             </Text>
           </TouchableOpacity>
@@ -251,7 +247,7 @@ export default function LoginScreen(): React.JSX.Element {
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               className="min-h-[44px] justify-center"
             >
-              <Text className="text-gold font-montserrat-medium text-sm">
+              <Text className="text-gold font-montserrat-medium text-base underline">
                 ¿Olvidaste tu contraseña?
               </Text>
             </TouchableOpacity>
@@ -262,22 +258,22 @@ export default function LoginScreen(): React.JSX.Element {
           <RateLimitBanner message={rateLimitMessage} secondsLeft={secondsLeft} />
         ) : null}
 
-        <View className="mt-2">
-          <Button
-            label={isRateLimited ? `Esperá ${secondsLeft}s` : 'Entrar a mi cuenta'}
-            onPress={() => {
-              void handleSubmit(onSubmit)();
-            }}
-            isLoading={isLoading}
-            disabled={isLoading || isRateLimited}
-          />
-        </View>
+        <Button
+          label={isRateLimited ? `Esperá ${secondsLeft}s` : 'Entrar a mi cuenta'}
+          onPress={() => {
+            void handleSubmit(onSubmit)();
+          }}
+          isLoading={isLoading}
+          disabled={isLoading || isRateLimited}
+        />
 
-        <View className="mt-8 flex-row justify-center items-center">
-          <Text className="text-ash font-montserrat text-base">¿Todavía no sos conductor? </Text>
-          <Link href="/auth/register" asChild>
-            <Text className="text-gold font-montserrat-bold text-base ml-1">Sumate acá</Text>
-          </Link>
+        <View className="flex-1 justify-end pt-10">
+          <View className="flex-row justify-center items-center">
+            <Text className="text-ash font-montserrat text-base">¿Todavía no sos conductor? </Text>
+            <Link href="/auth/register" asChild>
+              <Text className="text-gold font-montserrat-bold text-base underline">Sumate acá</Text>
+            </Link>
+          </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
