@@ -21,6 +21,8 @@ import { SkeletonBox } from '../ui/SkeletonBox';
 import { DatePickerInput } from '../ui/DatePickerInput';
 import { Button } from '../ui/Button';
 import { CircleIconButton } from '../ui/CircleIconButton';
+import { MineralSurface } from '../ui/MineralSurface';
+import { StatusPill } from '../ui/StatusPill';
 import { DocumentType } from '../../onboarding/store/useOnboardingStore';
 import { OnboardingService } from '../../onboarding/services/onboarding.service';
 import { transferApi } from '@/core/api/transferApi';
@@ -140,61 +142,61 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
     switch (status) {
       case 'valid':
         return (
-          <View className="flex-row items-center">
-            <View className="w-4 h-4 rounded-full bg-success/20 items-center justify-center mr-1.5">
-              <View className="w-2 h-2 rounded-full bg-success" />
-            </View>
-            <Text className="text-platinum font-montserrat-semibold text-xs">
-              Vigente
-            </Text>
-          </View>
+          <StatusPill
+            label="Vigente"
+            variant="emerald"
+            icon={<Ionicons name="checkmark-circle" size={13} color={THEME_COLORS.success} />}
+            className="px-2.5 py-0.5"
+          />
         );
       case 'expiring_soon':
         return (
-          <View className="flex-row items-center bg-[#261E0F] border border-gold/40 px-2.5 py-1 rounded-full">
-            <View className="w-2 h-2 rounded-full bg-gold mr-1.5" />
-            <Text className="text-gold font-montserrat-semibold text-[11px]">
-              {days !== null && days !== undefined
+          <StatusPill
+            label={
+              days !== null && days !== undefined
                 ? `Vence en ${days} día${days === 1 ? '' : 's'}`
-                : 'Vence pronto'}
-            </Text>
-          </View>
+                : 'Vence pronto'
+            }
+            variant="amber"
+            icon={<Ionicons name="time-outline" size={13} color={THEME_COLORS.warning} />}
+            className="px-2.5 py-0.5"
+          />
         );
       case 'grace_period':
         return (
-          <View className="flex-row items-center bg-sky-500/15 border border-sky-400/35 px-2.5 py-1 rounded-full">
-            <View className="w-2 h-2 rounded-full bg-sky-400 mr-1.5" />
-            <Text className="text-sky-300 font-montserrat-semibold text-[11px]">
-              Prórroga
-            </Text>
-          </View>
+          <StatusPill
+            label="Prórroga"
+            variant="amber"
+            icon={<Ionicons name="shield-checkmark-outline" size={13} color={THEME_COLORS.warning} />}
+            className="px-2.5 py-0.5"
+          />
         );
       case 'expired':
         return (
-          <View className="flex-row items-center bg-[#291216] border border-danger/40 px-2.5 py-1 rounded-full">
-            <View className="w-2 h-2 rounded-full bg-danger mr-1.5" />
-            <Text className="text-danger font-montserrat-semibold text-[11px]">
-              Vencido
-            </Text>
-          </View>
+          <StatusPill
+            label="Vencido"
+            variant="garnet"
+            icon={<Ionicons name="alert-circle" size={13} color={THEME_COLORS.danger} />}
+            className="px-2.5 py-0.5"
+          />
         );
       case 'pending_review':
         return (
-          <View className="flex-row items-center bg-blue-500/15 border border-blue-400/35 px-2.5 py-1 rounded-full">
-            <View className="w-2 h-2 rounded-full bg-blue-400 mr-1.5" />
-            <Text className="text-blue-300 font-montserrat-semibold text-[11px]">
-              En revisión
-            </Text>
-          </View>
+          <StatusPill
+            label="En revisión"
+            variant="rhodium"
+            icon={<Ionicons name="hourglass-outline" size={13} color={THEME_COLORS.gold} />}
+            className="px-2.5 py-0.5"
+          />
         );
       case 'rejected':
         return (
-          <View className="flex-row items-center bg-[#291216] border border-danger/40 px-2.5 py-1 rounded-full">
-            <View className="w-2 h-2 rounded-full bg-danger mr-1.5" />
-            <Text className="text-danger font-montserrat-semibold text-[11px]">
-              Rechazado
-            </Text>
-          </View>
+          <StatusPill
+            label="Rechazado"
+            variant="garnet"
+            icon={<Ionicons name="close-circle" size={13} color={THEME_COLORS.danger} />}
+            className="px-2.5 py-0.5"
+          />
         );
       default:
         return null;
@@ -213,7 +215,11 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
     <>
       <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
         <View className="flex-1 bg-black/80 justify-end">
-          <View className="w-full bg-surface rounded-t-[32px] px-5 pt-3 pb-6 max-h-[90%] border-t border-charcoal shadow-2xl">
+          <MineralSurface
+            tone="sheet"
+            accent="gold"
+            className="w-full rounded-t-[32px] px-5 pt-3 pb-6 max-h-[90%]"
+          >
             {/* Grabber handle */}
             <View className="w-12 h-1 rounded-full bg-charcoal self-center mb-5" />
 
@@ -243,25 +249,17 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
             {/* Summary Row */}
             {!isLoading && documents.length > 0 && (
               <View className="flex-row items-center justify-between mb-3.5 px-0.5">
-                <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px]">
+                <Text
+                  className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px]"
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
                   {documents.length} {documents.length === 1 ? 'DOCUMENTO' : 'DOCUMENTOS'}
                 </Text>
-                <View className="flex-row items-center">
-                  <View
-                    className={`w-4 h-4 rounded-full items-center justify-center mr-1.5 ${
-                      hasIssues ? 'bg-gold/20' : 'bg-success/20'
-                    }`}
-                  >
-                    <View
-                      className={`w-2 h-2 rounded-full ${
-                        hasIssues ? 'bg-gold' : 'bg-success'
-                      }`}
-                    />
-                  </View>
-                  <Text className="text-platinum font-montserrat-semibold text-xs">
-                    {hasIssues ? 'Requiere atención' : 'Todo al día'}
-                  </Text>
-                </View>
+                <StatusPill
+                  label={hasIssues ? 'Requiere atención' : 'Todo al día'}
+                  variant={hasIssues ? 'amber' : 'emerald'}
+                  className="px-2.5 py-0.5"
+                />
               </View>
             )}
 
@@ -284,7 +282,11 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
             ) : (
               <ScrollView showsVerticalScrollIndicator={false} className="mb-4">
                 {documents.length === 0 ? (
-                  <View className="py-10 items-center justify-center px-4 rounded-2xl bg-obsidian/60 border border-charcoal">
+                  <MineralSurface
+                    tone="surface"
+                    accent="rhodium"
+                    className="py-10 items-center justify-center px-4 rounded-2xl"
+                  >
                     <Ionicons name="checkmark-done-circle" size={42} color={THEME_COLORS.success} />
                     <Text className="text-platinum font-montserrat-bold text-sm mt-3 text-center">
                       Todos tus documentos están al día
@@ -292,7 +294,7 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
                     <Text className="text-ash font-montserrat text-xs mt-1 text-center">
                       No tenés documentos pendientes ni vencidos en este período.
                     </Text>
-                  </View>
+                  </MineralSurface>
                 ) : (
                   documents.map((doc) => {
                     const label = DOCUMENT_LABELS[doc.documentType] || doc.documentType;
@@ -314,10 +316,12 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
                       doc.documentType === initialSelectedDocType;
 
                     return (
-                      <View
+                      <MineralSurface
                         key={doc.id}
-                        className={`px-4 py-4 rounded-2xl bg-obsidian/70 border mb-3 ${
-                          isHighlighted ? 'border-gold' : 'border-charcoal'
+                        tone="surface"
+                        accent={isHighlighted ? 'gold' : 'rhodium'}
+                        className={`px-4 py-4 rounded-2xl mb-3 ${
+                          isHighlighted ? 'border-gold' : ''
                         }`}
                       >
                         <View className="flex-row items-center justify-between">
@@ -326,12 +330,18 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
                               {label}
                             </Text>
                             {doc.expiresAt && (
-                              <Text className="text-ash font-montserrat text-xs mt-1">
+                              <Text
+                                className="text-ash font-montserrat text-xs mt-1"
+                                style={{ fontVariant: ['tabular-nums'] }}
+                              >
                                 Vence el {formatShortArDate(doc.expiresAt)}
                               </Text>
                             )}
                             {hasActiveGrace && graceDeadline ? (
-                              <Text className="text-sky-300 font-montserrat-semibold text-xs mt-0.5">
+                              <Text
+                                className="text-warning font-montserrat-semibold text-xs mt-0.5"
+                                style={{ fontVariant: ['tabular-nums'] }}
+                              >
                                 Prórroga hasta {graceDeadline}
                                 {doc.daysRemaining !== null && doc.daysRemaining !== undefined
                                   ? ` (${doc.daysRemaining} día${doc.daysRemaining === 1 ? '' : 's'})`
@@ -343,14 +353,17 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
                         </View>
 
                         {hasActiveGrace && (
-                          <View className="bg-sky-500/10 border border-sky-400/25 rounded-xl p-2.5 mt-3 flex-row items-start">
+                          <View className="bg-warning-surface border border-warning/35 rounded-xl p-2.5 mt-3 flex-row items-start">
                             <Ionicons
                               name="information-circle"
                               size={15}
-                              color="#38BDF8"
+                              color={THEME_COLORS.warning}
                               style={{ marginRight: 6, marginTop: 1 }}
                             />
-                            <Text className="text-sky-200 font-montserrat text-[11px] leading-4 flex-1">
+                            <Text
+                              className="text-platinum/85 font-montserrat text-[11px] leading-4 flex-1"
+                              style={{ fontVariant: ['tabular-nums'] }}
+                            >
                               {graceDeadline
                                 ? `Podés seguir trabajando con normalidad. Recordá subir la renovación antes del ${graceDeadline}.`
                                 : 'Podés seguir trabajando con normalidad. Recordá subir la renovación antes de que venza tu prórroga.'}
@@ -359,7 +372,7 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
                         )}
 
                         {doc.rejectionReason && (
-                          <View className="bg-[#291216] border border-danger/35 rounded-xl p-2.5 mt-3">
+                          <View className="bg-danger-surface border border-danger/35 rounded-xl p-2.5 mt-3">
                             <Text className="text-danger font-montserrat text-[11px]">
                               Motivo: {doc.rejectionReason}
                             </Text>
@@ -424,7 +437,7 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
                               activeOpacity={0.8}
                               onPress={() => handleStartRenewal(doc)}
                               disabled={isUploading}
-                              className="h-11 bg-[#241E11] border border-gold/50 rounded-full items-center justify-center flex-row"
+                              className="h-11 bg-warning-surface border border-gold/50 rounded-full items-center justify-center flex-row"
                             >
                               <Ionicons name="camera-outline" size={16} color={THEME_COLORS.gold} />
                               <Text className="text-gold font-montserrat-bold text-xs uppercase tracking-wider ml-2">
@@ -435,7 +448,7 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
                             </TouchableOpacity>
                           </>
                         )}
-                      </View>
+                      </MineralSurface>
                     );
                   })
                 )}
@@ -456,7 +469,7 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
             <View className="pt-1">
               <Button label="Cerrar" onPress={onClose} disabled={isUploading} />
             </View>
-          </View>
+          </MineralSurface>
         </View>
       </Modal>
 

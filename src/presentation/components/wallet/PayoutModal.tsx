@@ -24,6 +24,9 @@ import {
 import { useWalletStore } from '../../wallet/store/useWalletStore';
 import { Button } from '../ui/Button';
 import { CircleIconButton } from '../ui/CircleIconButton';
+import { MetallicDivider } from '../ui/MetallicDivider';
+import { MineralSurface } from '../ui/MineralSurface';
+import { StatusPill } from '../ui/StatusPill';
 
 const generateIdempotencyKey = (): string =>
   `payout-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
@@ -198,7 +201,11 @@ export const PayoutModal = ({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         className="flex-1 justify-end bg-black/75"
       >
-        <View className="bg-surface rounded-t-[32px] border-t border-charcoal p-6 shadow-2xl max-h-[90%]">
+        <MineralSurface
+          tone="sheet"
+          accent="gold"
+          className="rounded-t-[32px] p-6 max-h-[90%]"
+        >
           {/* Top handle indicator */}
           <View className="w-12 h-1 rounded-full bg-charcoal self-center mb-5" />
 
@@ -209,11 +216,7 @@ export const PayoutModal = ({
                 <Text className="text-platinum font-display text-xl">
                   Retiro inmediato
                 </Text>
-                <View className="bg-[#241E11] border border-gold/40 px-2.5 py-0.5 rounded-full ml-2">
-                  <Text className="text-gold font-montserrat-bold text-[10px] uppercase">
-                    Directo
-                  </Text>
-                </View>
+                <StatusPill label="Directo" variant="rhodium" className="ml-2 px-2.5 py-0.5" />
               </View>
               <Text className="text-ash font-montserrat text-xs mt-1">
                 Transferencia inmediata a tu CBU, CVU o Alias
@@ -233,10 +236,14 @@ export const PayoutModal = ({
           <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
             {/* Si no tiene medio de cobro registrado */}
             {!payoutMethod ? (
-              <View className="bg-[#261E0F] border border-gold/35 rounded-3xl p-5 mb-4">
+              <MineralSurface
+                tone="amber"
+                accent="gold"
+                className="border-warning/35 rounded-3xl p-5 mb-4"
+              >
                 <View className="flex-row items-center mb-2">
-                  <Ionicons name="alert-circle" size={22} color={THEME_COLORS.gold} />
-                  <Text className="text-gold font-montserrat-bold text-base ml-2">
+                  <Ionicons name="alert-circle" size={22} color={THEME_COLORS.warning} />
+                  <Text className="text-warning font-montserrat-bold text-base ml-2">
                     Cuenta no configurada
                   </Text>
                 </View>
@@ -247,33 +254,41 @@ export const PayoutModal = ({
                   label="Configurar cuenta de cobro"
                   onPress={handleGoToSetupPayoutMethod}
                 />
-              </View>
+              </MineralSurface>
             ) : (
               <>
                 {/* Banner de Horario Operativo */}
                 {isOutsideHours ? (
-                  <View className="bg-[#261E0F] border border-gold/35 rounded-2xl p-3.5 mb-4">
+                  <MineralSurface
+                    tone="amber"
+                    accent="none"
+                    className="border-warning/35 rounded-2xl p-3.5 mb-4"
+                  >
                     <View className="flex-row items-center mb-1">
-                      <Ionicons name="time-outline" size={17} color={THEME_COLORS.gold} />
-                      <Text className="text-gold font-montserrat-bold text-xs ml-1.5">
+                      <Ionicons name="time-outline" size={17} color={THEME_COLORS.warning} />
+                      <Text className="text-warning font-montserrat-bold text-xs ml-1.5">
                         Fuera de horario operativo (08:00 a 20:00 hs ARG)
                       </Text>
                     </View>
                     <Text className="text-platinum/80 font-montserrat text-xs leading-5">
                       El procesamiento inmediato opera de 08:00 a 20:00 hs. Tu pedido quedará agendado para las 08:00 hs del siguiente día.
                     </Text>
-                  </View>
+                  </MineralSurface>
                 ) : (
-                  <View className="bg-[#0B261C] border border-success/35 rounded-2xl px-3.5 py-2.5 mb-4 flex-row items-center">
+                  <MineralSurface
+                    tone="emerald"
+                    accent="none"
+                    className="border-success/35 rounded-2xl px-3.5 py-2.5 mb-4 flex-row items-center"
+                  >
                     <View className="w-2 h-2 rounded-full bg-success mr-2" />
                     <Text className="text-success font-montserrat-medium text-xs flex-1">
                       Horario operativo activo: procesamiento inmediato de 08:00 a 20:00 hs (ARG).
                     </Text>
-                  </View>
+                  </MineralSurface>
                 )}
 
                 {/* Resumen Destino */}
-                <View className="bg-field border border-charcoal rounded-2xl p-4 mb-4">
+                <MineralSurface tone="field" accent="none" className="rounded-2xl p-4 mb-4">
                   <View className="flex-row justify-between items-center mb-1">
                     <Text className="text-ash font-montserrat-semibold text-[10px] uppercase tracking-[1.2px]">
                       Destino ({payoutMethod.account_type})
@@ -292,10 +307,13 @@ export const PayoutModal = ({
                   <Text className="text-ash font-montserrat text-xs mt-0.5">
                     Alias: <Text className="text-platinum font-montserrat-medium">{payoutMethod.alias}</Text>
                   </Text>
-                  <Text className="text-ash font-montserrat text-[11px] mt-0.5">
+                  <Text
+                    className="text-ash font-montserrat text-[11px] mt-0.5"
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
                     {payoutMethod.account_type}: <Text className="text-platinum font-montserrat-medium">{payoutMethod.cbu_cvu}</Text>
                   </Text>
-                </View>
+                </MineralSurface>
 
                 {/* Saldo disponible */}
                 <View className="flex-row justify-between items-center mb-2 px-1">
@@ -328,7 +346,7 @@ export const PayoutModal = ({
                       handleAmountChange(availableBalance.toFixed(2));
                     }}
                     disabled={isSubmittingPayout}
-                    className="bg-[#241E11] px-3.5 py-2 rounded-full border border-gold/40"
+                    className="bg-warning-surface px-3.5 py-2 rounded-full border border-gold/40"
                     activeOpacity={0.75}
                   >
                     <Text className="text-gold font-montserrat-bold text-xs uppercase tracking-wider">
@@ -339,7 +357,10 @@ export const PayoutModal = ({
 
                 {/* Mensajes de validación bajo input */}
                 {availableCents <= minPayoutCents ? (
-                  <Text className="text-gold font-montserrat text-[11px] mb-3 px-1">
+                  <Text
+                    className="text-warning font-montserrat text-[11px] mb-3 px-1"
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
                     Tu saldo disponible (${availableBalance.toFixed(2)}) no supera el mínimo requerido ($500.00 ARS). Podés esperar al retiro semanal automático gratuito.
                   </Text>
                 ) : isAmountEntered && !isAboveMinimum ? (
@@ -347,7 +368,10 @@ export const PayoutModal = ({
                     El monto solicitado debe ser superior a $500.00 ARS para cubrir la comisión de retiro inmediato.
                   </Text>
                 ) : isAmountEntered && !isWithinAvailable ? (
-                  <Text className="text-danger font-montserrat text-[11px] mb-3 px-1">
+                  <Text
+                    className="text-danger font-montserrat text-[11px] mb-3 px-1"
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
                     El monto supera tu saldo disponible (${availableBalance.toFixed(2)} ARS).
                   </Text>
                 ) : (
@@ -357,7 +381,7 @@ export const PayoutModal = ({
                 )}
 
                 {/* Desglose Claro de Operación */}
-                <View className="bg-obsidian border border-charcoal rounded-2xl p-4 mb-4">
+                <MineralSurface tone="surface" accent="rhodium" className="rounded-2xl p-4 mb-4">
                   <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px] mb-3">
                     Desglose de retiro
                   </Text>
@@ -382,9 +406,9 @@ export const PayoutModal = ({
                     </Text>
                   </View>
 
-                  <View className="h-[1px] bg-charcoal my-1" />
+                  <MetallicDivider tone="mineral" className="my-1.5" />
 
-                  <View className="flex-row justify-between items-center mt-2">
+                  <View className="flex-row justify-between items-center mt-1.5">
                     <Text className="text-platinum font-montserrat-bold text-sm">
                       Monto neto que recibirás:
                     </Text>
@@ -397,25 +421,21 @@ export const PayoutModal = ({
                       ${netAmount.toFixed(2)} ARS
                     </Text>
                   </View>
-                </View>
+                </MineralSurface>
 
                 {/* Tarjeta Informativa: Retiro Semanal Automático */}
-                <View className="bg-field border border-charcoal rounded-2xl p-3.5 mb-5">
+                <MineralSurface tone="field" accent="none" className="rounded-2xl p-3.5 mb-5">
                   <View className="flex-row items-center mb-1">
                     <Ionicons name="calendar-outline" size={16} color={THEME_COLORS.gold} />
                     <Text className="text-platinum font-montserrat-semibold text-xs ml-1.5">
                       Retiro semanal automático
                     </Text>
-                    <View className="bg-[#0B261C] border border-success/35 px-2 py-0.5 rounded-full ml-2">
-                      <Text className="text-success font-montserrat-bold text-[9px] uppercase">
-                        Sin costo
-                      </Text>
-                    </View>
+                    <StatusPill label="Sin costo" variant="emerald" className="ml-2 px-2 py-0.5" />
                   </View>
                   <Text className="text-ash font-montserrat text-xs leading-5">
                     Se ejecuta todos los lunes a las 16:00 hs sin costo adicional. Tiempo de acreditación bancaria: 24 a 48 hs hábiles.
                   </Text>
-                </View>
+                </MineralSurface>
 
                 {/* Submit Button */}
                 <View className="mb-2">
@@ -437,7 +457,7 @@ export const PayoutModal = ({
               </>
             )}
           </ScrollView>
-        </View>
+        </MineralSurface>
       </KeyboardAvoidingView>
     </Modal>
   );

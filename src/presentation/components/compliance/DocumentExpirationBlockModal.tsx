@@ -4,8 +4,12 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useDriverStatusStore } from '../../driver/store/useDriverStatusStore';
 import { isGracePeriodActive } from '../../../core/driver/utils/documentCompliance.utils';
+import { THEME_COLORS } from '../../../core/constants/theme';
 import { DriverDocumentsModal } from './DriverDocumentsModal';
 import { Button } from '../ui/Button';
+import { MetallicDivider } from '../ui/MetallicDivider';
+import { MineralSurface } from '../ui/MineralSurface';
+import { StatusPill } from '../ui/StatusPill';
 
 interface DocumentExpirationBlockModalProps {
   visible: boolean;
@@ -48,12 +52,17 @@ export const DocumentExpirationBlockModal: React.FC<DocumentExpirationBlockModal
     <>
       <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
         <View className="flex-1 bg-black/85 justify-center items-center px-5">
-          <View className="w-full max-w-sm bg-surface rounded-3xl p-6 border border-danger/35 shadow-2xl">
+          <MineralSurface
+            tone="sheet"
+            accent="gold"
+            className="w-full max-w-sm rounded-3xl p-6 border-danger/35"
+          >
             {/* Header Icon */}
             <View className="items-center mb-5">
-              <View className="w-16 h-16 rounded-2xl bg-[#291216] border border-danger/40 items-center justify-center mb-3.5">
-                <Ionicons name="lock-closed-outline" size={30} color="#F87171" />
+              <View className="w-16 h-16 rounded-2xl bg-danger-surface border border-danger/40 items-center justify-center mb-3">
+                <Ionicons name="lock-closed-outline" size={30} color={THEME_COLORS.danger} />
               </View>
+              <StatusPill label="Acceso bloqueado" variant="garnet" className="mb-2.5" />
               <Text className="text-platinum font-display text-xl text-center">
                 Documentación vencida
               </Text>
@@ -64,28 +73,36 @@ export const DocumentExpirationBlockModal: React.FC<DocumentExpirationBlockModal
 
             {/* Blocking Documents List */}
             {blockingDocs.length > 0 && (
-              <View className="bg-obsidian border border-charcoal rounded-2xl p-3.5 mb-5">
-                <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px] mb-2">
-                  Documentos pendientes o vencidos
+              <MineralSurface tone="surface" accent="rhodium" className="rounded-2xl p-3.5 mb-5">
+                <Text
+                  className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px] mb-2"
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  Documentos pendientes o vencidos ({blockingDocs.length})
                 </Text>
                 <ScrollView className="max-h-36">
                   {blockingDocs.map((docType, index) => {
                     const label = DOCUMENT_LABELS[docType] || docType;
                     const isLast = index === blockingDocs.length - 1;
                     return (
-                      <View
-                        key={docType}
-                        className={`flex-row items-center py-2 ${!isLast ? 'border-b border-charcoal' : ''}`}
-                      >
-                        <Ionicons name="alert-circle" size={15} color="#F87171" style={{ marginRight: 8 }} />
-                        <Text className="text-platinum font-montserrat-medium text-xs flex-1">
-                          {label}
-                        </Text>
+                      <View key={docType}>
+                        <View className="flex-row items-center py-2">
+                          <Ionicons
+                            name="alert-circle"
+                            size={15}
+                            color={THEME_COLORS.danger}
+                            style={{ marginRight: 8 }}
+                          />
+                          <Text className="text-platinum font-montserrat-medium text-xs flex-1">
+                            {label}
+                          </Text>
+                        </View>
+                        {!isLast ? <MetallicDivider tone="mineral" className="my-0" /> : null}
                       </View>
                     );
                   })}
                 </ScrollView>
-              </View>
+              </MineralSurface>
             )}
 
             {/* Actions */}
@@ -102,7 +119,7 @@ export const DocumentExpirationBlockModal: React.FC<DocumentExpirationBlockModal
                 </Text>
               </TouchableOpacity>
             </View>
-          </View>
+          </MineralSurface>
         </View>
       </Modal>
 

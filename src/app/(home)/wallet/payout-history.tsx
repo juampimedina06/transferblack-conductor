@@ -18,7 +18,10 @@ import { useWalletStore } from '../../../presentation/wallet/store/useWalletStor
 import * as Haptics from 'expo-haptics';
 import { CircleIconButton } from '../../../presentation/components/ui/CircleIconButton';
 import { Button } from '../../../presentation/components/ui/Button';
+import { MetallicDivider } from '../../../presentation/components/ui/MetallicDivider';
+import { MineralSurface } from '../../../presentation/components/ui/MineralSurface';
 import { SkeletonBox } from '../../../presentation/components/ui/SkeletonBox';
+import { StatusPill, type StatusPillVariant } from '../../../presentation/components/ui/StatusPill';
 import type { PayoutRequestItem } from '../../../core/wallet/interface/wallet.interface';
 import {
   getNormalizedPayoutStatusMeta,
@@ -111,20 +114,30 @@ export default function PayoutHistoryScreen() {
       const isPaid = item.status === 'completed' || item.status === 'paid';
       const isPending = item.status === 'pending' || item.status === 'requested';
       const isImmediate = item.type === 'immediate';
+      const statusVariant: StatusPillVariant = isFailed
+        ? 'garnet'
+        : isPaid
+          ? 'emerald'
+          : isPending
+            ? 'amber'
+            : 'rhodium';
 
       return (
-        <View className="rounded-3xl p-5 mb-4 bg-surface border border-charcoal">
+        <MineralSurface tone="surface" accent="rhodium" className="rounded-3xl p-5 mb-4">
           {/* Header Card: Fecha, Tipo y Status Normalizado */}
           <View className="flex-row justify-between items-center mb-3">
             <View className="flex-row items-center flex-1 mr-2">
-              <Text className="text-ash font-montserrat text-xs">
+              <Text
+                className="text-ash font-montserrat text-xs"
+                style={{ fontVariant: ['tabular-nums'] }}
+              >
                 {formatDate(item.requested_at || item.created_at)}
               </Text>
               {item.type && (
                 <View
                   className={`ml-2 px-2.5 py-0.5 rounded-full border ${
                     isImmediate
-                      ? 'bg-[#241E11] border-gold/40'
+                      ? 'bg-warning-surface border-gold/40'
                       : 'bg-field border-charcoal'
                   }`}
                 >
@@ -140,18 +153,18 @@ export default function PayoutHistoryScreen() {
             </View>
 
             {/* Badge de Estado Normalizado */}
-            <View
-              className={`flex-row items-center px-2.5 py-1 rounded-full border ${badge.badgeBg} ${badge.badgeBorder}`}
-            >
-              <Ionicons
-                name={badge.iconName}
-                size={14}
-                color={badge.iconColor}
-              />
-              <Text className={`font-montserrat-semibold text-xs ml-1 ${badge.textColor}`}>
-                {badge.label}
-              </Text>
-            </View>
+            <StatusPill
+              label={badge.label}
+              variant={statusVariant}
+              icon={
+                <Ionicons
+                  name={badge.iconName}
+                  size={13}
+                  color={badge.iconColor}
+                />
+              }
+              className="px-2.5 py-0.5"
+            />
           </View>
 
           {/* Monto Principal */}
@@ -166,7 +179,7 @@ export default function PayoutHistoryScreen() {
 
             {/* Desglose de Comisión y Neto si existe comisión */}
             {feeAmount > 0 ? (
-              <View className="mt-2.5 bg-field border border-charcoal rounded-2xl p-3">
+              <MineralSurface tone="field" accent="none" className="mt-2.5 rounded-2xl p-3">
                 <View className="flex-row justify-between items-center mb-1">
                   <Text className="text-ash text-[11px] font-montserrat">Comisión por retiro inmediato:</Text>
                   <Text
@@ -185,15 +198,15 @@ export default function PayoutHistoryScreen() {
                     ${netAmount.toFixed(2)} ARS
                   </Text>
                 </View>
-              </View>
+              </MineralSurface>
             ) : null}
           </View>
 
           {/* Aviso si fue fuera de horario y está pendiente */}
           {isPending && (item.is_outside_hours || item.scheduled_for) && (
-            <View className="bg-[#261E0F] border border-gold/30 rounded-2xl p-3 mb-3 flex-row items-center">
-              <Ionicons name="time-outline" size={16} color={THEME_COLORS.gold} />
-              <Text className="text-gold font-montserrat-medium text-xs ml-2 flex-1">
+            <View className="bg-warning-surface border border-warning/35 rounded-2xl p-3 mb-3 flex-row items-center">
+              <Ionicons name="time-outline" size={16} color={THEME_COLORS.warning} />
+              <Text className="text-warning font-montserrat-medium text-xs ml-2 flex-1">
                 Agendado para procesamiento a partir de las 08:00 hs.
               </Text>
             </View>
@@ -209,7 +222,10 @@ export default function PayoutHistoryScreen() {
               {item.destination_alias ? `Alias: ${item.destination_alias}` : item.destination_cbu_cvu || 'Cuenta Bancaria'}
             </Text>
             {item.destination_cbu_cvu && item.destination_alias && (
-              <Text className="text-ash font-montserrat text-[11px] mt-0.5">
+              <Text
+                className="text-ash font-montserrat text-[11px] mt-0.5"
+                style={{ fontVariant: ['tabular-nums'] }}
+              >
                 {item.payment_method || 'CBU/CVU'}: {item.destination_cbu_cvu}
               </Text>
             )}
@@ -217,7 +233,11 @@ export default function PayoutHistoryScreen() {
 
           {/* Motivo de rechazo y aclaración de reintegro de saldo */}
           {isFailed && (
-            <View className="bg-[#291216] border border-danger/35 rounded-2xl p-3.5 mt-2">
+            <MineralSurface
+              tone="garnet"
+              accent="none"
+              className="border-danger/35 rounded-2xl p-3.5 mt-2"
+            >
               <View className="flex-row items-center mb-1">
                 <Ionicons name="close-circle" size={17} color={THEME_COLORS.danger} />
                 <Text className="text-danger font-montserrat-bold text-xs ml-1.5">
@@ -235,16 +255,20 @@ export default function PayoutHistoryScreen() {
                   El saldo fue reintegrado a tu saldo disponible.
                 </Text>
               </View>
-            </View>
+            </MineralSurface>
           )}
 
           {/* Referencia de transferencia y comprobante para pagados */}
           {isPaid && (
-            <View className="mt-2 pt-3 border-t border-charcoal">
+            <View className="mt-2">
+              <MetallicDivider tone="mineral" className="my-3" />
               {item.transfer_reference && (
                 <View className="flex-row items-center justify-between mb-2">
                   <Text className="text-ash text-xs font-montserrat">Referencia bancaria:</Text>
-                  <Text className="text-platinum font-montserrat-semibold text-xs">
+                  <Text
+                    className="text-platinum font-montserrat-semibold text-xs"
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
                     {item.transfer_reference}
                   </Text>
                 </View>
@@ -256,7 +280,7 @@ export default function PayoutHistoryScreen() {
                   onPress={() => {
                     void handleOpenReceipt(item.receipt_url);
                   }}
-                  className="flex-row items-center justify-center bg-[#241E11] border border-gold/40 rounded-full py-2.5 mt-1"
+                  className="flex-row items-center justify-center bg-warning-surface border border-gold/40 rounded-full py-2.5 mt-1"
                 >
                   <Ionicons name="document-text-outline" size={16} color={THEME_COLORS.gold} />
                   <Text className="text-gold font-montserrat-semibold text-xs ml-2">
@@ -266,7 +290,7 @@ export default function PayoutHistoryScreen() {
               )}
             </View>
           )}
-        </View>
+        </MineralSurface>
       );
     },
     []
@@ -299,8 +323,12 @@ export default function PayoutHistoryScreen() {
         </View>
       ) : payoutsError && payoutsHistory.length === 0 ? (
         <View className="flex-1 items-center justify-center px-6">
-          <View className="w-full max-w-[340px] rounded-3xl bg-surface border border-charcoal p-6 items-center">
-            <View className="w-14 h-14 rounded-2xl bg-danger/10 border border-danger/30 items-center justify-center mb-4">
+          <MineralSurface
+            tone="surface"
+            accent="rhodium"
+            className="w-full max-w-[340px] rounded-3xl p-6 items-center"
+          >
+            <View className="w-14 h-14 rounded-2xl bg-danger-surface border border-danger/35 items-center justify-center mb-4">
               <Ionicons name="alert-circle-outline" size={28} color={THEME_COLORS.danger} />
             </View>
             <Text className="text-platinum font-display text-lg text-center mb-1.5">
@@ -315,7 +343,7 @@ export default function PayoutHistoryScreen() {
                 void fetchPayoutsHistory(1, 20);
               }}
             />
-          </View>
+          </MineralSurface>
         </View>
       ) : (
         <FlatList
@@ -341,7 +369,11 @@ export default function PayoutHistoryScreen() {
             ) : undefined
           }
           ListEmptyComponent={
-            <View className="mt-8 rounded-3xl bg-surface border border-charcoal p-8 items-center justify-center">
+            <MineralSurface
+              tone="surface"
+              accent="rhodium"
+              className="mt-8 rounded-3xl p-8 items-center justify-center"
+            >
               {/* Image slot: Ilustración para estado vacío del historial de retiros */}
               <View className="w-16 h-16 rounded-2xl bg-field border border-charcoal items-center justify-center mb-4">
                 <Ionicons name="wallet-outline" size={28} color={THEME_COLORS.gold} />
@@ -352,7 +384,7 @@ export default function PayoutHistoryScreen() {
               <Text className="text-ash font-montserrat text-xs text-center leading-5">
                 Cuando solicites el retiro de tus ganancias, vas a poder realizar el seguimiento y ver los comprobantes acá.
               </Text>
-            </View>
+            </MineralSurface>
           }
         />
       )}
