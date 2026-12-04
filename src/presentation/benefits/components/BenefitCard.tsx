@@ -6,7 +6,6 @@ import * as Haptics from 'expo-haptics';
 import { THEME_COLORS } from '@/core/constants/theme';
 import type { CatalogPromotionItem } from '@/core/benefits/interface/benefits.interface';
 import {
-  formatAudienceBadge,
   formatBenefitDate,
   formatDiscountBadge,
 } from '@/core/benefits/utils/benefits.utils';
@@ -25,7 +24,6 @@ export const BenefitCard: React.FC<BenefitCardProps> = ({
   onPress,
 }) => {
   const discountBadge = formatDiscountBadge(promotion.discountType, promotion.discountValue);
-  const audienceLabel = formatAudienceBadge(promotion.targetAudience);
   const categoryLabel = promotion.merchant.category || 'Beneficio';
   const isSoldOut = promotion.remainingStock !== null && promotion.remainingStock <= 0;
 
@@ -99,11 +97,6 @@ export const BenefitCard: React.FC<BenefitCardProps> = ({
         {/* Footer metadata */}
         <View className="flex-row items-center justify-between mt-3.5 pt-3 border-t border-charcoal/60">
           <View className="flex-row items-center gap-2 flex-wrap flex-1 mr-2">
-            <StatusPill
-              label={audienceLabel}
-              variant={promotion.targetAudience === 'DRIVER' ? 'electrum' : 'rhodium'}
-              className="px-2.5 py-0.5"
-            />
             {hasActiveVoucher && (
               <StatusPill label="Cupón listo" variant="emerald" className="px-2.5 py-0.5" />
             )}
@@ -111,7 +104,11 @@ export const BenefitCard: React.FC<BenefitCardProps> = ({
               <StatusPill label="Agotado" variant="garnet" className="px-2.5 py-0.5" />
             ) : promotion.remainingStock !== null && promotion.remainingStock <= 15 ? (
               <Text className="text-gold font-montserrat-semibold text-[11px]">
-                Quedan {promotion.remainingStock}
+                Quedan {promotion.remainingStock} cupos
+              </Text>
+            ) : !hasActiveVoucher ? (
+              <Text className="text-ash font-montserrat text-[11px]">
+                Ver condiciones y canjear
               </Text>
             ) : null}
           </View>

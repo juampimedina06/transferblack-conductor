@@ -19,9 +19,9 @@ import type {
 } from '@/core/benefits/interface/benefits.interface';
 import {
   buildBenefitConditions,
-  formatAudienceBadge,
   formatBenefitDate,
   formatDiscountBadge,
+  formatVoucherTtl,
 } from '@/core/benefits/utils/benefits.utils';
 import {
   useIssueBenefitVoucher,
@@ -32,7 +32,6 @@ import { CircleIconButton } from '@/presentation/components/ui/CircleIconButton'
 import { MetallicDivider } from '@/presentation/components/ui/MetallicDivider';
 import { MineralSurface } from '@/presentation/components/ui/MineralSurface';
 import { SkeletonBox } from '@/presentation/components/ui/SkeletonBox';
-import { StatusPill } from '@/presentation/components/ui/StatusPill';
 
 interface BenefitDetailModalProps {
   promotion: CatalogPromotionItem | null;
@@ -162,7 +161,7 @@ export const BenefitDetailModal: React.FC<BenefitDetailModalProps> = ({
 
         <ScrollView
           className="flex-1 px-5"
-          contentContainerStyle={{ paddingTop: 8, paddingBottom: 32 }}
+          contentContainerStyle={{ flexGrow: 1, paddingTop: 8, paddingBottom: 24 }}
           showsVerticalScrollIndicator={false}
         >
           {/* Hero del comercio y descuento */}
@@ -207,10 +206,14 @@ export const BenefitDetailModal: React.FC<BenefitDetailModalProps> = ({
                   {discountBadge}
                 </Text>
               </View>
-              <StatusPill
-                label={formatAudienceBadge(promotion.targetAudience)}
-                variant={promotion.targetAudience === 'DRIVER' ? 'electrum' : 'rhodium'}
-              />
+              {promotion.remainingStock !== null && (
+                <Text
+                  className="text-ash font-montserrat-semibold text-xs"
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  {isSoldOut ? 'Sin cupos disponibles' : `${promotion.remainingStock} cupos disponibles`}
+                </Text>
+              )}
             </View>
 
             <Text className="text-platinum font-montserrat-bold text-lg leading-6">
@@ -225,11 +228,23 @@ export const BenefitDetailModal: React.FC<BenefitDetailModalProps> = ({
 
             <MetallicDivider tone="gold" className="my-4" />
 
-            <View className="flex-row items-center justify-between">
-              <Text className="text-ash font-montserrat text-xs">Vigencia</Text>
-              <Text className="text-platinum font-montserrat-semibold text-xs">
-                {formatBenefitDate(promotion.validFrom)} — {formatBenefitDate(promotion.validUntil)}
-              </Text>
+            <View className="flex-row gap-3">
+              <View className="flex-1 rounded-2xl bg-field border border-charcoal/80 p-3">
+                <Text className="text-ash font-montserrat-semibold text-[10px] uppercase tracking-[1px]">
+                  Vigencia
+                </Text>
+                <Text className="text-platinum font-montserrat-semibold text-xs mt-1">
+                  Hasta {formatBenefitDate(promotion.validUntil)}
+                </Text>
+              </View>
+              <View className="flex-1 rounded-2xl bg-field border border-charcoal/80 p-3">
+                <Text className="text-ash font-montserrat-semibold text-[10px] uppercase tracking-[1px]">
+                  Validez del QR
+                </Text>
+                <Text className="text-platinum font-montserrat-semibold text-xs mt-1">
+                  {formatVoucherTtl(promotion.voucherTtlMinutes)}
+                </Text>
+              </View>
             </View>
           </MineralSurface>
 
@@ -308,7 +323,7 @@ export const BenefitDetailModal: React.FC<BenefitDetailModalProps> = ({
           </View>
 
           {/* Condiciones de uso */}
-          <MineralSurface tone="surface" accent="rhodium" className="rounded-3xl p-5">
+          <MineralSurface tone="surface" accent="rhodium" className="rounded-3xl p-5 mb-4">
             <Text className="text-platinum font-montserrat-bold text-sm mb-3">
               Condiciones de uso
             </Text>
@@ -336,6 +351,52 @@ export const BenefitDetailModal: React.FC<BenefitDetailModalProps> = ({
                 </Text>
               </View>
             )}
+          </MineralSurface>
+
+          {/* Cómo usar este beneficio */}
+          <MineralSurface tone="surface" accent="rhodium" className="rounded-3xl p-5">
+            <Text className="text-platinum font-montserrat-bold text-sm mb-3.5">
+              Cómo usar este beneficio
+            </Text>
+            {[
+              {
+                step: '1',
+                title: 'Generá tu cupón',
+                desc: 'Tocá "Canjear beneficio" para emitir tu código único y QR.',
+              },
+              {
+                step: '2',
+                title: 'Presentalo en el comercio',
+                desc: 'Mostrá el QR o dictá el código antes de abonar tu compra.',
+              },
+              {
+                step: '3',
+                title: 'Descuento aplicado',
+                desc: 'El comercio valida tu cupón al instante y aplica el beneficio.',
+              },
+            ].map((row, idx, arr) => (
+              <View
+                key={row.step}
+                className={`flex-row items-start ${idx < arr.length - 1 ? 'mb-3.5' : ''}`}
+              >
+                <View className="w-7 h-7 rounded-full bg-field border border-gold/40 items-center justify-center mr-3 mt-0.5">
+                  <Text
+                    className="text-gold font-display text-xs"
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
+                    {row.step}
+                  </Text>
+                </View>
+                <View className="flex-1">
+                  <Text className="text-platinum font-montserrat-semibold text-xs">
+                    {row.title}
+                  </Text>
+                  <Text className="text-ash font-montserrat text-xs leading-4 mt-0.5">
+                    {row.desc}
+                  </Text>
+                </View>
+              </View>
+            ))}
           </MineralSurface>
         </ScrollView>
 
