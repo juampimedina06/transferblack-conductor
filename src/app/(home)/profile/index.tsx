@@ -240,6 +240,11 @@ export default function DriverProfileScreen() {
     router.push('/(home)/profile/settings' as any);
   };
 
+  const handleBenefitsPress = (): void => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push('/(home)/profile/benefits' as any);
+  };
+
   const documentStatusLabel =
     complianceStatus === 'suspended_documents'
       ? 'Vencido'
@@ -479,6 +484,39 @@ export default function DriverProfileScreen() {
             <View className="mb-4">
               <VehicleCard vehicle={vehicle} />
             </View>
+
+            {/* Tarjeta Club de Beneficios para Conductores */}
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={handleBenefitsPress}
+              accessibilityRole="button"
+              accessibilityLabel="Explorar beneficios y descuentos para conductores"
+              className="mb-4"
+            >
+              <MineralSurface
+                tone="benefit"
+                accent="gold"
+                className="rounded-3xl p-4 flex-row items-center justify-between"
+              >
+                <View className="flex-row items-center flex-1 mr-3">
+                  <View className="w-12 h-12 rounded-2xl bg-field border border-gold/40 items-center justify-center mr-3.5">
+                    <Ionicons name="gift-outline" size={22} color={THEME_COLORS.gold} />
+                  </View>
+                  <View className="flex-1">
+                    <View className="flex-row items-center gap-2">
+                      <Text className="text-platinum font-montserrat-bold text-[15px]">
+                        Beneficios y descuentos
+                      </Text>
+                      <StatusPill label="CLUB" variant="electrum" className="px-2 py-0.5" />
+                    </View>
+                    <Text className="text-ash font-montserrat text-xs mt-0.5 leading-4">
+                      Cupones exclusivos con código y QR en comercios adheridos
+                    </Text>
+                  </View>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={THEME_COLORS.gold} />
+              </MineralSurface>
+            </TouchableOpacity>
 
             {/* Grilla 2 columnas: Alertas y ajustes + Soporte */}
             <View className="flex-row gap-3 mb-7">
