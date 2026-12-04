@@ -2,13 +2,14 @@ import React, { useRef } from 'react';
 import {
   Alert,
   Modal,
+  Platform,
   ScrollView,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { THEME_COLORS } from '@/core/constants/theme';
@@ -46,7 +47,10 @@ export const BenefitDetailModal: React.FC<BenefitDetailModalProps> = ({
   onClose,
   onVoucherIssued,
 }) => {
+  const insets = useSafeAreaInsets();
   const isIssuingRef = useRef(false);
+  const topPadding = Math.max(insets.top, Platform.OS === 'ios' ? 54 : 24) + 10;
+  const bottomPadding = Math.max(insets.bottom, 16);
   const {
     data: eligibility,
     isLoading: isCheckingEligibility,
@@ -130,7 +134,7 @@ export const BenefitDetailModal: React.FC<BenefitDetailModalProps> = ({
         }
       }}
     >
-      <SafeAreaView className="flex-1 bg-obsidian" edges={['top', 'bottom']}>
+      <View className="flex-1 bg-obsidian" style={{ paddingTop: topPadding }}>
         {/* Header */}
         <View className="px-5 py-3 flex-row items-center justify-between">
           <CircleIconButton
@@ -314,7 +318,10 @@ export const BenefitDetailModal: React.FC<BenefitDetailModalProps> = ({
         </ScrollView>
 
         {/* Sticky Footer CTA */}
-        <View className="px-5 pt-3 pb-4 border-t border-charcoal/70 bg-obsidian">
+        <View
+          className="px-5 pt-3 border-t border-charcoal/70 bg-obsidian"
+          style={{ paddingBottom: bottomPadding }}
+        >
           {!isCheckingEligibility && !eligibilityError && !isEligible && ineligibleReasons[0] && (
             <Text className="text-danger font-montserrat text-xs text-center mb-2.5">
               {ineligibleReasons[0]}
@@ -338,7 +345,7 @@ export const BenefitDetailModal: React.FC<BenefitDetailModalProps> = ({
             }}
           />
         </View>
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 };

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Modal, Platform, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { THEME_COLORS } from '@/core/constants/theme';
@@ -33,7 +33,10 @@ export const IssuedVoucherModal: React.FC<IssuedVoucherModalProps> = ({
   visible,
   onClose,
 }) => {
+  const insets = useSafeAreaInsets();
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const topPadding = Math.max(insets.top, Platform.OS === 'ios' ? 54 : 24) + 10;
+  const bottomPadding = Math.max(insets.bottom, 16);
 
   useEffect(() => {
     if (!visible || !voucher?.expiresAt) return;
@@ -54,7 +57,7 @@ export const IssuedVoucherModal: React.FC<IssuedVoucherModalProps> = ({
 
   return (
     <Modal visible={visible} animationType="fade" transparent={false} onRequestClose={onClose}>
-      <SafeAreaView className="flex-1 bg-obsidian" edges={['top', 'bottom']}>
+      <View className="flex-1 bg-obsidian" style={{ paddingTop: topPadding }}>
         {/* Header */}
         <View className="px-5 py-3 flex-row items-center justify-between">
           <CircleIconButton
@@ -153,7 +156,10 @@ export const IssuedVoucherModal: React.FC<IssuedVoucherModalProps> = ({
           </MineralSurface>
         </ScrollView>
 
-        <View className="px-5 pt-3 pb-4 border-t border-charcoal/70 bg-obsidian">
+        <View
+          className="px-5 pt-3 border-t border-charcoal/70 bg-obsidian"
+          style={{ paddingBottom: bottomPadding }}
+        >
           <Button
             label="Volver a beneficios"
             variant="primary"
@@ -163,7 +169,7 @@ export const IssuedVoucherModal: React.FC<IssuedVoucherModalProps> = ({
             }}
           />
         </View>
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 };
