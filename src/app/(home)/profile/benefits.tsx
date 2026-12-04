@@ -18,6 +18,8 @@ import type {
   IssuedVoucherData,
 } from '@/core/benefits/interface/benefits.interface';
 import { useDriverBenefitsCatalog } from '@/presentation/benefits/hooks/useDriverBenefits';
+import { useIssuedVouchersStore } from '@/presentation/benefits/store/useIssuedVouchersStore';
+import { useAuthStore } from '@/presentation/auth/store/useAuthStore';
 import { BenefitCard } from '@/presentation/benefits/components/BenefitCard';
 import { BenefitDetailModal } from '@/presentation/benefits/components/BenefitDetailModal';
 import { BenefitsSkeleton } from '@/presentation/benefits/components/BenefitsSkeleton';
@@ -28,6 +30,14 @@ import { MineralSurface } from '@/presentation/components/ui/MineralSurface';
 const ALL_CATEGORY = 'ALL';
 
 export default function DriverBenefitsScreen() {
+  const userId = useAuthStore((state) => state.user?.id ?? null);
+  const vouchersByPromotionId = useIssuedVouchersStore((state) => state.vouchersByPromotionId);
+  const saveIssuedVoucher = useIssuedVouchersStore((state) => state.saveIssuedVoucher);
+  const getActiveVoucherForPromotion = useIssuedVouchersStore(
+    (state) => state.getActiveVoucherForPromotion
+  );
+
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [selectedCategory, setSelectedCategory] = useState<string>(ALL_CATEGORY);
   const [selectedPromotion, setSelectedPromotion] = useState<CatalogPromotionItem | null>(null);
   const [issuedVoucherState, setIssuedVoucherState] = useState<{
@@ -63,9 +73,16 @@ export default function DriverBenefitsScreen() {
     voucher: IssuedVoucherData,
     promotion: CatalogPromotionItem
   ): void => {
+    if (userId) {
+      saveIssuedVoucher(userId, voucher, promotion);
+    }
     setSelectedPromotion(null);
     setIssuedVoucherState({ voucher, promotion });
   };
+
+  const selectedExistingVoucher = selectedPromotion
+    ? getActiveVoucherForPromotion(userId, selectedPromotion.id)?.voucher ?? null
+    : null;
 
   return (
     <SafeAreaView className="flex-1 bg-obsidian" edges={['top', 'bottom']}>
@@ -126,7 +143,10 @@ export default function DriverBenefitsScreen() {
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}
-              onRefresh={() => void refetch()}
+              onRefresh={() => {
+                setNowMs(Date.now());
+                void refetch();
+              }}
               tintColor={THEME_COLORS.gold}
               colors={[THEME_COLORS.gold]}
             />
@@ -174,12 +194,21 @@ export default function DriverBenefitsScreen() {
               </ScrollView>
             ) : undefined
           }
-          renderItem={({ item }) => (
-            <BenefitCard
-              promotion={item}
-              onPress={(promo) => setSelectedPromotion(promo)}
-            />
-          )}
+          renderItem={({ item }) => {
+            const activeEntry = vouchersByPromotionId[item.id];
+            const hasActiveVoucher =
+              Boolean(userId) &&
+              activeEntry?.userId === userId &&
+              activeEntry.voucher.status === 'ISSUED' &&
+              new Date(activeEntry.voucher.expiresAt).getTime() > nowMs;
+            return (
+              <BenefitCard
+                promotion={item}
+                hasActiveVoucher={hasActiveVoucher}
+                onPress={(promo) => setSelectedPromotion(promo)}
+              />
+            );
+          }}
           ListEmptyComponent={
             <MineralSurface
               tone="surface"
@@ -216,6 +245,7 @@ export default function DriverBenefitsScreen() {
 
       <BenefitDetailModal
         promotion={selectedPromotion}
+        existingVoucher={selectedExistingVoucher}
         visible={Boolean(selectedPromotion)}
         onClose={() => setSelectedPromotion(null)}
         onVoucherIssued={handleVoucherIssued}

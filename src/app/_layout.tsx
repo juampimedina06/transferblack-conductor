@@ -18,6 +18,7 @@ import { useDrivingTimeStore } from "../presentation/driver/store/useDrivingTime
 import { useLocationStore } from "../presentation/maps/store/useLocationStore";
 import { useSafetyStore } from "../presentation/safety/store/useSafetyStore";
 import { usePeerAlertStore } from "../presentation/safety/store/usePeerAlertStore";
+import { useIssuedVouchersStore } from "../presentation/benefits/store/useIssuedVouchersStore";
 import { useDriverTripStore } from "../presentation/trip/store/useDriverTripStore";
 import { socket } from "../core/socket/socket";
 import { pushNotificationService } from "../core/push/services/pushNotificationService";
@@ -60,6 +61,7 @@ registerLogoutCleanup(async () => {
     useLocationStore.getState().clearLocationHistory();
     useSafetyStore.getState().clearBlockedPassengers();
     usePeerAlertStore.getState().resetPeerAlerts();
+    useIssuedVouchersStore.getState().clearIssuedVouchers();
     if (!isTripLive) {
         useDriverTripStore.getState().setActiveTrip(null);
     }

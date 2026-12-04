@@ -15,10 +15,15 @@ import { StatusPill } from '@/presentation/components/ui/StatusPill';
 
 interface BenefitCardProps {
   promotion: CatalogPromotionItem;
+  hasActiveVoucher?: boolean;
   onPress: (promotion: CatalogPromotionItem) => void;
 }
 
-export const BenefitCard: React.FC<BenefitCardProps> = ({ promotion, onPress }) => {
+export const BenefitCard: React.FC<BenefitCardProps> = ({
+  promotion,
+  hasActiveVoucher = false,
+  onPress,
+}) => {
   const discountBadge = formatDiscountBadge(promotion.discountType, promotion.discountValue);
   const audienceLabel = formatAudienceBadge(promotion.targetAudience);
   const categoryLabel = promotion.merchant.category || 'Beneficio';
@@ -99,6 +104,9 @@ export const BenefitCard: React.FC<BenefitCardProps> = ({ promotion, onPress }) 
               variant={promotion.targetAudience === 'DRIVER' ? 'electrum' : 'rhodium'}
               className="px-2.5 py-0.5"
             />
+            {hasActiveVoucher && (
+              <StatusPill label="Cupón listo" variant="emerald" className="px-2.5 py-0.5" />
+            )}
             {isSoldOut ? (
               <StatusPill label="Agotado" variant="garnet" className="px-2.5 py-0.5" />
             ) : promotion.remainingStock !== null && promotion.remainingStock <= 15 ? (

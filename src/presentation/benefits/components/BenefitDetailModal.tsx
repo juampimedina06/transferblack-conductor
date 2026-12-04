@@ -36,6 +36,7 @@ import { StatusPill } from '@/presentation/components/ui/StatusPill';
 
 interface BenefitDetailModalProps {
   promotion: CatalogPromotionItem | null;
+  existingVoucher?: IssuedVoucherData | null;
   visible: boolean;
   onClose: () => void;
   onVoucherIssued: (voucher: IssuedVoucherData, promotion: CatalogPromotionItem) => void;
@@ -43,6 +44,7 @@ interface BenefitDetailModalProps {
 
 export const BenefitDetailModal: React.FC<BenefitDetailModalProps> = ({
   promotion,
+  existingVoucher = null,
   visible,
   onClose,
   onVoucherIssued,
@@ -89,6 +91,12 @@ export const BenefitDetailModal: React.FC<BenefitDetailModalProps> = ({
   }
 
   const handleIssuePress = async (): Promise<void> => {
+    if (existingVoucher) {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      onVoucherIssued(existingVoucher, promotion);
+      return;
+    }
+
     if (isIssuingRef.current || issueMutation.isPending) return;
 
     if (isCheckingEligibility) return;
@@ -227,7 +235,21 @@ export const BenefitDetailModal: React.FC<BenefitDetailModalProps> = ({
 
           {/* Estado de elegibilidad en vivo */}
           <View className="mb-4">
-            {isCheckingEligibility ? (
+            {existingVoucher ? (
+              <MineralSurface tone="emerald" accent="rhodium" className="rounded-3xl p-4 flex-row items-center">
+                <View className="w-10 h-10 rounded-full bg-success/20 items-center justify-center mr-3">
+                  <Ionicons name="qr-code-outline" size={20} color={THEME_COLORS.success} />
+                </View>
+                <View className="flex-1">
+                  <Text className="text-success font-montserrat-bold text-sm">
+                    Ya tenés un cupón emitido
+                  </Text>
+                  <Text className="text-platinum/80 font-montserrat text-xs mt-0.5 leading-4">
+                    Código {existingVoucher.code}. Tocá abajo para volver a ver tu QR y presentarlo en el comercio.
+                  </Text>
+                </View>
+              </MineralSurface>
+            ) : isCheckingEligibility ? (
               <SkeletonBox className="h-24 w-full rounded-3xl" />
             ) : eligibilityError ? (
               <MineralSurface tone="garnet" accent="rhodium" className="rounded-3xl p-4">
@@ -322,24 +344,26 @@ export const BenefitDetailModal: React.FC<BenefitDetailModalProps> = ({
           className="px-5 pt-3 border-t border-charcoal/70 bg-obsidian"
           style={{ paddingBottom: bottomPadding }}
         >
-          {!isCheckingEligibility && !eligibilityError && !isEligible && ineligibleReasons[0] && (
+          {!existingVoucher && !isCheckingEligibility && !eligibilityError && !isEligible && ineligibleReasons[0] && (
             <Text className="text-danger font-montserrat text-xs text-center mb-2.5">
               {ineligibleReasons[0]}
             </Text>
           )}
           <Button
             label={
-              isCheckingEligibility
-                ? 'Verificando condiciones...'
-                : eligibilityError
-                  ? 'Reintentar validación'
-                  : isEligible
-                    ? 'Canjear beneficio'
-                    : 'No disponible aún'
+              existingVoucher
+                ? 'Ver mi cupón y QR'
+                : isCheckingEligibility
+                  ? 'Verificando condiciones...'
+                  : eligibilityError
+                    ? 'Reintentar validación'
+                    : isEligible
+                      ? 'Canjear beneficio'
+                      : 'No disponible aún'
             }
-            variant={isEligible || Boolean(eligibilityError) ? 'primary' : 'secondary'}
+            variant={existingVoucher || isEligible || Boolean(eligibilityError) ? 'primary' : 'secondary'}
             isLoading={issueMutation.isPending}
-            disabled={isCheckingEligibility || issueMutation.isPending}
+            disabled={!existingVoucher && (isCheckingEligibility || issueMutation.isPending)}
             onPress={() => {
               void handleIssuePress();
             }}
