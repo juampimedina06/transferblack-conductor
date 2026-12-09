@@ -81,27 +81,52 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
   const finalFareNum = toFiniteNumber(trip?.final_fare);
   const estimatedFareNum = toFiniteNumber(trip?.estimated_fare);
   const hasFinalFare = finalFareNum !== null && finalFareNum > 0;
-  const baseFare = Math.max(0, hasFinalFare ? finalFareNum : (estimatedFareNum ?? 0));
+  const rawFare = Math.max(0, hasFinalFare ? finalFareNum : (estimatedFareNum ?? 0));
 
   const backendTollsNum = toFiniteNumber(settledTrip?.tolls_amount);
-  const displayTollsAmount = backendTollsNum !== null ? Math.max(0, backendTollsNum) : tollsAmount;
+  const hasBackendTolls = backendTollsNum !== null;
+  const displayTollsAmount = hasBackendTolls ? Math.max(0, backendTollsNum) : tollsAmount;
 
-  // Evitar doble conteo de peajes cuando final_fare ya viene liquidado desde backend
-  const totalAmountToCollect = hasFinalFare ? baseFare : baseFare + tollsAmount;
+  // Deuda de cancelación previa que el conductor debe sumar al cobro en efectivo
+  const debtChargedAmount = Math.max(0, toFiniteNumber(trip?.debt_charged_amount) ?? 0);
 
+  // Si el backend liquida tolls_amount explícitamente dentro de final_fare, descontarlo para mostrar la tarifa base;
+  // si el backend aún no liquida tolls_amount en final_fare, sumar los peajes declarados por el conductor.
+  const serviceBaseFare =
+    hasFinalFare && hasBackendTolls ? Math.max(0, rawFare - displayTollsAmount) : rawFare;
+  const totalServiceWithTolls = serviceBaseFare + displayTollsAmount;
+  const totalAmountToCollect = totalServiceWithTolls + (isCash ? debtChargedAmount : 0);
+
+  const backendCommissionNum =
+    toFiniteNumber(settledTrip?.commission) ?? toFiniteNumber(settledTrip?.platform_fee);
   const hasBackendEarnings =
     typeof trip?.driver_earnings === 'number' && Number.isFinite(trip.driver_earnings);
-  const netEarnings = hasBackendEarnings
-    ? Math.max(0, trip.driver_earnings as number)
-    : Math.max(0, baseFare * 0.8) + (hasFinalFare ? 0 : tollsAmount);
-  const commission = hasBackendEarnings
-    ? Math.max(0, totalAmountToCollect - netEarnings)
-    : Math.max(0, baseFare * 0.2);
+
+  let commission: number;
+  let netEarnings: number;
+
+  if (backendCommissionNum !== null) {
+    commission = Math.max(0, backendCommissionNum);
+    netEarnings = hasBackendEarnings
+      ? Math.max(0, trip.driver_earnings as number)
+      : Math.max(0, serviceBaseFare - commission) + displayTollsAmount;
+  } else if (hasBackendEarnings) {
+    const rawBackendNet = Math.max(0, trip.driver_earnings as number);
+    // Si el backend no liquidó tolls_amount todavía, driver_earnings viene de la oferta (sin peajes)
+    netEarnings = hasBackendTolls ? rawBackendNet : rawBackendNet + displayTollsAmount;
+    const netWithoutTolls = Math.max(0, netEarnings - displayTollsAmount);
+    commission = Math.max(0, serviceBaseFare - netWithoutTolls);
+  } else {
+    commission = Math.max(0, Math.round(serviceBaseFare * 0.2));
+    netEarnings = Math.max(0, serviceBaseFare - commission) + displayTollsAmount;
+  }
+
   const derivedCommissionPct =
-    totalAmountToCollect > 0 ? Math.round((commission / totalAmountToCollect) * 100) : 0;
-  const commissionLabel = hasBackendEarnings
-    ? `Comisión de plataforma (${derivedCommissionPct}%)`
-    : 'Comisión de plataforma (20% sobre base)';
+    serviceBaseFare > 0 ? Math.round((commission / serviceBaseFare) * 100) : 0;
+  const commissionLabel =
+    backendCommissionNum !== null || hasBackendEarnings
+      ? `Comisión de plataforma (${derivedCommissionPct}%)`
+      : 'Comisión de plataforma (20% sobre tarifa)';
 
   const finishAndClose = () => {
     useWalletStore.getState().fetchSummary().catch(() => {});
@@ -238,9 +263,13 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
                       className="text-platinum font-montserrat text-[13px] text-center leading-5"
                       style={{ fontVariant: ['tabular-nums'] }}
                     >
-                      {displayTollsAmount > 0
-                        ? `Incluye $${displayTollsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })} en peajes y extras declarados. Cobrá el total antes de que descienda.`
-                        : 'Cobrá este importe al pasajero antes de que descienda del vehículo.'}
+                      {displayTollsAmount > 0 && debtChargedAmount > 0
+                        ? `Incluye $${displayTollsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })} en peajes/extras y $${debtChargedAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })} de saldo pendiente anterior. Cobrá el total antes de que descienda.`
+                        : debtChargedAmount > 0
+                          ? `Incluye $${debtChargedAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })} de saldo pendiente de cancelación anterior. Cobrá el total antes de que descienda.`
+                          : displayTollsAmount > 0
+                            ? `Incluye $${displayTollsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })} en peajes y extras declarados. Cobrá el total antes de que descienda.`
+                            : 'Cobrá este importe al pasajero antes de que descienda del vehículo.'}
                     </Text>
                   </View>
                 </MineralSurface>
@@ -284,7 +313,9 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
                       Ganancia neta
                     </Text>
                     <Text className="text-ash font-montserrat text-xs mt-0.5">
-                      Acreditada en tu saldo
+                      {isCash
+                        ? 'Cobrada en mano (comisión debitada de tu saldo)'
+                        : 'Acreditada en tu saldo'}
                     </Text>
                   </View>
                   <Text
@@ -306,11 +337,11 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
                       className="text-platinum font-montserrat-semibold text-sm"
                       style={{ fontVariant: ['tabular-nums'] }}
                     >
-                      ${baseFare.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
+                      ${serviceBaseFare.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
                     </Text>
                   </View>
 
-                  {tripExtras.length > 0 && (
+                  {displayTollsAmount > 0 && (
                     <View className="bg-field px-3 py-2.5 rounded-xl border border-gold/25 gap-1.5">
                       <View className="flex-row justify-between items-center">
                         <View className="flex-row items-center gap-1.5">
@@ -323,7 +354,7 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
                           className="text-gold font-montserrat-bold text-xs"
                           style={{ fontVariant: ['tabular-nums'] }}
                         >
-                          +${tollsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
+                          +${displayTollsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
                         </Text>
                       </View>
                       {tripExtras.map((item) => (
@@ -342,6 +373,20 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
                     </View>
                   )}
 
+                  {debtChargedAmount > 0 && (
+                    <View className="flex-row justify-between items-center">
+                      <Text className="text-ash font-montserrat text-sm flex-1 pr-3">
+                        Saldo pendiente anterior del pasajero
+                      </Text>
+                      <Text
+                        className="text-warning font-montserrat-semibold text-sm"
+                        style={{ fontVariant: ['tabular-nums'] }}
+                      >
+                        +${debtChargedAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
+                      </Text>
+                    </View>
+                  )}
+
                   <View className="flex-row justify-between items-start">
                     <Text className="text-ash font-montserrat text-sm flex-1 pr-3">
                       {commissionLabel}
@@ -356,14 +401,38 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
 
                   <View className="flex-row justify-between items-center pt-1">
                     <Text className="text-ash font-montserrat text-sm">Método de cobro</Text>
-                    <Text className="text-gold font-montserrat-semibold text-sm capitalize">
+                    <Text className="text-gold font-montserrat-semibold text-sm">
                       {paymentInfo.label}
                     </Text>
                   </View>
+
+                  {(trip?.public_code || trip?.pickup?.address || trip?.dropoff?.address) && (
+                    <View className="mt-1 pt-3 border-t border-charcoal/70 gap-1">
+                      {trip?.public_code ? (
+                        <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1px]">
+                          Viaje #{trip.public_code} · {passengerName}
+                        </Text>
+                      ) : (
+                        <Text className="text-ash font-montserrat-semibold text-[11px]">
+                          {passengerName}
+                        </Text>
+                      )}
+                      {trip?.pickup?.address && (
+                        <Text numberOfLines={1} className="text-platinum/80 font-montserrat text-xs">
+                          Origen: {trip.pickup.address}
+                        </Text>
+                      )}
+                      {trip?.dropoff?.address && (
+                        <Text numberOfLines={1} className="text-platinum/80 font-montserrat text-xs">
+                          Destino: {trip.dropoff.address}
+                        </Text>
+                      )}
+                    </View>
+                  )}
                 </View>
               </MineralSurface>
 
-              {/* Footer buttons */}
+              {/* Footer button */}
               <View className="w-full mt-auto pb-4">
                 <TouchableOpacity
                   onPress={() => {
@@ -372,25 +441,11 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
                   }}
                   className="w-full h-14 rounded-full items-center justify-center bg-gold overflow-hidden active:opacity-90"
                   accessibilityRole="button"
-                  accessibilityLabel="Continuar a calificar el viaje"
+                  accessibilityLabel="Continuar a calificar al pasajero"
                 >
                   <VisualGradient tone="electrum" />
                   <Text className="font-montserrat-bold text-base text-obsidian">
-                    Continuar
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={() => {
-                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    setActiveStep('rating');
-                  }}
-                  className="w-full py-3.5 items-center justify-center mt-1"
-                  accessibilityRole="button"
-                  accessibilityLabel="Ver calificación"
-                >
-                  <Text className="font-montserrat-semibold text-sm text-ash">
-                    Ver calificación
+                    Continuar a calificar
                   </Text>
                 </TouchableOpacity>
               </View>

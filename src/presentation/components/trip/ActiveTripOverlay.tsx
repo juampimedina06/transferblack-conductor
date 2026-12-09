@@ -220,6 +220,9 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
         if (settledFields.final_fare !== undefined) {
           settledFields.final_fare = String(settledFields.final_fare);
         }
+        if (settledFields.debt_charged_amount !== undefined) {
+          settledFields.debt_charged_amount = String(settledFields.debt_charged_amount);
+        }
         for (const numericKey of [
           'driver_earnings',
           'commission',

@@ -18,9 +18,11 @@ import Animated, {
 import { THEME_COLORS } from '../../../core/constants/theme';
 import {
   TripOfferPayload,
+  calculatePickupApproach,
   calculateTripDistanceKm,
   getPaymentMethodInfo,
 } from '../../../core/trip/interface/trip.interface';
+import { useLocationStore } from '../../maps/store/useLocationStore';
 import { useOfferTimer } from '../../trip/hooks/useOfferTimer';
 import { MetallicAvatarRing } from '../ui/MetallicAvatarRing';
 import { MetallicDivider } from '../ui/MetallicDivider';
@@ -55,6 +57,7 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
   isLoading = false,
 }) => {
   const reduceMotion = useReducedMotion();
+  const driverLocation = useLocationStore((state) => state.lastKnownLocation);
 
   const ttlSeconds = offer?.ttlSeconds || 30;
   const [secondsLeft, setSecondsLeft] = useState(ttlSeconds);
@@ -119,8 +122,27 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
     );
   }, [offer?.pickup, offer?.dropoff, durationMin]);
 
-  const pickupEta = offer?.pickup?.etaMinutes || 2;
-  const pickupDistance = (offer?.pickup as { distanceKm?: number } | undefined)?.distanceKm;
+  const pickupApproach = useMemo(
+    () =>
+      calculatePickupApproach(
+        driverLocation?.latitude,
+        driverLocation?.longitude,
+        offer?.pickup?.latitude,
+        offer?.pickup?.longitude,
+        offer?.pickup?.distanceKm,
+        offer?.pickup?.etaMinutes
+      ),
+    [
+      driverLocation?.latitude,
+      driverLocation?.longitude,
+      offer?.pickup?.latitude,
+      offer?.pickup?.longitude,
+      offer?.pickup?.distanceKm,
+      offer?.pickup?.etaMinutes,
+    ]
+  );
+  const pickupEta = pickupApproach.etaMinutes;
+  const pickupDistance = pickupApproach.distanceKm;
 
   const isThirdParty = Boolean(offer?.third_party?.name);
   const isScheduledOffer =
@@ -151,7 +173,15 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
     .charAt(0)
     .toUpperCase();
   const ratingAvg = offer?.passengerRating?.average ?? offer?.passenger?.rating ?? 5.0;
+  const completedTripsCount = offer?.passenger?.completedTrips;
+  const passengerPreferences = offer?.passenger?.preferences ?? [];
   const categoryLabel = offer?.passenger?.category || 'VIP';
+  const passengerBadgeLabel =
+    typeof completedTripsCount === 'number'
+      ? completedTripsCount === 0
+        ? 'Nuevo'
+        : `${completedTripsCount} ${completedTripsCount === 1 ? 'viaje' : 'viajes'}`
+      : 'Verificado';
 
   if (isLoading) {
     return (
@@ -228,12 +258,21 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
             >
               ${netEarningsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
             </Text>
+
+            {isCashOffer && totalFareAmount > netEarningsAmount && (
+              <Text
+                className="font-montserrat-semibold text-xs text-success mt-0.5"
+                style={{ fontVariant: ['tabular-nums'] }}
+              >
+                Cobrás en efectivo: ${totalFareAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
+              </Text>
+            )}
           </View>
 
           <View className="items-end">
             {/* Píldora de método de pago */}
             <StatusPill
-              label={isCashOffer ? 'Efectivo' : 'Pago Digital'}
+              label={paymentInfo.label}
               variant={isCashOffer ? 'emerald' : 'rhodium'}
               className="mb-2"
             />
@@ -381,11 +420,16 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
                 >
                   {Number(ratingAvg).toFixed(1).replace('.', ',')}
                 </Text>
+                {passengerPreferences.length > 0 && (
+                  <Text numberOfLines={1} className="font-montserrat text-xs text-ash ml-1.5 flex-1">
+                    · {passengerPreferences.slice(0, 2).join(', ')}
+                  </Text>
+                )}
               </View>
             </View>
           </View>
 
-          <StatusPill label="Verificado" variant="rhodium" />
+          <StatusPill label={passengerBadgeLabel} variant="rhodium" />
         </View>
 
         {/* 4. BOTONES INFERIORES: OMITIR + ACEPTAR VIAJE VIP */}

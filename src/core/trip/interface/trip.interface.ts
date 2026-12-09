@@ -12,6 +12,7 @@ export interface TripPickupDetails {
   latitude?: number;
   longitude?: number;
   etaMinutes: number;
+  distanceKm?: number | null;
 }
 
 export interface TripDropoffDetails {
@@ -135,6 +136,10 @@ export interface Trip {
   vehicle_id: string;
   estimated_fare: string;
   final_fare: string;
+  debt_charged_amount?: string | number | null;
+  tolls_amount?: number | string | null;
+  commission?: number | string | null;
+  platform_fee?: number | string | null;
   driver_earnings?: number;
   fare_details?: TripFareDetails;
   currency: string;
@@ -268,10 +273,81 @@ export const getPaymentMethodInfo = (method?: string | null): PaymentMethodInfo 
   if (m === 'cash' || m === 'efectivo') {
     return { label: 'Efectivo', icon: 'cash-outline', isCash: true };
   }
+  if (m === 'voucher' || m === 'corporate_voucher') {
+    return { label: 'Voucher Corporativo', icon: 'business-outline', isCash: false };
+  }
   if (m === 'corporate' || m === 'corporativo') {
     return { label: 'Corporativo', icon: 'business-outline', isCash: false };
   }
+  if (m === 'mercado_pago' || m === 'mercadopago' || m === 'mp') {
+    return { label: 'Mercado Pago', icon: 'card-outline', isCash: false };
+  }
+  if (m === 'wallet' || m === 'billetera') {
+    return { label: 'Billetera', icon: 'card-outline', isCash: false };
+  }
   return { label: 'Tarjeta', icon: 'card-outline', isCash: false };
+};
+
+export interface PickupApproachEstimate {
+  etaMinutes: number;
+  distanceKm: number | null;
+}
+
+/**
+ * Estima distancia y tiempo de llegada desde la ubicación actual del conductor
+ * hasta el punto de retiro cuando el backend no envía `pickup.distanceKm`.
+ */
+export const calculatePickupApproach = (
+  driverLat?: number | null,
+  driverLng?: number | null,
+  pickupLat?: number | null,
+  pickupLng?: number | null,
+  backendDistanceKm?: number | null,
+  fallbackEtaMinutes?: number | null
+): PickupApproachEstimate => {
+  if (typeof backendDistanceKm === 'number' && Number.isFinite(backendDistanceKm) && backendDistanceKm > 0) {
+    const roundedDist = Number(backendDistanceKm.toFixed(1));
+    const computedEta =
+      typeof fallbackEtaMinutes === 'number' && fallbackEtaMinutes > 0
+        ? Math.round(fallbackEtaMinutes)
+        : Math.max(1, Math.ceil((roundedDist / 25) * 60));
+    return { etaMinutes: computedEta, distanceKm: roundedDist };
+  }
+
+  if (
+    driverLat != null &&
+    driverLng != null &&
+    pickupLat != null &&
+    pickupLng != null &&
+    (driverLat !== 0 || driverLng !== 0) &&
+    (pickupLat !== 0 || pickupLng !== 0)
+  ) {
+    const R = 6371;
+    const dLat = (pickupLat - driverLat) * (Math.PI / 180);
+    const dLon = (pickupLng - driverLng) * (Math.PI / 180);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(driverLat * (Math.PI / 180)) *
+        Math.cos(pickupLat * (Math.PI / 180)) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    const drivingKm = Math.max(0.1, R * c * 1.25);
+    // Velocidad urbana promedio ~25 km/h (~2.4 min/km)
+    const etaMinutes = Math.max(1, Math.ceil((drivingKm / 25) * 60));
+    return {
+      etaMinutes,
+      distanceKm: Number(drivingKm.toFixed(1)),
+    };
+  }
+
+  return {
+    etaMinutes:
+      typeof fallbackEtaMinutes === 'number' && fallbackEtaMinutes > 0
+        ? Math.round(fallbackEtaMinutes)
+        : 2,
+    distanceKm: null,
+  };
 };
 
 export const calculateTripDistanceKm = (
