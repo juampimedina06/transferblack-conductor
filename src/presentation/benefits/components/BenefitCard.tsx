@@ -15,12 +15,14 @@ import { StatusPill } from '@/presentation/components/ui/StatusPill';
 interface BenefitCardProps {
   promotion: CatalogPromotionItem;
   hasActiveVoucher?: boolean;
+  hasRedeemedVoucher?: boolean;
   onPress: (promotion: CatalogPromotionItem) => void;
 }
 
 export const BenefitCard: React.FC<BenefitCardProps> = ({
   promotion,
   hasActiveVoucher = false,
+  hasRedeemedVoucher = false,
   onPress,
 }) => {
   const discountBadge = formatDiscountBadge(promotion.discountType, promotion.discountValue);
@@ -97,16 +99,18 @@ export const BenefitCard: React.FC<BenefitCardProps> = ({
         {/* Footer metadata */}
         <View className="flex-row items-center justify-between mt-3.5 pt-3 border-t border-charcoal/60">
           <View className="flex-row items-center gap-2 flex-wrap flex-1 mr-2">
-            {hasActiveVoucher && (
+            {hasActiveVoucher ? (
               <StatusPill label="Cupón listo" variant="emerald" className="px-2.5 py-0.5" />
-            )}
+            ) : hasRedeemedVoucher ? (
+              <StatusPill label="Canjeado" variant="rhodium" className="px-2.5 py-0.5" />
+            ) : null}
             {isSoldOut ? (
               <StatusPill label="Agotado" variant="garnet" className="px-2.5 py-0.5" />
             ) : promotion.remainingStock !== null && promotion.remainingStock <= 15 ? (
               <Text className="text-gold font-montserrat-semibold text-[11px]">
                 Quedan {promotion.remainingStock} cupos
               </Text>
-            ) : !hasActiveVoucher ? (
+            ) : !hasActiveVoucher && !hasRedeemedVoucher ? (
               <Text className="text-ash font-montserrat text-[11px]">
                 Ver condiciones y canjear
               </Text>
