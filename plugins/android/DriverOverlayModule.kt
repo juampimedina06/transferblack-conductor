@@ -262,6 +262,7 @@ class DriverOverlayModule(reactContext: ReactApplicationContext) :
 
         val rawResName = when (tone) {
           "transfer_black_male" -> "tb_offer_transfer_black_male"
+          "chill" -> "tb_offer_chill"
           else -> "tb_offer_transfer_black"
         }
 

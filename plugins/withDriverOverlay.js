@@ -132,6 +132,7 @@ const withDriverOverlayKotlinFiles = (config) => {
       for (const soundFile of [
         'tb_offer_transfer_black.wav',
         'tb_offer_transfer_black_male.wav',
+        'tb_offer_chill.wav',
       ]) {
         const srcSound = path.join(soundsSourceDir, soundFile);
         if (fs.existsSync(srcSound)) {

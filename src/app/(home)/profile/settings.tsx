@@ -138,6 +138,7 @@ const SOUND_TONE_OPTIONS: {
 }[] = [
   { value: 'transfer_black', label: 'Transfer Black', description: 'Tono principal' },
   { value: 'transfer_black_male', label: 'Transfer Black (Hombre)', description: 'Voz secundaria' },
+  { value: 'chill', label: 'Chill', description: 'Timbre suave y relajado' },
 ];
 
 const VIBRATION_OPTIONS: { value: VibrationIntensity; label: string }[] = [
@@ -284,7 +285,7 @@ export default function DriverSettingsScreen(): React.JSX.Element {
                     <Text className="text-ash font-montserrat text-xs mb-2.5">
                       Tono
                     </Text>
-                    <View className="flex-row gap-2.5">
+                    <View className="gap-2.5">
                       {SOUND_TONE_OPTIONS.map((option) => {
                         const selected = settings.offerSoundTone === option.value;
                         return (
@@ -304,27 +305,34 @@ export default function DriverSettingsScreen(): React.JSX.Element {
                             accessibilityRole="button"
                             accessibilityState={{ selected }}
                             accessibilityLabel={`${option.label}: ${option.description}`}
-                            className={`flex-1 min-h-[76px] px-3.5 py-3 rounded-2xl justify-center border ${
+                            className={`w-full min-h-[58px] px-4 py-3 rounded-2xl flex-row items-center justify-between border ${
                               selected
                                 ? 'bg-warning-surface border-gold'
                                 : 'bg-field border-charcoal'
                             }`}
                           >
-                            <Text
-                              className={`font-montserrat-bold text-sm leading-5 ${
-                                selected ? 'text-gold' : 'text-platinum'
-                              }`}
-                            >
-                              {option.label}
-                            </Text>
-                            <Text
-                              className={`font-montserrat text-xs mt-1 ${
-                                selected ? 'text-gold/75' : 'text-ash'
-                              }`}
-                              numberOfLines={1}
-                            >
-                              {option.description}
-                            </Text>
+                            <View className="flex-1 mr-3">
+                              <Text
+                                className={`font-montserrat-bold text-sm leading-5 ${
+                                  selected ? 'text-gold' : 'text-platinum'
+                                }`}
+                              >
+                                {option.label}
+                              </Text>
+                              <Text
+                                className={`font-montserrat text-xs mt-0.5 ${
+                                  selected ? 'text-gold/75' : 'text-ash'
+                                }`}
+                                numberOfLines={1}
+                              >
+                                {option.description}
+                              </Text>
+                            </View>
+                            <Ionicons
+                              name={selected ? 'checkmark-circle' : 'volume-medium-outline'}
+                              size={20}
+                              color={selected ? THEME_COLORS.gold : THEME_COLORS.ash}
+                            />
                           </TouchableOpacity>
                         );
                       })}

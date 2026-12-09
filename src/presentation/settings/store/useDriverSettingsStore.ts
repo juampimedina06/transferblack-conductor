@@ -5,7 +5,8 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 export type VibrationIntensity = 'subtle' | 'normal' | 'strong';
 export type OfferSoundTone =
   | 'transfer_black'
-  | 'transfer_black_male';
+  | 'transfer_black_male'
+  | 'chill';
 export type PeerAlertRadiusKm = 3 | 5 | 10;
 
 const LEGACY_TONE_MAP: Record<string, OfferSoundTone> = {
@@ -23,6 +24,7 @@ const LEGACY_TONE_MAP: Record<string, OfferSoundTone> = {
 const VALID_OFFER_TONES = new Set<OfferSoundTone>([
   'transfer_black',
   'transfer_black_male',
+  'chill',
 ]);
 
 export function normalizeOfferSoundTone(value: unknown): OfferSoundTone {

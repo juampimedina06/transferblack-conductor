@@ -14,7 +14,8 @@ export interface DriverOverlayPayload {
 export type FloatingBubbleStatus = 'online' | 'trip';
 export type OfferSoundTone =
   | 'transfer_black'
-  | 'transfer_black_male';
+  | 'transfer_black_male'
+  | 'chill';
 
 interface DriverOverlayNativeModule {
   canDrawOverlays?: () => Promise<boolean>;
