@@ -4,7 +4,9 @@ import type {
   CatalogPromotionItem,
   CatalogPromotionsResponse,
   IssuedVoucherData,
+  ListMyVouchersParams,
   PromotionEligibilityData,
+  UserVoucherItem,
 } from '../interface/benefits.interface';
 
 export interface ListDriverBenefitsParams {
@@ -92,6 +94,47 @@ export const issueBenefitVoucher = async (promotionId: string): Promise<IssuedVo
   } catch (error) {
     throw new Error(
       extractApiErrorMessage(error, 'No se pudo emitir el cupón. Intentá nuevamente.')
+    );
+  }
+};
+
+/**
+ * Lista los vouchers del conductor autenticado en el tenant activo con su estado efectivo.
+ */
+export const getMyVouchers = async (
+  params: ListMyVouchersParams = {}
+): Promise<UserVoucherItem[]> => {
+  try {
+    const queryParams: Record<string, string> = {};
+    if (params.status) {
+      queryParams.status = params.status;
+    }
+    if (params.promotionId) {
+      queryParams.promotionId = params.promotionId;
+    }
+
+    const response = await transferApi.get<{ data: UserVoucherItem[] }>('/vouchers/me', {
+      params: queryParams,
+    });
+
+    return Array.isArray(response.data?.data) ? response.data.data : [];
+  } catch (error) {
+    throw new Error(
+      extractApiErrorMessage(error, 'No se pudieron obtener tus cupones emitidos.')
+    );
+  }
+};
+
+/**
+ * Consulta el estado actualizado de un voucher puntual perteneciente al conductor autenticado.
+ */
+export const getMyVoucherById = async (voucherId: string): Promise<UserVoucherItem> => {
+  try {
+    const response = await transferApi.get<{ data: UserVoucherItem }>(`/vouchers/${voucherId}`);
+    return response.data.data;
+  } catch (error) {
+    throw new Error(
+      extractApiErrorMessage(error, 'No se pudo consultar el estado del cupón.')
     );
   }
 };

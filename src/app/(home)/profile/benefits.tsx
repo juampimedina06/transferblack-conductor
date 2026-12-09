@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
   RefreshControl,
@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -16,26 +17,38 @@ import { THEME_COLORS } from '@/core/constants/theme';
 import type {
   CatalogPromotionItem,
   IssuedVoucherData,
+  VoucherRedeemedSocketPayload,
 } from '@/core/benefits/interface/benefits.interface';
-import { useDriverBenefitsCatalog } from '@/presentation/benefits/hooks/useDriverBenefits';
+import {
+  driverBenefitsQueryKeys,
+  useDriverBenefitsCatalog,
+  useMyVouchers,
+} from '@/presentation/benefits/hooks/useDriverBenefits';
+import { useVoucherRealtimeStatus } from '@/presentation/benefits/hooks/useVoucherRealtimeStatus';
 import { useIssuedVouchersStore } from '@/presentation/benefits/store/useIssuedVouchersStore';
 import { useAuthStore } from '@/presentation/auth/store/useAuthStore';
 import { BenefitCard } from '@/presentation/benefits/components/BenefitCard';
 import { BenefitDetailModal } from '@/presentation/benefits/components/BenefitDetailModal';
 import { BenefitsSkeleton } from '@/presentation/benefits/components/BenefitsSkeleton';
-import { IssuedVoucherModal } from '@/presentation/benefits/components/IssuedVoucherModal';
+import {
+  IssuedVoucherModal,
+  type VoucherStatusUpdate,
+} from '@/presentation/benefits/components/IssuedVoucherModal';
 import { CircleIconButton } from '@/presentation/components/ui/CircleIconButton';
 import { MineralSurface } from '@/presentation/components/ui/MineralSurface';
 
 const ALL_CATEGORY = 'ALL';
 
 export default function DriverBenefitsScreen() {
+  const queryClient = useQueryClient();
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const vouchersByPromotionId = useIssuedVouchersStore((state) => state.vouchersByPromotionId);
   const saveIssuedVoucher = useIssuedVouchersStore((state) => state.saveIssuedVoucher);
   const getActiveVoucherForPromotion = useIssuedVouchersStore(
     (state) => state.getActiveVoucherForPromotion
   );
+  const markVoucherStatus = useIssuedVouchersStore((state) => state.markVoucherStatus);
+  const syncVouchersFromServer = useIssuedVouchersStore((state) => state.syncVouchersFromServer);
 
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [selectedCategory, setSelectedCategory] = useState<string>(ALL_CATEGORY);
@@ -52,6 +65,91 @@ export default function DriverBenefitsScreen() {
     error,
     refetch,
   } = useDriverBenefitsCatalog();
+
+  const {
+    data: myVouchers = [],
+    isRefetching: isRefetchingVouchers,
+    refetch: refetchMyVouchers,
+  } = useMyVouchers(undefined, Boolean(userId));
+
+  useEffect(() => {
+    if (!userId || myVouchers.length === 0) return;
+    syncVouchersFromServer(userId, myVouchers);
+  }, [userId, myVouchers, syncVouchersFromServer]);
+
+  const handleVoucherStatusResolved = useCallback(
+    (update: VoucherStatusUpdate): void => {
+      markVoucherStatus(update);
+
+      setIssuedVoucherState((current) => {
+        if (!current || current.voucher.id !== update.voucherId) return current;
+        return {
+          ...current,
+          voucher: {
+            ...current.voucher,
+            status: update.status,
+            redeemedAt: update.redeemedAt,
+            cancelledAt: update.cancelledAt,
+          },
+        };
+      });
+
+      void queryClient.invalidateQueries({
+        queryKey: driverBenefitsQueryKeys.myVouchers(),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: driverBenefitsQueryKeys.eligibility(update.promotionId),
+      });
+    },
+    [markVoucherStatus, queryClient]
+  );
+
+  const handleVoucherRedeemedSocket = useCallback(
+    (payload: VoucherRedeemedSocketPayload): void => {
+      handleVoucherStatusResolved({
+        voucherId: payload.voucherId,
+        promotionId: payload.promotionId,
+        status: payload.status,
+        redeemedAt: payload.redeemedAt,
+        cancelledAt: null,
+      });
+    },
+    [handleVoucherStatusResolved]
+  );
+
+  const activeModalVoucherId = issuedVoucherState?.voucher.id ?? null;
+
+  const handleRealtimeSyncNeeded = useCallback((): void => {
+    void refetchMyVouchers();
+    if (activeModalVoucherId) {
+      void queryClient.invalidateQueries({
+        queryKey: driverBenefitsQueryKeys.voucherDetail(activeModalVoucherId),
+      });
+    }
+  }, [refetchMyVouchers, activeModalVoucherId, queryClient]);
+
+  const { isSocketConnected } = useVoucherRealtimeStatus({
+    enabled: Boolean(userId),
+    onVoucherRedeemed: handleVoucherRedeemedSocket,
+    onSyncNeeded: handleRealtimeSyncNeeded,
+  });
+
+  const redeemedPromotionIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const item of myVouchers) {
+      if (item.status === 'REDEEMED') {
+        ids.add(item.promotionId);
+      }
+    }
+    if (userId) {
+      for (const entry of Object.values(vouchersByPromotionId)) {
+        if (entry.userId === userId && entry.voucher.status === 'REDEEMED') {
+          ids.add(entry.voucher.promotionId);
+        }
+      }
+    }
+    return ids;
+  }, [myVouchers, vouchersByPromotionId, userId]);
 
   const categories = useMemo(() => {
     const unique = new Set<string>();
@@ -142,10 +240,10 @@ export default function DriverBenefitsScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
-              refreshing={isRefetching}
+              refreshing={isRefetching || isRefetchingVouchers}
               onRefresh={() => {
                 setNowMs(Date.now());
-                void refetch();
+                void Promise.all([refetch(), refetchMyVouchers()]);
               }}
               tintColor={THEME_COLORS.gold}
               colors={[THEME_COLORS.gold]}
@@ -205,6 +303,7 @@ export default function DriverBenefitsScreen() {
               <BenefitCard
                 promotion={item}
                 hasActiveVoucher={hasActiveVoucher}
+                hasRedeemedVoucher={!hasActiveVoucher && redeemedPromotionIds.has(item.id)}
                 onPress={(promo) => setSelectedPromotion(promo)}
               />
             );
@@ -255,6 +354,8 @@ export default function DriverBenefitsScreen() {
         voucher={issuedVoucherState?.voucher ?? null}
         promotion={issuedVoucherState?.promotion ?? null}
         visible={Boolean(issuedVoucherState)}
+        isSocketConnected={isSocketConnected}
+        onStatusResolved={handleVoucherStatusResolved}
         onClose={() => setIssuedVoucherState(null)}
       />
     </SafeAreaView>

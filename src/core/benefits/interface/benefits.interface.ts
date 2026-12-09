@@ -103,6 +103,48 @@ export interface IssuedVoucherData {
   status: VoucherStatus;
   issuedAt: string;
   expiresAt: string;
+  redeemedAt?: string | null;
+  cancelledAt?: string | null;
   qrToken: string;
   qrPayload: IssuedVoucherQrPayload;
+}
+
+export interface UserVoucherPromotionSummary {
+  id: string;
+  title: string;
+  description: string | null;
+  discountType: PromotionDiscountType | string;
+  discountValue: string;
+  maxDiscountAmount: string | null;
+  terms: string | null;
+}
+
+export interface UserVoucherItem {
+  id: string;
+  tenantId: string;
+  merchantId: string;
+  promotionId: string;
+  userId: string | null;
+  code: string;
+  status: VoucherStatus;
+  issuedAt: string;
+  expiresAt: string;
+  redeemedAt: string | null;
+  cancelledAt: string | null;
+  promotion?: UserVoucherPromotionSummary | null;
+  merchant?: CatalogMerchantSummary | null;
+}
+
+export interface ListMyVouchersParams {
+  status?: VoucherStatus;
+  promotionId?: string;
+}
+
+export interface VoucherRedeemedSocketPayload {
+  voucherId: string;
+  promotionId: string;
+  merchantId: string;
+  code: string;
+  status: 'REDEEMED';
+  redeemedAt: string;
 }
