@@ -30,8 +30,11 @@ interface DriverOverlayNativeModule {
 }
 
 const DEFAULT_OVERLAY_TTL_SECONDS = 20;
+const OVERLAY_DEDUPE_WINDOW_MS = 2000;
 let hasPromptedOverlayPermissionThisSession = false;
 let hasPromptedBatteryExemptionThisSession = false;
+let lastShownOfferKey: string | null = null;
+let lastShownOfferAt = 0;
 
 function getNativeDriverOverlay(): DriverOverlayNativeModule | null {
   if (Platform.OS !== 'android') {
@@ -53,6 +56,8 @@ function getNativeDriverOverlay(): DriverOverlayNativeModule | null {
 export function resetOverlayPromptStateForTests(): void {
   hasPromptedOverlayPermissionThisSession = false;
   hasPromptedBatteryExemptionThisSession = false;
+  lastShownOfferKey = null;
+  lastShownOfferAt = 0;
 }
 
 export async function isIgnoringBatteryOptimizations(): Promise<boolean> {
@@ -246,11 +251,21 @@ export async function showOfferOverlay(offer: TripOfferPayload): Promise<boolean
     }
   }
 
+  const offerKey = offer.offerId || offer.tripId;
+  const nowMs = Date.now();
+  if (
+    offerKey &&
+    lastShownOfferKey === offerKey &&
+    nowMs - lastShownOfferAt < OVERLAY_DEDUPE_WINDOW_MS
+  ) {
+    return true;
+  }
+
   const totalFare = Number(offer.fare?.totalFare || offer.fare?.netEarnings || 0);
   const netEarnings = Number(offer.fare?.netEarnings || totalFare);
 
   try {
-    return Boolean(
+    const shown = Boolean(
       await nativeModule.showOfferOverlay({
         offerId: offer.offerId,
         tripId: offer.tripId,
@@ -261,6 +276,11 @@ export async function showOfferOverlay(offer: TripOfferPayload): Promise<boolean
         ttlSeconds,
       })
     );
+    if (shown && offerKey) {
+      lastShownOfferKey = offerKey;
+      lastShownOfferAt = Date.now();
+    }
+    return shown;
   } catch {
     return false;
   }
@@ -270,6 +290,9 @@ export async function showOfferOverlay(offer: TripOfferPayload): Promise<boolean
  * Oculta la burbuja flotante nativa si estuviera visible.
  */
 export async function hideOfferOverlay(): Promise<void> {
+  lastShownOfferKey = null;
+  lastShownOfferAt = 0;
+
   const nativeModule = getNativeDriverOverlay();
   if (!nativeModule || typeof nativeModule.hideOfferOverlay !== 'function') {
     return;

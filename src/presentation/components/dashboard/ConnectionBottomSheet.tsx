@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Constants, { AppOwnership } from 'expo-constants';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
-import { Alert, Platform, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, AppState, Platform, Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -24,6 +24,7 @@ import { useDriverStatusStore } from '../../driver/store/useDriverStatusStore';
 import { useDrivingTimeStore } from '../../driver/store/useDrivingTimeStore';
 import { useLegalStore } from '../../legal/store/useLegalStore';
 import { useLocationStore } from '../../maps/store/useLocationStore';
+import { useDriverSettingsStore } from '../../settings/store/useDriverSettingsStore';
 import { offerAlarmService } from '../../trip/services/offerAlarmService';
 import { useDriverTripStore } from '../../trip/store/useDriverTripStore';
 import { DocumentExpirationBlockModal } from '../compliance/DocumentExpirationBlockModal';
@@ -170,19 +171,31 @@ export const ConnectionBottomSheet = ({ isAvailable, onToggleAvailability, onHei
     };
   });
 
-  // Manejo de sonido/alerta chill al recibir u ocultar oferta
+  // Manejo de sonido/alerta chill y tarjeta flotante al recibir u ocultar oferta
   useEffect(() => {
     if (currentOffer) {
       void offerAlarmService.start();
+      if (AppState.currentState !== 'active') {
+        const settings = useDriverSettingsStore.getState();
+        if (settings.offerOverlayEnabled) {
+          void driverOverlay.showOfferOverlay(currentOffer);
+        }
+      }
     } else {
       void offerAlarmService.stop();
       void driverOverlay.hideOfferOverlay();
       void dismissOfferNotificationsSafely();
+      if (AppState.currentState !== 'active' && isAvailable) {
+        const settings = useDriverSettingsStore.getState();
+        if (settings.floatingBubbleEnabled) {
+          void driverOverlay.showFloatingBubble('online');
+        }
+      }
     }
     return () => {
       void offerAlarmService.stop();
     };
-  }, [currentOffer]);
+  }, [currentOffer, isAvailable]);
 
   // Handle Accept Trip
   const handleAccept = async () => {

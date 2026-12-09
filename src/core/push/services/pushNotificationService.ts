@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import Constants, { AppOwnership } from 'expo-constants';
 import * as Device from 'expo-device';
 import type * as ExpoNotifications from 'expo-notifications';
@@ -133,6 +133,28 @@ export async function processBackgroundNotificationPayload(
 
   const offer = parsePushTripOffer(rawData);
   if (offer) {
+    // En procesos headless recién despertados, esperar hidratación de AsyncStorage antes de leer isAvailable/settings
+    if (
+      typeof useDriverTripStore.persist?.hasHydrated === 'function' &&
+      !useDriverTripStore.persist.hasHydrated()
+    ) {
+      try {
+        await useDriverTripStore.persist.rehydrate();
+      } catch {
+        // Continuar con el estado en memoria si falla la hidratación
+      }
+    }
+    if (
+      typeof useDriverSettingsStore.persist?.hasHydrated === 'function' &&
+      !useDriverSettingsStore.persist.hasHydrated()
+    ) {
+      try {
+        await useDriverSettingsStore.persist.rehydrate();
+      } catch {
+        // Continuar con valores por defecto
+      }
+    }
+
     const { isAvailable, activeTrip } = useDriverTripStore.getState();
     const isTripLive =
       !!activeTrip &&
@@ -357,8 +379,26 @@ class PushNotificationService {
 
           const offer = parsePushTripOffer(rawData);
           if (offer) {
+            const { isAvailable, activeTrip } = useDriverTripStore.getState();
+            const isTripLive =
+              !!activeTrip &&
+              activeTrip.status !== 'completed' &&
+              activeTrip.status !== 'cancelled';
+            if (!isAvailable || isTripLive) {
+              return;
+            }
+
             await offerAlarmService.start();
             useDriverTripStore.getState().enqueueOffer(offer);
+
+            // En Android con servicio en primer plano (esfera flotante activa), el push llega a este listener
+            // aun cuando la app está minimizada; mostrar explícitamente la tarjeta flotante nativa.
+            if (AppState.currentState !== 'active') {
+              const settings = useDriverSettingsStore.getState();
+              if (settings.offerOverlayEnabled) {
+                await driverOverlay.showOfferOverlay(offer);
+              }
+            }
           }
         }
       );

@@ -23,6 +23,7 @@ import { TripOfferPayload } from '../../src/core/trip/interface/trip.interface';
 
 const {
   mockPlatform,
+  mockAppState,
   mockAlert,
   mockNativeDriverOverlay,
   mockScheduleNotificationAsync,
@@ -45,6 +46,7 @@ const {
   mockFetchDocuments,
 } = vi.hoisted(() => ({
   mockPlatform: { OS: 'android' as 'android' | 'ios' },
+  mockAppState: { currentState: 'active' as string },
   mockAlert: vi.fn(),
   mockNativeDriverOverlay: {
     canDrawOverlays: vi.fn<() => Promise<boolean>>(),
@@ -74,6 +76,7 @@ const {
 
 vi.mock('react-native', () => ({
   Platform: mockPlatform,
+  AppState: mockAppState,
   Alert: { alert: mockAlert },
   NativeModules: {
     DriverOverlay: mockNativeDriverOverlay,
@@ -221,6 +224,7 @@ describe('driverOverlay bridge, pushOfferParser & background push processing', (
   beforeEach(async () => {
     vi.clearAllMocks();
     mockPlatform.OS = 'android';
+    mockAppState.currentState = 'active';
     resetOverlayPromptStateForTests();
     setNotificationsModuleForTests(mockNotificationsModule);
     await offerAlarmService.stop();
@@ -477,7 +481,7 @@ describe('driverOverlay bridge, pushOfferParser & background push processing', (
         content: expect.objectContaining({
           data: rawOfferPayload,
           categoryIdentifier: 'trip-offer',
-          sound: 'default',
+          sound: true,
           priority: 'max',
           vibrate: [0, 500, 200, 500],
         }),
@@ -549,6 +553,49 @@ describe('driverOverlay bridge, pushOfferParser & background push processing', (
         platform: 'ios',
         provider: 'fcm',
       });
+
+      await pushNotificationService.revoke();
+    });
+
+    it('shows native offer overlay from addNotificationReceivedListener when app is in background', async () => {
+      mockAppState.currentState = 'background';
+      await pushNotificationService.revoke();
+      await pushNotificationService.initialize();
+
+      const receivedCallback = mockAddNotificationReceivedListener.mock.calls[0]?.[0] as
+        | ((notification: { request: { content: { data: Record<string, unknown> } } }) => Promise<void>)
+        | undefined;
+      expect(receivedCallback).toBeDefined();
+
+      const showOverlaySpy = vi
+        .spyOn(driverOverlay, 'showOfferOverlay')
+        .mockResolvedValueOnce(true);
+
+      await receivedCallback!({
+        request: {
+          content: {
+            data: {
+              type: 'trip:offer',
+              eventType: 'NEW_TRIP_OFFER',
+              offerId: 'offer-bg-listener-1',
+              tripId: 'trip-bg-listener-1',
+              expiresAt: new Date(Date.now() + 25_000).toISOString(),
+              ttlSeconds: '25',
+              origin: 'Av. Corrientes 1234',
+              destination: 'Retiro',
+              price: '12000',
+              fare: '9600',
+            },
+          },
+        },
+      });
+
+      expect(showOverlaySpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          offerId: 'offer-bg-listener-1',
+          tripId: 'trip-bg-listener-1',
+        })
+      );
 
       await pushNotificationService.revoke();
     });
