@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRootNavigationState, useRouter, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Platform, Text, TouchableOpacity, View } from 'react-native';
@@ -54,6 +54,34 @@ import { MetallicAvatarRing } from '../../presentation/components/ui/MetallicAva
 import { MineralSurface } from '../../presentation/components/ui/MineralSurface';
 
 export default function DriverDashboardScreen() {
+  const router = useRouter();
+  const rootNavigationState = useRootNavigationState();
+  const isNavigationReady = Boolean(rootNavigationState?.key);
+
+  const safePush = useCallback(
+    (href: Href): void => {
+      if (!isNavigationReady) return;
+      try {
+        router.push(href);
+      } catch {
+        // Evitar crash si el router imperativo aún está inicializando (SDK 58 throwBeforeFirstRender)
+      }
+    },
+    [isNavigationReady, router]
+  );
+
+  const safeReplace = useCallback(
+    (href: Href): void => {
+      if (!isNavigationReady) return;
+      try {
+        router.replace(href);
+      } catch {
+        // Evitar crash si el router imperativo aún está inicializando (SDK 58 throwBeforeFirstRender)
+      }
+    },
+    [isNavigationReady, router]
+  );
+
   const user = useAuthStore(state => state.user);
   const logout = useAuthStore(state => state.logout);
   const activeTrip = useDriverTripStore(state => state.activeTrip);
@@ -246,7 +274,7 @@ export default function DriverDashboardScreen() {
     }
 
     await logout();
-    router.replace('/auth/login' as any);
+    safeReplace('/auth/login' as Href);
   };
 
   const handleLogout = () => {
@@ -303,7 +331,7 @@ export default function DriverDashboardScreen() {
         {summary?.is_cash_restricted && parseFloat(summary.balance || '0') < 0 && (
           <TouchableOpacity 
             activeOpacity={0.9}
-            onPress={() => router.push('/wallet' as any)}
+            onPress={() => safePush('/(home)/wallet' as Href)}
             className="w-full px-4 mb-2 z-50"
           >
             <MineralSurface
@@ -359,7 +387,7 @@ export default function DriverDashboardScreen() {
                   <TouchableOpacity
                     onPress={() => {
                       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                      router.push('/wallet' as any);
+                      safePush('/(home)/wallet' as Href);
                     }}
                     accessibilityRole="button"
                     accessibilityLabel="Ir a la Bóveda"
@@ -401,7 +429,7 @@ export default function DriverDashboardScreen() {
                   <TouchableOpacity
                     onPress={() => {
                       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                      router.push('/(home)/scheduled-trips' as any);
+                      safePush('/(home)/scheduled-trips' as Href);
                     }}
                     accessibilityRole="button"
                     accessibilityLabel="Ver mis reservas programadas"
@@ -418,7 +446,7 @@ export default function DriverDashboardScreen() {
             <TouchableOpacity
               onPress={() => {
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                router.push('/(home)/profile' as any);
+                safePush('/(home)/profile' as Href);
               }}
               accessibilityRole="button"
               accessibilityLabel="Ver perfil del conductor"
