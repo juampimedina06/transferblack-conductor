@@ -36,10 +36,19 @@ export interface VehicleCatalogModel {
   defaultImageUrl?: string | null;
 }
 
+export interface RemoteVehicleCatalogColor {
+  slug: string;
+  name?: string;
+  value?: string;
+  label?: string;
+  shortLabel?: string;
+  hex: string;
+}
+
 export interface VehicleCatalogResponse {
   data: {
     cdnBaseUrl?: string | null;
     models: VehicleCatalogModel[];
-    colors?: VehicleColorOption[];
+    colors?: RemoteVehicleCatalogColor[];
   };
 }

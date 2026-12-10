@@ -33,6 +33,7 @@ interface SubmitApplicationDto {
     vehicleType: string;
     chassisNumber: string;
     engineNumber: string;
+    catalogSlug?: string | null;
   };
   driverDocuments: {
     documentType: string;
@@ -171,6 +172,7 @@ export const OnboardingService = {
         vehicleType: vehicleData.vehicleType,
         chassisNumber: vehicleData.chassisNumber,
         engineNumber: vehicleData.engineNumber,
+        ...(vehicleData.catalogSlug ? { catalogSlug: vehicleData.catalogSlug } : {}),
       },
       driverDocuments,
       vehicleDocuments,

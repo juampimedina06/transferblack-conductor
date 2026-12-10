@@ -39,6 +39,7 @@ export const vehicleSchema = z.object({
     .min(1, 'Mínimo 1 asiento'),
   chassisNumber: z.string().trim().min(1, 'Obligatorio').max(100),
   engineNumber: z.string().trim().min(1, 'Obligatorio').max(100),
+  catalogSlug: z.string().trim().max(120).nullable().optional(),
 });
 
 export type VehicleFormData = z.infer<typeof vehicleSchema>;

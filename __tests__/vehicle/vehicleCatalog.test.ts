@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { normalizeRemoteVehicleColors } from '../../src/core/vehicle/actions/vehicleCatalog.actions';
 import {
   DEFAULT_VEHICLE_CATALOG_MODELS,
   VEHICLE_COLOR_OPTIONS,
@@ -7,6 +8,10 @@ import {
   formatArgentinePlate,
   resolveVehicleImageCandidates,
 } from '../../src/core/vehicle/data/vehicleCatalog';
+
+vi.mock('@/core/api/transferApi', () => ({
+  transferApi: { get: vi.fn() },
+}));
 
 describe('vehicleCatalog utils', () => {
   it('includes Amarillo and Otro among the 8 selectable paint colors', () => {
@@ -56,5 +61,39 @@ describe('vehicleCatalog utils', () => {
     expect(formatArgentinePlate('ab123cd')).toBe('AB 123 CD');
     expect(formatArgentinePlate('abc123')).toBe('ABC 123');
     expect(formatArgentinePlate('ab-123-cd')).toBe('AB 123 CD');
+  });
+
+  it('normalizes backend { slug, name, hex } colors into full VehicleColorOption entries', () => {
+    const normalized = normalizeRemoteVehicleColors([
+      { slug: 'negro', name: 'Negro', hex: '#141414' },
+      { slug: 'gris-oscuro', name: 'Gris oscuro', hex: '#4B5563' },
+      { slug: 'amarillo', name: 'Amarillo', hex: '#EAB308' },
+      { slug: 'otro', name: 'Otro', hex: '#64748B' },
+    ]);
+
+    expect(normalized[0]).toMatchObject({
+      slug: 'negro',
+      value: 'Negro',
+      shortLabel: 'Negro',
+      hex: '#141414',
+    });
+    expect(normalized[1]).toMatchObject({
+      slug: 'gris-oscuro',
+      value: 'Gris Oscuro',
+      shortLabel: 'Gris Osc.',
+      hex: '#4B5563',
+    });
+    expect(normalized[2]).toMatchObject({
+      slug: 'amarillo',
+      value: 'Amarillo',
+      shortLabel: 'Amarillo',
+      hex: '#EAB308',
+    });
+    expect(normalized[3]).toMatchObject({
+      slug: 'otro',
+      value: 'Otro',
+      shortLabel: 'Otro',
+      hex: '#64748B',
+    });
   });
 });

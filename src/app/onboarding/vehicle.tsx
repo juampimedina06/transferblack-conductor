@@ -40,6 +40,7 @@ import {
   DEFAULT_VEHICLE_CATALOG_MODELS,
   VEHICLE_COLOR_OPTIONS,
   findCatalogModel,
+  findVehicleColorOption,
   formatArgentinePlate,
 } from '../../core/vehicle/data/vehicleCatalog';
 import type { VehicleCatalogModel } from '../../core/vehicle/interface/vehicleCatalog.interface';
@@ -136,10 +137,12 @@ export default function VehicleScreen() {
     setValue('model', selected.model, { shouldValidate: true, shouldDirty: true });
     setValue('vehicleType', selected.vehicleType, { shouldValidate: true, shouldDirty: true });
     setValue('seatCount', selected.defaultSeats, { shouldValidate: true, shouldDirty: true });
+    setValue('catalogSlug', selected.slug, { shouldDirty: true });
   };
 
   const handleEnableManualEntry = (): void => {
     setIsManualModelEntry(true);
+    setValue('catalogSlug', null, { shouldDirty: true });
     setTimeout(() => {
       brandRef.current?.focus();
     }, 150);
@@ -424,7 +427,8 @@ export default function VehicleScreen() {
                 </Text>
                 <View className="flex-row flex-wrap gap-2">
                   {colorOptions.map((option) => {
-                    const isSelected = value === option.value;
+                    const isSelected =
+                      Boolean(value) && findVehicleColorOption(value).slug === option.slug;
                     return (
                       <TouchableOpacity
                         key={option.slug}
