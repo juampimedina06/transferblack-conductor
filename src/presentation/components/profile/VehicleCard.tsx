@@ -4,12 +4,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { THEME_COLORS } from '@/core/constants/theme';
 import { DriverVehicle } from '@/core/driver/interface/driver.interface';
 import { MineralSurface } from '@/presentation/components/ui/MineralSurface';
+import { VehiclePreviewImage } from '@/presentation/components/vehicle/VehiclePreviewImage';
+import { useVehicleCatalog } from '@/presentation/vehicle/hooks/useVehicleCatalog';
 
 interface VehicleCardProps {
   vehicle: DriverVehicle | null;
 }
 
 export function VehicleCard({ vehicle }: VehicleCardProps) {
+  const { data: catalogData } = useVehicleCatalog();
+
   if (!vehicle) {
     return (
       <MineralSurface tone="surface" accent="rhodium" className="rounded-3xl p-5">
@@ -91,13 +95,18 @@ export function VehicleCard({ vehicle }: VehicleCardProps) {
         </View>
       </View>
 
-      {/* Image slot: Foto del vehículo del conductor (reemplazar este contenedor con <Image /> 16:7 cuando esté disponible) */}
-      <View className="mt-4 h-16 rounded-2xl bg-field/60 border border-dashed border-charcoal flex-row items-center justify-center px-3">
-        <Ionicons name="image-outline" size={16} color={THEME_COLORS.ashMuted} />
-        <Text className="text-ash-muted font-montserrat-medium text-[11px] ml-2">
-          Espacio reservado para foto del vehículo
-        </Text>
-      </View>
+      <VehiclePreviewImage
+        brand={vehicle.brand}
+        model={vehicle.model}
+        color={vehicle.color}
+        vehicleType={vehicle.vehicleType}
+        catalogSlug={vehicle.catalogSlug}
+        explicitImageUrl={vehicle.imageUrl}
+        catalog={catalogData?.models}
+        cdnBaseUrl={catalogData?.cdnBaseUrl}
+        height={118}
+        className="mt-4"
+      />
     </MineralSurface>
   );
 }

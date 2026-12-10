@@ -26,6 +26,8 @@ export interface DriverVehicle {
   vehicleType?: string;
   chassisNumber?: string;
   engineNumber?: string;
+  catalogSlug?: string | null;
+  imageUrl?: string | null;
   status?: string;
   approvedAt?: string | null;
 }

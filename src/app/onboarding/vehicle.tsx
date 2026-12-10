@@ -1,20 +1,48 @@
-import React from 'react';
-import { View, Text, ScrollView, KeyboardAvoidingView, Platform, RefreshControl } from 'react-native';
-import { useForm, Controller } from 'react-hook-form';
+import React, { useMemo, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { vehicleSchema, VehicleFormData, documentMetadataSchema } from '../../presentation/onboarding/schemas/onboarding.schema';
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { z } from 'zod';
-import { DocumentType, useOnboardingStore } from '../../presentation/onboarding/store/useOnboardingStore';
+import {
+  vehicleSchema,
+  VehicleFormData,
+  documentMetadataSchema,
+} from '../../presentation/onboarding/schemas/onboarding.schema';
+import {
+  DocumentType,
+  useOnboardingStore,
+} from '../../presentation/onboarding/store/useOnboardingStore';
 import { useDraftDocuments } from '../../presentation/onboarding/hooks/useOnboardingMutations';
 import { DocumentItem } from '../../presentation/onboarding/components/DocumentItem';
 import { AmbientGlow } from '../../presentation/components/ui/AmbientGlow';
 import { CircleIconButton } from '../../presentation/components/ui/CircleIconButton';
 import { Input } from '../../presentation/components/ui/Input';
 import { Button } from '../../presentation/components/ui/Button';
+import { MineralSurface } from '../../presentation/components/ui/MineralSurface';
 import { Select, SelectOption } from '../../presentation/components/ui/Select';
+import { VehicleModelPickerModal } from '../../presentation/components/vehicle/VehicleModelPickerModal';
+import { VehiclePreviewImage } from '../../presentation/components/vehicle/VehiclePreviewImage';
 import { showBannerNotification } from '../../presentation/notifications/store/useBannerNotificationStore';
+import { useVehicleCatalog } from '../../presentation/vehicle/hooks/useVehicleCatalog';
+import {
+  DEFAULT_VEHICLE_CATALOG_MODELS,
+  VEHICLE_COLOR_OPTIONS,
+  findCatalogModel,
+  formatArgentinePlate,
+} from '../../core/vehicle/data/vehicleCatalog';
+import type { VehicleCatalogModel } from '../../core/vehicle/interface/vehicleCatalog.interface';
 import { THEME_COLORS } from '../../core/constants/theme';
 
 const YEAR_OPTIONS: SelectOption[] = Array.from(
@@ -24,15 +52,6 @@ const YEAR_OPTIONS: SelectOption[] = Array.from(
     return { label: String(yr), value: yr };
   }
 );
-
-const COLOR_OPTIONS: SelectOption[] = [
-  { label: 'Negro Obsidian', value: 'Negro' },
-  { label: 'Gris Plata', value: 'Gris Plata' },
-  { label: 'Gris Oscuro / Plomo', value: 'Gris Oscuro' },
-  { label: 'Blanco Perla / Puro', value: 'Blanco' },
-  { label: 'Azul Noche / Marino', value: 'Azul Marino' },
-  { label: 'Otro Color', value: 'Otro' },
-];
 
 const SEAT_OPTIONS: SelectOption[] = [
   { label: '4 Asientos Pasajeros', value: 4 },
@@ -52,27 +71,44 @@ const VEHICLE_TYPE_OPTIONS: SelectOption[] = [
 
 export default function VehicleScreen() {
   const insets = useSafeAreaInsets();
-  const { vehicleData, isHydrated, setVehicleData, setCurrentStep, documents } = useOnboardingStore();
+  const { vehicleData, isHydrated, setVehicleData, setCurrentStep, documents } =
+    useOnboardingStore();
   const { isFetching: isFetchingDrafts, refetch: refetchDrafts } = useDraftDocuments();
+  const { data: catalogData } = useVehicleCatalog();
+
+  const catalogModels = catalogData?.models ?? DEFAULT_VEHICLE_CATALOG_MODELS;
+  const colorOptions = catalogData?.colors ?? VEHICLE_COLOR_OPTIONS;
+  const cdnBaseUrl = catalogData?.cdnBaseUrl ?? null;
+
+  const [isModelPickerVisible, setIsModelPickerVisible] = useState(false);
+  const [isManualModelEntry, setIsManualModelEntry] = useState(false);
 
   const brandRef = React.useRef<any>(null);
   const modelRef = React.useRef<any>(null);
   const engineRef = React.useRef<any>(null);
 
-  const { control, handleSubmit, reset, formState: { errors, isDirty } } = useForm<z.input<typeof vehicleSchema>, any, VehicleFormData>({
+  const {
+    control,
+    handleSubmit,
+    reset,
+    setValue,
+    formState: { errors, isDirty },
+  } = useForm<z.input<typeof vehicleSchema>, any, VehicleFormData>({
     resolver: zodResolver(vehicleSchema),
     mode: 'onTouched',
-    defaultValues: vehicleData || ({
-      plate: '',
-      brand: '',
-      model: '',
-      year: undefined,
-      color: '',
-      seatCount: undefined,
-      vehicleType: '',
-      chassisNumber: '',
-      engineNumber: '',
-    } as unknown as z.input<typeof vehicleSchema>),
+    defaultValues:
+      vehicleData ||
+      ({
+        plate: '',
+        brand: '',
+        model: '',
+        year: undefined,
+        color: 'Negro',
+        seatCount: undefined,
+        vehicleType: '',
+        chassisNumber: '',
+        engineNumber: '',
+      } as unknown as z.input<typeof vehicleSchema>),
   });
 
   React.useEffect(() => {
@@ -80,6 +116,34 @@ export default function VehicleScreen() {
       reset(vehicleData);
     }
   }, [isHydrated, vehicleData, isDirty, reset]);
+
+  const watchedBrand = useWatch({ control, name: 'brand' });
+  const watchedModel = useWatch({ control, name: 'model' });
+  const watchedColor = useWatch({ control, name: 'color' });
+  const watchedVehicleType = useWatch({ control, name: 'vehicleType' });
+  const watchedYear = useWatch({ control, name: 'year' });
+  const watchedSeatCount = useWatch({ control, name: 'seatCount' });
+  const watchedPlate = useWatch({ control, name: 'plate' });
+
+  const matchedCatalogModel = useMemo(
+    () => findCatalogModel(watchedBrand, watchedModel, catalogModels),
+    [watchedBrand, watchedModel, catalogModels]
+  );
+
+  const handleSelectCatalogModel = (selected: VehicleCatalogModel): void => {
+    setIsManualModelEntry(false);
+    setValue('brand', selected.brand, { shouldValidate: true, shouldDirty: true });
+    setValue('model', selected.model, { shouldValidate: true, shouldDirty: true });
+    setValue('vehicleType', selected.vehicleType, { shouldValidate: true, shouldDirty: true });
+    setValue('seatCount', selected.defaultSeats, { shouldValidate: true, shouldDirty: true });
+  };
+
+  const handleEnableManualEntry = (): void => {
+    setIsManualModelEntry(true);
+    setTimeout(() => {
+      brandRef.current?.focus();
+    }, 150);
+  };
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -140,6 +204,16 @@ export default function VehicleScreen() {
     router.push('/onboarding/documents' as any);
   };
 
+  const hasSelectedVehicle = Boolean(watchedBrand?.trim() && watchedModel?.trim());
+  const previewSubtitle = [
+    watchedYear ? String(watchedYear) : null,
+    watchedColor || null,
+    watchedVehicleType || null,
+    watchedSeatCount ? `${watchedSeatCount} plazas` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-obsidian relative overflow-hidden">
       <AmbientGlow position="top" height={320} opacity={0.1} />
@@ -179,16 +253,14 @@ export default function VehicleScreen() {
           </View>
 
           {/* Progress Stepper */}
-          <View className="mb-7">
+          <View className="mb-6">
             <View className="flex-row gap-2 h-1 w-full mb-2.5">
               <View className="flex-1 bg-gold rounded-full" />
               <View className="flex-1 bg-gold rounded-full" />
               <View className="flex-1 bg-charcoal rounded-full" />
             </View>
             <View className="flex-row items-center justify-between">
-              <Text className="text-ash font-montserrat text-xs">
-                Datos personales
-              </Text>
+              <Text className="text-ash font-montserrat text-xs">Datos personales</Text>
               <Text className="text-gold font-montserrat-semibold text-xs">
                 Vehículo · Unidad
               </Text>
@@ -196,81 +268,233 @@ export default function VehicleScreen() {
           </View>
 
           {/* Header Title */}
-          <View className="mb-7">
-            <Text className="text-3xl font-display text-platinum mb-2.5">
+          <View className="mb-5">
+            <Text className="text-3xl font-display text-platinum mb-2">
               Datos del vehículo
             </Text>
-            <Text className="text-ash font-montserrat text-base leading-6">
-              Registrá la unidad con la que vas a brindar el servicio de traslado exclusivo.
+            <Text className="text-ash font-montserrat text-sm leading-5">
+              Elegí tu modelo y color para autocompletar los datos de tu unidad.
             </Text>
           </View>
 
-          {/* Sección: Datos Principales */}
-          <Text className="text-xs font-montserrat-semibold text-ash uppercase tracking-widest mb-4">
-            IDENTIFICACIÓN BÁSICA
+          {/* Vista previa en vivo del vehículo (Modelo × Color desde S3/CDN) */}
+          <MineralSurface tone="surface" accent="gold" className="rounded-3xl p-4 mb-6">
+            <View className="flex-row items-center justify-between mb-3">
+              <View className="flex-1 mr-3">
+                <Text
+                  className="text-platinum font-montserrat-bold text-base"
+                  numberOfLines={1}
+                >
+                  {hasSelectedVehicle
+                    ? `${watchedBrand} ${watchedModel}`
+                    : 'Seleccioná tu vehículo'}
+                </Text>
+                <Text className="text-ash font-montserrat text-xs mt-0.5" numberOfLines={1}>
+                  {previewSubtitle || 'Se completará automáticamente al elegir modelo'}
+                </Text>
+              </View>
+              <View className="px-3 py-1.5 rounded-xl bg-field border border-ash/30">
+                <Text
+                  className="text-platinum font-montserrat-bold text-xs tracking-[1.6px] uppercase"
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  {watchedPlate?.trim() || 'AB 123 CD'}
+                </Text>
+              </View>
+            </View>
+
+            <VehiclePreviewImage
+              brand={watchedBrand}
+              model={watchedModel}
+              color={watchedColor}
+              vehicleType={watchedVehicleType}
+              catalogSlug={matchedCatalogModel?.slug ?? null}
+              catalog={catalogModels}
+              cdnBaseUrl={cdnBaseUrl}
+              height={132}
+            />
+          </MineralSurface>
+
+          {/* Sección 1: Modelo desde catálogo rápido */}
+          <Text className="text-xs font-montserrat-semibold text-ash uppercase tracking-widest mb-3">
+            MODELO Y COLOR
           </Text>
 
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => {
+              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setIsModelPickerVisible(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Elegir marca y modelo del catálogo"
+            className={`w-full rounded-2xl border px-4 py-3.5 mb-3 flex-row items-center justify-between ${
+              errors.brand || errors.model
+                ? 'bg-danger-surface border-danger'
+                : 'bg-field border-charcoal'
+            }`}
+          >
+            <View className="flex-row items-center flex-1 mr-3">
+              <View className="w-10 h-10 rounded-xl bg-surface border border-charcoal items-center justify-center mr-3">
+                <Ionicons name="car-sport-outline" size={20} color={THEME_COLORS.gold} />
+              </View>
+              <View className="flex-1">
+                <Text className="text-ash font-montserrat-semibold text-[10px] uppercase tracking-[1px]">
+                  Marca y modelo
+                </Text>
+                <Text
+                  className={`font-montserrat-bold text-sm mt-0.5 ${
+                    hasSelectedVehicle ? 'text-platinum' : 'text-ash-muted'
+                  }`}
+                  numberOfLines={1}
+                >
+                  {hasSelectedVehicle
+                    ? `${watchedBrand} ${watchedModel}`
+                    : 'Tocá para buscar (ej: Corolla, SW4, Clase C)'}
+                </Text>
+              </View>
+            </View>
+            <View className="flex-row items-center">
+              <Text className="text-gold font-montserrat-semibold text-xs mr-1">
+                {hasSelectedVehicle ? 'Cambiar' : 'Elegir'}
+              </Text>
+              <Ionicons name="chevron-forward" size={16} color={THEME_COLORS.gold} />
+            </View>
+          </TouchableOpacity>
+
+          {(errors.brand?.message || errors.model?.message) && !isManualModelEntry && (
+            <Text className="text-danger font-montserrat text-xs mb-3 ml-1">
+              Seleccioná la marca y el modelo de tu vehículo.
+            </Text>
+          )}
+
+          {/* Campos manuales solo si el chofer eligió "Mi modelo no está en la lista" */}
+          {isManualModelEntry && (
+            <View className="flex-row gap-3 mb-1">
+              <View className="flex-1">
+                <Controller
+                  control={control}
+                  name="brand"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      ref={brandRef}
+                      label="Marca"
+                      placeholder="Mercedes-Benz"
+                      autoCapitalize="words"
+                      returnKeyType="next"
+                      onSubmitEditing={() => modelRef.current?.focus()}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      value={value}
+                      error={errors.brand?.message}
+                    />
+                  )}
+                />
+              </View>
+              <View className="flex-1">
+                <Controller
+                  control={control}
+                  name="model"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      ref={modelRef}
+                      label="Modelo"
+                      placeholder="Clase C"
+                      autoCapitalize="words"
+                      returnKeyType="done"
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      value={value}
+                      error={errors.model?.message}
+                    />
+                  )}
+                />
+              </View>
+            </View>
+          )}
+
+          {/* Selector visual de Color (8 swatches incluyendo Amarillo y Otro) */}
           <Controller
             control={control}
-            name="plate"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <Input
-                label="Patente / dominio"
-                placeholder="AB 123 CD"
-                autoCapitalize="characters"
-                returnKeyType="next"
-                onSubmitEditing={() => brandRef.current?.focus()}
-                onBlur={onBlur}
-                onChangeText={onChange}
-                value={value}
-                error={errors.plate?.message}
-              />
+            name="color"
+            render={({ field: { onChange, value } }) => (
+              <View className="mb-5 mt-1">
+                <Text className="text-ash font-montserrat-semibold text-xs mb-2.5 ml-1">
+                  Color de la carrocería
+                </Text>
+                <View className="flex-row flex-wrap gap-2">
+                  {colorOptions.map((option) => {
+                    const isSelected = value === option.value;
+                    return (
+                      <TouchableOpacity
+                        key={option.slug}
+                        activeOpacity={0.85}
+                        onPress={() => {
+                          void Haptics.selectionAsync();
+                          onChange(option.value);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: isSelected }}
+                        accessibilityLabel={`Color ${option.label}`}
+                        className={`flex-row items-center px-3 py-2 rounded-full border ${
+                          isSelected
+                            ? 'bg-warning-surface border-gold'
+                            : 'bg-field border-charcoal'
+                        }`}
+                      >
+                        <View
+                          className="w-4 h-4 rounded-full mr-2 border"
+                          style={{
+                            backgroundColor: option.hex,
+                            borderColor: option.borderHex ?? 'rgba(255,255,255,0.28)',
+                          }}
+                        />
+                        <Text
+                          className={`text-xs ${
+                            isSelected
+                              ? 'text-gold font-montserrat-bold'
+                              : 'text-platinum font-montserrat-medium'
+                          }`}
+                        >
+                          {option.shortLabel}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                {errors.color?.message && (
+                  <Text className="text-danger font-montserrat text-xs mt-1.5 ml-1">
+                    {errors.color.message}
+                  </Text>
+                )}
+              </View>
             )}
           />
 
-          <View className="flex-row gap-3">
-            <View className="flex-1">
-              <Controller
-                control={control}
-                name="brand"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    ref={brandRef}
-                    label="Marca"
-                    placeholder="Mercedes-Benz"
-                    autoCapitalize="words"
-                    returnKeyType="next"
-                    onSubmitEditing={() => modelRef.current?.focus()}
-                    onBlur={onBlur}
-                    onChangeText={onChange}
-                    value={value}
-                    error={errors.brand?.message}
-                  />
-                )}
-              />
-            </View>
-            <View className="flex-1">
-              <Controller
-                control={control}
-                name="model"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    ref={modelRef}
-                    label="Modelo"
-                    placeholder="Clase C"
-                    autoCapitalize="words"
-                    returnKeyType="done"
-                    onBlur={onBlur}
-                    onChangeText={onChange}
-                    value={value}
-                    error={errors.model?.message}
-                  />
-                )}
-              />
-            </View>
-          </View>
+          {/* Sección 2: Identificación y Capacidad */}
+          <Text className="text-xs font-montserrat-semibold text-ash uppercase tracking-widest mb-4">
+            IDENTIFICACIÓN Y CAPACIDAD
+          </Text>
 
           <View className="flex-row gap-3">
+            <View className="flex-1">
+              <Controller
+                control={control}
+                name="plate"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="Patente / dominio"
+                    placeholder="AB 123 CD"
+                    autoCapitalize="characters"
+                    returnKeyType="next"
+                    onBlur={onBlur}
+                    onChangeText={(text) => onChange(formatArgentinePlate(text))}
+                    value={value}
+                    error={errors.plate?.message}
+                  />
+                )}
+              />
+            </View>
             <View className="flex-1">
               <Controller
                 control={control}
@@ -284,23 +508,6 @@ export default function VehicleScreen() {
                     value={value as number | undefined}
                     onSelect={onChange}
                     error={errors.year?.message}
-                  />
-                )}
-              />
-            </View>
-            <View className="flex-1">
-              <Controller
-                control={control}
-                name="color"
-                render={({ field: { onChange, value } }) => (
-                  <Select
-                    label="Color"
-                    placeholder="Seleccionar"
-                    title="Color de la carrocería"
-                    options={COLOR_OPTIONS}
-                    value={value}
-                    onSelect={onChange}
-                    error={errors.color?.message}
                   />
                 )}
               />
@@ -344,7 +551,7 @@ export default function VehicleScreen() {
             </View>
           </View>
 
-          {/* Sección: Datos Técnicos */}
+          {/* Sección 3: Datos Técnicos */}
           <Text className="text-xs font-montserrat-semibold text-ash uppercase tracking-widest mt-3 mb-4">
             INFORMACIÓN TÉCNICA
           </Text>
@@ -388,7 +595,7 @@ export default function VehicleScreen() {
             )}
           />
 
-          {/* Sección: Documentos del Vehículo */}
+          {/* Sección 4: Documentos del Vehículo */}
           <View className="mt-4 mb-3">
             <Text className="text-xs font-montserrat-semibold text-ash uppercase tracking-widest mb-1.5">
               DOCUMENTACIÓN DEL VEHÍCULO
@@ -398,17 +605,9 @@ export default function VehicleScreen() {
             </Text>
           </View>
 
-          <DocumentItem
-            type="vehicle_title"
-            stepIndex={1}
-            totalSteps={2}
-          />
+          <DocumentItem type="vehicle_title" stepIndex={1} totalSteps={2} />
 
-          <DocumentItem
-            type="itv"
-            stepIndex={2}
-            totalSteps={2}
-          />
+          <DocumentItem type="itv" stepIndex={2} totalSteps={2} />
         </ScrollView>
 
         {/* Sticky Action Footer */}
@@ -425,8 +624,15 @@ export default function VehicleScreen() {
           />
         </View>
       </KeyboardAvoidingView>
+
+      <VehicleModelPickerModal
+        visible={isModelPickerVisible}
+        models={catalogModels}
+        selectedSlug={matchedCatalogModel?.slug ?? null}
+        onSelectModel={handleSelectCatalogModel}
+        onSelectManual={handleEnableManualEntry}
+        onClose={() => setIsModelPickerVisible(false)}
+      />
     </SafeAreaView>
   );
 }
-
-
