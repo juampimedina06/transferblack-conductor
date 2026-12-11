@@ -1,5 +1,6 @@
 export type CancellationReasonCode =
   | 'PASSENGER_NO_SHOW'
+  | 'passenger_gender_mismatch'
   | 'SAFETY_ISSUE'
   | 'PASSENGER_REQUEST'
   | 'VEHICLE_EMERGENCY'
@@ -14,6 +15,11 @@ export interface CancellationReasonOption {
 
 export const CANCELLATION_REASONS: CancellationReasonOption[] = [
   { code: 'PASSENGER_NO_SHOW', label: 'Pasajero no se presentó', isJustified: true },
+  {
+    code: 'passenger_gender_mismatch',
+    label: 'El género del pasajero no corresponde',
+    isJustified: true,
+  },
   { code: 'SAFETY_ISSUE', label: 'Problema de seguridad en la zona', isJustified: true },
   { code: 'PASSENGER_REQUEST', label: 'El pasajero pidió cancelar', isJustified: true },
   { code: 'VEHICLE_EMERGENCY', label: 'Problema mecánico o emergencia del vehículo', isJustified: true },

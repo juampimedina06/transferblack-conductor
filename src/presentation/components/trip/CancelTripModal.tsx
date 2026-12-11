@@ -52,8 +52,9 @@ export const CancelTripModal: React.FC<CancelTripModalProps> = ({
 
   const selectedReason = CANCELLATION_REASONS.find((r) => r.code === selectedCode);
   const isUnjustified = selectedReason ? !selectedReason.isJustified : false;
+  const isGenderMismatch = selectedCode === 'passenger_gender_mismatch';
 
-  const handleConfirmCancel = async () => {
+  const executeCancel = async () => {
     if (!location) {
       Alert.alert('Ubicación requerida', 'Esperando coordenadas para confirmar la cancelación.');
       return;
@@ -111,6 +112,33 @@ export const CancelTripModal: React.FC<CancelTripModalProps> = ({
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleConfirmCancel = () => {
+    if (!location) {
+      Alert.alert('Ubicación requerida', 'Esperando coordenadas para confirmar la cancelación.');
+      return;
+    }
+
+    if (isGenderMismatch) {
+      Alert.alert(
+        'Confirmar cancelación',
+        'El viaje se cancela sin penalidad para vos y se reporta al pasajero para su revisión.',
+        [
+          { text: 'Volver', style: 'cancel' },
+          {
+            text: 'Cancelar viaje',
+            style: 'destructive',
+            onPress: () => {
+              void executeCancel();
+            },
+          },
+        ]
+      );
+      return;
+    }
+
+    void executeCancel();
   };
 
   return (
@@ -198,6 +226,22 @@ export const CancelTripModal: React.FC<CancelTripModalProps> = ({
               );
             })}
           </ScrollView>
+
+          {/* Aviso de cancelación sin penalidad por discrepancia de género */}
+          {isGenderMismatch && (
+            <View className="bg-success/10 border border-success/35 rounded-2xl p-3 mb-4 flex-row items-start">
+              <Ionicons
+                name="shield-checkmark-outline"
+                size={18}
+                color={THEME_COLORS.success}
+                style={{ marginRight: 8, marginTop: 1 }}
+              />
+              <Text className="text-platinum/90 font-montserrat text-[11px] leading-4 flex-1">
+                El viaje se cancela sin penalidad para vos y se reporta al pasajero para su
+                revisión.
+              </Text>
+            </View>
+          )}
 
           {/* Pre-advertencia en tiempo real si el motivo no es justificado */}
           {isUnjustified && (
