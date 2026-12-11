@@ -8,6 +8,7 @@ import { openPhoneDialer } from '../../../core/utils/phoneCall';
 import {
   Trip,
   calculateTripDistanceKm,
+  getPassengerAvatarUrl,
 } from '../../../core/trip/interface/trip.interface';
 import { extractTripPreferences } from '../../../core/trip/utils/tripPreferences';
 import {
@@ -284,6 +285,11 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
           etaText={etaText}
           distanceText={distanceText}
           passengerName={trip.passenger?.fullName}
+          passengerAvatarUrl={
+            trip.third_party?.name || trip.chat?.is_third_party_trip
+              ? null
+              : getPassengerAvatarUrl(trip.passenger)
+          }
           passengerRating={trip.passenger?.rating}
           passengerPhone={trip.passenger?.phone || undefined}
           passengerPreferences={extractTripPreferences(trip)}

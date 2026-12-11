@@ -20,10 +20,12 @@ import {
   TripOfferPayload,
   calculatePickupApproach,
   calculateTripDistanceKm,
+  getPassengerAvatarUrl,
   getPaymentMethodInfo,
 } from '../../../core/trip/interface/trip.interface';
 import { useLocationStore } from '../../maps/store/useLocationStore';
 import { useOfferTimer } from '../../trip/hooks/useOfferTimer';
+import { ProfileAvatarImage } from '../profile/ProfileAvatarImage';
 import { MetallicAvatarRing } from '../ui/MetallicAvatarRing';
 import { MetallicDivider } from '../ui/MetallicDivider';
 import { MineralSurface } from '../ui/MineralSurface';
@@ -173,6 +175,7 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
   )
     .charAt(0)
     .toUpperCase();
+  const passengerAvatarUrl = isThirdParty ? null : getPassengerAvatarUrl(offer?.passenger);
   const ratingAvg = offer?.passengerRating?.average ?? offer?.passenger?.rating ?? 5.0;
   const completedTripsCount = offer?.passenger?.completedTrips;
   const passengerPreferences = offer?.passenger?.preferences ?? [];
@@ -402,9 +405,11 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
             <View className="flex-row items-center flex-1 mr-2">
               <View className="mr-3">
                 <MetallicAvatarRing size={44} active={true}>
-                  <Text className="text-platinum font-montserrat-bold text-sm">
-                    {passengerInitial}
-                  </Text>
+                  <ProfileAvatarImage
+                    avatarUrl={passengerAvatarUrl}
+                    initials={passengerInitial}
+                    initialsClassName="text-platinum font-montserrat-bold text-sm"
+                  />
                 </MetallicAvatarRing>
               </View>
               <View className="flex-1">

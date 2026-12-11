@@ -39,6 +39,7 @@ import { router } from 'expo-router';
 
 import {
   calculateTripDistanceKm,
+  getPassengerAvatarUrl,
   getPaymentMethodInfo,
   Trip,
 } from '../../../core/trip/interface/trip.interface';
@@ -836,6 +837,7 @@ export const TripInProgressSheet: React.FC<TripInProgressSheetProps> = ({
                 theme={theme}
                 name={passengerDisplayName}
                 avatarLetter={avatarLetter}
+                avatarUrl={isThirdParty ? null : getPassengerAvatarUrl(trip.passenger)}
                 rating={trip.passenger?.rating || '5.0'}
                 isVip={true}
                 isThirdParty={isThirdParty}

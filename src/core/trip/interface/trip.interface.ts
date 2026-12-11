@@ -36,6 +36,8 @@ export interface TripPassengerDetails {
   lastName?: string;
   phone?: string | null;
   phone_e164?: string | null;
+  avatarUrl?: string | null;
+  avatar_url?: string | null;
   rating: number;
   completedTrips?: number;
   category: string;
@@ -224,6 +226,8 @@ export interface ActiveTripPassengerSummary {
   id: string | null;
   firstName: string;
   phone: string;
+  avatarUrl?: string | null;
+  avatar_url?: string | null;
 }
 
 export interface ActiveTripLocationSummary {
@@ -268,6 +272,15 @@ export interface PaymentMethodInfo {
   icon: 'cash-outline' | 'card-outline' | 'business-outline';
   isCash: boolean;
 }
+
+export const getPassengerAvatarUrl = (
+  passenger?: { avatarUrl?: string | null; avatar_url?: string | null } | null
+): string | null => {
+  const raw = passenger?.avatarUrl ?? passenger?.avatar_url;
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  return trimmed.length > 0 ? trimmed : null;
+};
 
 export const getPaymentMethodInfo = (method?: string | null): PaymentMethodInfo => {
   const m = method?.toLowerCase().trim() || '';

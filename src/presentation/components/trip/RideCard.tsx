@@ -12,10 +12,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Trip,
   TripStopPoint,
+  getPassengerAvatarUrl,
   getPaymentMethodInfo,
 } from '../../../core/trip/interface/trip.interface';
 import { openPhoneDialer } from '../../../core/utils/phoneCall';
 import { THEME_COLORS } from '../../../core/constants/theme';
+import { ProfileAvatarImage } from '../profile/ProfileAvatarImage';
 import { MetallicAvatarRing } from '../ui/MetallicAvatarRing';
 import { MetallicDivider } from '../ui/MetallicDivider';
 import { MineralSurface } from '../ui/MineralSurface';
@@ -37,6 +39,7 @@ export interface RideCardProps {
   etaText?: string;
   distanceText?: string;
   passengerName?: string;
+  passengerAvatarUrl?: string | null;
   passengerRating?: string | number;
   passengerPhone?: string;
   passengerPreferences?: string[];
@@ -109,6 +112,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 
 interface PassengerProfileRowProps {
   name: string;
+  avatarUrl?: string | null;
   rating?: string | number;
   phone?: string;
   preferences?: string[];
@@ -118,6 +122,7 @@ interface PassengerProfileRowProps {
 
 export const PassengerProfileRow: React.FC<PassengerProfileRowProps> = ({
   name,
+  avatarUrl,
   rating = '5.0',
   phone,
   preferences = [],
@@ -146,7 +151,11 @@ export const PassengerProfileRow: React.FC<PassengerProfileRowProps> = ({
         <View className="flex-row items-center flex-1 mr-3">
           <View className="mr-3">
             <MetallicAvatarRing size={48} active={true}>
-              <Text className="font-montserrat-bold text-base text-platinum">{avatarLetter}</Text>
+              <ProfileAvatarImage
+                avatarUrl={avatarUrl}
+                initials={avatarLetter}
+                initialsClassName="font-montserrat-bold text-base text-platinum"
+              />
             </MetallicAvatarRing>
           </View>
 
@@ -345,6 +354,7 @@ export const RideCard: React.FC<RideCardProps> = ({
   etaText,
   distanceText,
   passengerName,
+  passengerAvatarUrl,
   passengerRating = '5.0',
   passengerPhone,
   passengerPreferences = [],
@@ -376,6 +386,7 @@ export const RideCard: React.FC<RideCardProps> = ({
   const theme = getTripOfferTheme(true);
 
   const displayName = passengerName || trip?.passenger?.fullName || 'Pasajero Ejecutivo';
+  const displayAvatarUrl = passengerAvatarUrl ?? getPassengerAvatarUrl(trip?.passenger);
   const displayRating = passengerRating || trip?.passenger?.rating || '5.0';
   const displayPhone = passengerPhone || trip?.passenger?.phone || '';
   const displayPickup = pickupAddress || trip?.pickup?.address || 'Punto de encuentro';
@@ -481,6 +492,7 @@ export const RideCard: React.FC<RideCardProps> = ({
         <View className="w-full">
           <PassengerProfileRow
             name={displayName}
+            avatarUrl={displayAvatarUrl}
             rating={displayRating}
             phone={displayPhone}
             preferences={passengerPreferences}
@@ -556,6 +568,7 @@ export const RideCard: React.FC<RideCardProps> = ({
         <View className="w-full">
           <PassengerProfileRow
             name={displayName}
+            avatarUrl={displayAvatarUrl}
             rating={displayRating}
             phone={displayPhone}
             preferences={passengerPreferences}

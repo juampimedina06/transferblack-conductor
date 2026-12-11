@@ -15,12 +15,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { Trip, getPaymentMethodInfo } from '../../../core/trip/interface/trip.interface';
+import { Trip, getPassengerAvatarUrl, getPaymentMethodInfo } from '../../../core/trip/interface/trip.interface';
 import { THEME_COLORS } from '../../../core/constants/theme';
 import { useDriverTripStore } from '../../trip/store/useDriverTripStore';
 import { useWalletStore } from '../../wallet/store/useWalletStore';
 import { useSafetyStore } from '../../safety/store/useSafetyStore';
 import { ratePassenger } from '../../../core/trip/actions/trip.actions';
+import { ProfileAvatarImage } from '../profile/ProfileAvatarImage';
 import { CircleIconButton } from '../ui/CircleIconButton';
 import { MetallicAvatarRing } from '../ui/MetallicAvatarRing';
 import { MetallicDivider } from '../ui/MetallicDivider';
@@ -481,9 +482,11 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
                 <View className="items-center mb-4">
                   <View className="mb-3">
                     <MetallicAvatarRing size={64} active={true}>
-                      <Text className="text-platinum font-montserrat-bold text-xl">
-                        {passengerInitial}
-                      </Text>
+                      <ProfileAvatarImage
+                        avatarUrl={isThirdParty ? null : getPassengerAvatarUrl(trip?.passenger)}
+                        initials={passengerInitial}
+                        initialsClassName="text-platinum font-montserrat-bold text-xl"
+                      />
                     </MetallicAvatarRing>
                   </View>
                   <Text className="text-platinum font-montserrat-bold text-base text-center">

@@ -25,6 +25,15 @@ export const syncActiveTripState = async (): Promise<void> => {
                 ? (currentActive.passenger?.preferences ?? currentActive.preferences ?? [])
                 : [];
 
+          const resolvedAvatarUrl =
+            freshTrip.passenger?.avatarUrl ??
+            freshTrip.passenger?.avatar_url ??
+            activeSummary.passenger?.avatarUrl ??
+            activeSummary.passenger?.avatar_url ??
+            (currentActive?.id === activeSummary.id
+              ? (currentActive.passenger?.avatarUrl ?? currentActive.passenger?.avatar_url ?? null)
+              : null);
+
           useDriverTripStore.getState().setActiveTrip({
             ...freshTrip,
             preferences: resolvedPreferences,
@@ -32,6 +41,7 @@ export const syncActiveTripState = async (): Promise<void> => {
               ? {
                   passenger: {
                     ...freshTrip.passenger,
+                    avatarUrl: resolvedAvatarUrl,
                     preferences:
                       Array.isArray(freshTrip.passenger.preferences) &&
                       freshTrip.passenger.preferences.length > 0

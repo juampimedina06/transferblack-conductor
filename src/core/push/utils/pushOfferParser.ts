@@ -198,6 +198,11 @@ export function parsePushTripOffer(
     passenger: {
       fullName: passengerName,
       rating: passengerRating,
+      avatarUrl:
+        parseNonEmptyString(passengerObj?.avatarUrl) ??
+        parseNonEmptyString(passengerObj?.avatar_url) ??
+        parseNonEmptyString(rawData.passengerAvatarUrl) ??
+        null,
       category:
         (passengerObj ? parseNonEmptyString(passengerObj.category) : null) ?? 'Black',
       preferences: parseStringArray(passengerObj?.preferences ?? rawData.preferences),

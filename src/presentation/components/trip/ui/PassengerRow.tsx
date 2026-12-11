@@ -8,12 +8,14 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { resolveKnownTripPreferences } from '../../../../core/trip/utils/tripPreferences';
+import { ProfileAvatarImage } from '../../profile/ProfileAvatarImage';
 import { TripOfferTheme } from '../theme/tripOfferTheme';
 
 export interface PassengerRowProps {
   theme: TripOfferTheme;
   name: string;
   avatarLetter: string;
+  avatarUrl?: string | null;
   rating?: number | string;
   isVip?: boolean;
   isThirdParty?: boolean;
@@ -33,6 +35,7 @@ export const PassengerRow: React.FC<PassengerRowProps> = React.memo(({
   theme,
   name,
   avatarLetter,
+  avatarUrl,
   rating = '5.0',
   isVip = true,
   isThirdParty = false,
@@ -57,9 +60,11 @@ export const PassengerRow: React.FC<PassengerRowProps> = React.memo(({
               },
             ]}
           >
-            <Text style={[styles.avatarText, { color: theme.accent }]}>
-              {avatarLetter}
-            </Text>
+            <ProfileAvatarImage
+              avatarUrl={isThirdParty ? null : avatarUrl}
+              initials={avatarLetter}
+              initialsClassName="text-gold font-montserrat-bold text-lg"
+            />
           </View>
 
           {/* Nombre y Rating */}
@@ -235,6 +240,7 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 22,
     borderWidth: 1,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
