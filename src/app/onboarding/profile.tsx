@@ -29,16 +29,12 @@ const GENDER_OPTIONS = [
   { label: 'Otro / Prefiero no decir', value: 'OTRO' },
 ];
 
-const DOCUMENT_TYPE_OPTIONS = [
-  { label: 'DNI (Documento Nacional)', value: 'DNI' },
-  { label: 'CUIL', value: 'CUIL' },
-];
-
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
-  const { profileData, isHydrated, setProfileData, setCurrentStep } = useOnboardingStore();
+  const { profileData, isHydrated, setProfileData, setCurrentStep, setDocumentState } =
+    useOnboardingStore();
   const { updateProfile } = useOnboardingMutations();
 
   const handleExitToLogin = () => {
@@ -63,7 +59,6 @@ export default function ProfileScreen() {
   // Chaining input refs
   const lastNameRef = React.useRef<any>(null);
   const phoneRef = React.useRef<any>(null);
-  const docNumRef = React.useRef<any>(null);
   const addressRef = React.useRef<any>(null);
 
   const [isDniScannerOpen, setIsDniScannerOpen] = useState(false);
@@ -92,6 +87,27 @@ export default function ProfileScreen() {
       setValue('birth_date', dni.birthDate, { shouldValidate: true, shouldDirty: true });
       setValue('gender', dni.gender, { shouldValidate: true, shouldDirty: true });
 
+      // Pre-completar también el número en los documentos DNI y Licencia D1 para no volver a pedirlo
+      const currentDocs = useOnboardingStore.getState().documents;
+      if (!currentDocs.dni?.metadata?.documentNumber) {
+        setDocumentState('dni', {
+          metadata: {
+            documentNumber: dni.documentNumber,
+            issuedAt: currentDocs.dni?.metadata?.issuedAt || null,
+            expiresAt: currentDocs.dni?.metadata?.expiresAt || null,
+          },
+        });
+      }
+      if (!currentDocs.license_d1?.metadata?.documentNumber) {
+        setDocumentState('license_d1', {
+          metadata: {
+            documentNumber: dni.documentNumber,
+            issuedAt: currentDocs.license_d1?.metadata?.issuedAt || null,
+            expiresAt: currentDocs.license_d1?.metadata?.expiresAt || null,
+          },
+        });
+      }
+
       showBannerNotification({
         type: 'success',
         title: 'DNI escaneado correctamente',
@@ -99,7 +115,7 @@ export default function ProfileScreen() {
         durationMs: 4500,
       });
     },
-    [setValue]
+    [setValue, setDocumentState]
   );
 
   React.useEffect(() => {
@@ -110,11 +126,13 @@ export default function ProfileScreen() {
 
   const onSubmit = (data: ProfileFormData) => {
     if (updateProfile.isPending) return;
-    // Sanitizar teléfono y documento para evitar 400 del backend
+    const cleanDocNumber = data.document_number?.replace(/\D/g, '') || '';
     const cleanData: ProfileFormData = {
       ...data,
       phone_number: data.phone_number.trim(),
-      document_number: data.document_number.replace(/\D/g, ''),
+      ...(cleanDocNumber.length >= 7 && cleanDocNumber.length <= 11
+        ? { document_type: data.document_type || 'DNI', document_number: cleanDocNumber }
+        : { document_type: undefined, document_number: undefined }),
     };
 
     updateProfile.mutate(cleanData, {
@@ -323,45 +341,6 @@ export default function ProfileScreen() {
               Un administrador validará tu género con tu documentación. Este dato se usa para
               asignar los viajes de pasajeras que solicitan chofer mujer.
             </Text>
-          </View>
-
-          <View className="flex-row gap-3">
-            <View className="w-1/2">
-              <Controller
-                control={control}
-                name="document_type"
-                render={({ field: { onChange, value } }) => (
-                  <Select
-                    label="Tipo de doc."
-                    placeholder="Tipo"
-                    options={DOCUMENT_TYPE_OPTIONS}
-                    value={value}
-                    onSelect={onChange}
-                    error={errors.document_type?.message}
-                  />
-                )}
-              />
-            </View>
-            <View className="flex-1">
-              <Controller
-                control={control}
-                name="document_number"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    ref={docNumRef}
-                    label="Número"
-                    placeholder="Sin puntos"
-                    keyboardType="numeric"
-                    returnKeyType="next"
-                    onSubmitEditing={() => addressRef.current?.focus()}
-                    onBlur={onBlur}
-                    onChangeText={onChange}
-                    value={value}
-                    error={errors.document_number?.message}
-                  />
-                )}
-              />
-            </View>
           </View>
 
           <Controller

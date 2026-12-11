@@ -16,8 +16,8 @@ interface UpdateProfileDto {
   phone_number: string;
   birth_date: string;
   gender: string;
-  document_type: string;
-  document_number: string;
+  document_type?: string;
+  document_number?: string;
   address_text: string;
 }
 
@@ -91,18 +91,36 @@ interface SubmitApplicationDto {
 
 export const OnboardingService = {
   updateProfile: async (data: ProfileFormData) => {
+    const cleanDocNumber = data.document_number?.replace(/\D/g, '') || '';
     const payload: UpdateProfileDto = {
       first_name: data.first_name,
       last_name: data.last_name,
       phone_number: data.phone_number,
       birth_date: data.birth_date,
       gender: data.gender,
-      document_type: data.document_type,
-      document_number: data.document_number,
+      ...(cleanDocNumber.length >= 7 && cleanDocNumber.length <= 11
+        ? {
+            document_type: data.document_type || 'DNI',
+            document_number: cleanDocNumber,
+          }
+        : {}),
       address_text: data.address_text,
     };
     const response = await transferApi.patch('/users/me', payload);
     return response.data;
+  },
+
+  syncProfileDniNumber: async (rawDocumentNumber: string): Promise<void> => {
+    const digits = rawDocumentNumber.replace(/\D/g, '');
+    if (digits.length < 7 || digits.length > 11) return;
+    try {
+      await transferApi.patch('/users/me', {
+        document_type: 'DNI',
+        document_number: digits,
+      });
+    } catch {
+      // Best-effort: nunca bloquear la carga de documentos si falla la sincronización del DNI al perfil
+    }
   },
 
   uploadDocument: async (

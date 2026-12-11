@@ -92,6 +92,8 @@ export const useOnboardingMutations = () => {
 
       const currentDoc = useOnboardingStore.getState().documents[variables.type];
       const extracted = data.aiAnalysis?.status === 'analyzed' ? data.aiAnalysis.extractedData : null;
+      const resolvedDocNumber =
+        extracted?.documentNumber || currentDoc?.metadata?.documentNumber || null;
 
       setDocumentState(variables.type, {
         filePath: data.filePath,
@@ -100,12 +102,38 @@ export const useOnboardingMutations = () => {
         uploadStatus: 'uploaded',
         aiAnalysis: data.aiAnalysis ?? null,
         metadata: {
-          documentNumber:
-            extracted?.documentNumber || currentDoc?.metadata?.documentNumber || null,
+          documentNumber: resolvedDocNumber,
           issuedAt: extracted?.issuedAt || currentDoc?.metadata?.issuedAt || null,
           expiresAt: extracted?.expiresAt || currentDoc?.metadata?.expiresAt || null,
         },
       });
+
+      // Si subió el DNI y se detectó el número, sincronizarlo al perfil y pre-completar la licencia D1
+      if (variables.type === 'dni' && resolvedDocNumber) {
+        const digits = resolvedDocNumber.replace(/\D/g, '');
+        if (digits.length >= 7 && digits.length <= 11) {
+          void OnboardingService.syncProfileDniNumber(digits);
+          const storeState = useOnboardingStore.getState();
+          if (storeState.profileData && !storeState.profileData.document_number) {
+            storeState.setProfileData({
+              ...storeState.profileData,
+              document_type: 'DNI',
+              document_number: digits,
+            });
+          }
+          const licenseDoc = storeState.documents.license_d1;
+          if (!licenseDoc?.metadata?.documentNumber) {
+            setDocumentState('license_d1', {
+              metadata: {
+                documentNumber: digits,
+                issuedAt: licenseDoc?.metadata?.issuedAt || null,
+                expiresAt: licenseDoc?.metadata?.expiresAt || null,
+              },
+            });
+          }
+        }
+      }
+
       queryClient.invalidateQueries({ queryKey: ['driver-draft-documents'] });
     },
     onError: (error, variables) => {
