@@ -114,11 +114,11 @@ export const EmergencyFAB = ({
       <TouchableOpacity
         onPress={onPress}
         activeOpacity={0.85}
-        className="w-12 h-12 rounded-full bg-surface items-center justify-center shadow-lg shadow-black/60 border border-charcoal"
+        className="w-14 h-14 rounded-full bg-[#1A73E8] items-center justify-center shadow-lg shadow-black/60 border border-sky-300/40"
         accessibilityRole="button"
         accessibilityLabel="Abrir funciones de seguridad"
       >
-        <Ionicons name="shield-checkmark-outline" size={22} color={THEME_COLORS.gold} />
+        <Ionicons name="shield" size={26} color="#FFFFFF" />
       </TouchableOpacity>
     </Animated.View>
   );
