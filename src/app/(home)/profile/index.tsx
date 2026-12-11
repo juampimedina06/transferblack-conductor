@@ -20,6 +20,7 @@ import type { UserProfileResponse } from '@/core/auth/interface/auth.interface';
 import { THEME_COLORS } from '@/core/constants/theme';
 import { socket } from '@/core/socket/socket';
 import { useAuthStore } from '@/presentation/auth/store/useAuthStore';
+import { useDriverPreferences } from '@/presentation/driver/hooks/useDriverPreferences';
 import { useDriverStatusStore } from '@/presentation/driver/store/useDriverStatusStore';
 import { getActiveGraceDocuments } from '@/core/driver/utils/documentCompliance.utils';
 import { useDriverTripStore } from '@/presentation/trip/store/useDriverTripStore';
@@ -240,9 +241,25 @@ export default function DriverProfileScreen() {
     router.push('/(home)/profile/settings' as any);
   };
 
+  const { data: driverPreferences } = useDriverPreferences(Boolean(user?.id));
+  const activeGenderPref = driverPreferences?.passenger_gender_preference ?? null;
+  const genderPrefBadgeLabel =
+    activeGenderPref === 'FEMENINO'
+      ? 'SOLO MUJERES'
+      : activeGenderPref === 'MASCULINO'
+        ? 'SOLO HOMBRES'
+        : activeGenderPref === 'OTRO'
+          ? 'SOLO OTRO'
+          : 'SIN FILTRO';
+
   const handleBenefitsPress = (): void => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push('/(home)/profile/benefits' as any);
+  };
+
+  const handlePreferencesPress = (): void => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push('/(home)/profile/preferences' as any);
   };
 
   const documentStatusLabel =
@@ -484,6 +501,47 @@ export default function DriverProfileScreen() {
             <View className="mb-4">
               <VehicleCard vehicle={vehicle} />
             </View>
+
+            {/* Tarjeta Preferencias de seguridad y género de pasajeros */}
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={handlePreferencesPress}
+              accessibilityRole="button"
+              accessibilityLabel="Configurar preferencias de género de pasajeros"
+              className="mb-4"
+            >
+              <MineralSurface
+                tone="surface"
+                accent={activeGenderPref ? 'gold' : 'rhodium'}
+                className="rounded-3xl p-4 flex-row items-center justify-between"
+              >
+                <View className="flex-row items-center flex-1 mr-3">
+                  <View className="w-12 h-12 rounded-2xl bg-field border border-gold/35 items-center justify-center mr-3.5">
+                    <Ionicons
+                      name="shield-checkmark-outline"
+                      size={22}
+                      color={THEME_COLORS.gold}
+                    />
+                  </View>
+                  <View className="flex-1">
+                    <View className="flex-row items-center gap-2 flex-wrap">
+                      <Text className="text-platinum font-montserrat-bold text-[15px]">
+                        Preferencias de viaje
+                      </Text>
+                      <StatusPill
+                        label={genderPrefBadgeLabel}
+                        variant={activeGenderPref ? 'amber' : 'rhodium'}
+                        className="px-2 py-0.5"
+                      />
+                    </View>
+                    <Text className="text-ash font-montserrat text-xs mt-0.5 leading-4">
+                      Elegí por seguridad con qué género de pasajeros viajar
+                    </Text>
+                  </View>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={THEME_COLORS.gold} />
+              </MineralSurface>
+            </TouchableOpacity>
 
             {/* Tarjeta Club de Beneficios para Conductores */}
             <TouchableOpacity
