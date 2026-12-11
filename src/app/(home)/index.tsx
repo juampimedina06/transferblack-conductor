@@ -367,7 +367,7 @@ export default function DriverDashboardScreen() {
             </TouchableOpacity>
 
             {/* Center: Floating SALDO Pill + Quick Actions */}
-            {!activeTrip && (() => {
+            {(!activeTrip || activeTrip.status === 'completed') && (() => {
               const displayBalance = synchronizedStats?.balance ?? 0;
               const isNegative = displayBalance < 0;
               const amountToDisplay = isNegative
@@ -545,9 +545,10 @@ export default function DriverDashboardScreen() {
 
       {/* Trip Receipt Modal */}
       {activeTrip && (
-        <TripReceiptModal 
-          trip={activeTrip} 
-          visible={activeTrip.status === 'completed'} 
+        <TripReceiptModal
+          key={activeTrip.id}
+          trip={activeTrip}
+          visible={activeTrip.status === 'completed'}
         />
       )}
     </View>

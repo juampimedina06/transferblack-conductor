@@ -3,6 +3,7 @@ import {
   View,
   Text,
   TouchableOpacity,
+  Pressable,
   Modal,
   ActivityIndicator,
   Alert,
@@ -15,25 +16,114 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { Trip, getPassengerAvatarUrl, getPaymentMethodInfo } from '../../../core/trip/interface/trip.interface';
+import {
+  Trip,
+  getPassengerAvatarUrl,
+  getPaymentMethodInfo,
+} from '../../../core/trip/interface/trip.interface';
 import { THEME_COLORS } from '../../../core/constants/theme';
 import { useDriverTripStore } from '../../trip/store/useDriverTripStore';
 import { useWalletStore } from '../../wallet/store/useWalletStore';
 import { useSafetyStore } from '../../safety/store/useSafetyStore';
 import { ratePassenger } from '../../../core/trip/actions/trip.actions';
 import { ProfileAvatarImage } from '../profile/ProfileAvatarImage';
-import { CircleIconButton } from '../ui/CircleIconButton';
-import { MetallicAvatarRing } from '../ui/MetallicAvatarRing';
 import { MetallicDivider } from '../ui/MetallicDivider';
-import { MineralSurface } from '../ui/MineralSurface';
-import { StatusPill } from '../ui/StatusPill';
-import { VisualGradient } from '../ui/VisualGradient';
 import { IncidentReportModal } from './IncidentReportModal';
 
 type SettledTrip = Trip & {
   tolls_amount?: number | string | null;
   commission?: number | string | null;
   platform_fee?: number | string | null;
+};
+
+interface PaymentVisualTheme {
+  cardBgClass: string;
+  cardBorderClass: string;
+  pillBgClass: string;
+  pillBorderClass: string;
+  accentColor: string;
+  accentTextClass: string;
+  topLabel: string;
+  pillLabel: string;
+  pillIcon: 'cash-outline' | 'card-outline' | 'wallet-outline' | 'business-outline';
+  defaultHelperText: string;
+}
+
+const getPaymentVisualTheme = (method?: string | null): PaymentVisualTheme => {
+  const m = method?.toLowerCase().trim() || '';
+
+  if (m === 'cash' || m === 'efectivo') {
+    return {
+      cardBgClass: 'bg-[#0B2A1C]',
+      cardBorderClass: 'border-[#185C3A]',
+      pillBgClass: 'bg-[#0F3825]',
+      pillBorderClass: 'border-[#1F7A4D]',
+      accentColor: '#2EE68F',
+      accentTextClass: 'text-[#2EE68F]',
+      topLabel: 'COBRÁ AL PASAJERO',
+      pillLabel: 'EN EFECTIVO',
+      pillIcon: 'cash-outline',
+      defaultHelperText: 'Cobrá este importe antes de que descienda el pasajero.',
+    };
+  }
+
+  if (m === 'mercado_pago' || m === 'mercadopago' || m === 'mp') {
+    return {
+      cardBgClass: 'bg-[#082438]',
+      cardBorderClass: 'border-[#0284C7]/60',
+      pillBgClass: 'bg-[#0C3450]',
+      pillBorderClass: 'border-[#38BDF8]/45',
+      accentColor: '#38BDF8',
+      accentTextClass: 'text-[#38BDF8]',
+      topLabel: 'YA PAGADO · NO COBRAR',
+      pillLabel: 'MERCADO PAGO',
+      pillIcon: 'card-outline',
+      defaultHelperText: 'Pago acreditado por Mercado Pago. No cobres al pasajero.',
+    };
+  }
+
+  if (m === 'wallet' || m === 'billetera') {
+    return {
+      cardBgClass: 'bg-[#1B1638]',
+      cardBorderClass: 'border-[#6D4AFF]/50',
+      pillBgClass: 'bg-[#261E4D]',
+      pillBorderClass: 'border-[#A78BFA]/45',
+      accentColor: '#A78BFA',
+      accentTextClass: 'text-[#A78BFA]',
+      topLabel: 'YA PAGADO · NO COBRAR',
+      pillLabel: 'BILLETERA APP',
+      pillIcon: 'wallet-outline',
+      defaultHelperText: 'Pago acreditado desde el saldo de la app. No cobres al pasajero.',
+    };
+  }
+
+  if (m === 'voucher' || m === 'corporate_voucher' || m === 'corporate' || m === 'corporativo') {
+    return {
+      cardBgClass: 'bg-[#241C0C]',
+      cardBorderClass: 'border-[#7A5E24]',
+      pillBgClass: 'bg-[#332710]',
+      pillBorderClass: 'border-gold/45',
+      accentColor: THEME_COLORS.gold,
+      accentTextClass: 'text-gold',
+      topLabel: 'CUENTA CORPORATIVA · NO COBRAR',
+      pillLabel: m.includes('voucher') ? 'VOUCHER CORPORATIVO' : 'CORPORATIVO',
+      pillIcon: 'business-outline',
+      defaultHelperText: 'Servicio cubierto por cuenta corporativa. No cobres al pasajero.',
+    };
+  }
+
+  return {
+    cardBgClass: 'bg-[#0B1F3A]',
+    cardBorderClass: 'border-[#1D4E89]',
+    pillBgClass: 'bg-[#102B4F]',
+    pillBorderClass: 'border-[#60A5FA]/45',
+    accentColor: '#60A5FA',
+    accentTextClass: 'text-[#60A5FA]',
+    topLabel: 'YA PAGADO · NO COBRAR',
+    pillLabel: 'CON TARJETA',
+    pillIcon: 'card-outline',
+    defaultHelperText: 'Pago acreditado con tarjeta. No cobres al pasajero.',
+  };
 };
 
 const toFiniteNumber = (value: unknown): number | null => {
@@ -66,12 +156,19 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
   const isThirdParty = Boolean(rawThirdPartyName || trip?.chat?.is_third_party_trip);
   const passengerName =
     isThirdParty && rawThirdPartyName
-      ? `Viaja: ${rawThirdPartyName} (Tercero)`
+      ? `${rawThirdPartyName} (Tercero)`
       : trip?.passenger?.fullName || 'Pasajero';
 
-  // Payment method info & Cash verification
+  const passengerFirstName =
+    (isThirdParty && rawThirdPartyName
+      ? rawThirdPartyName.trim().split(/\s+/)[0]
+      : trip?.passenger?.firstName?.trim() ||
+        trip?.passenger?.fullName?.trim().split(/\s+/)[0]) || 'tu pasajero';
+
+  // Payment method info & visual theme
   const paymentInfo = getPaymentMethodInfo(trip?.payment_method);
   const isCash = paymentInfo.isCash;
+  const paymentTheme = getPaymentVisualTheme(trip?.payment_method);
 
   // Tolls and extras declared by driver
   const tollsAmount = useDriverTripStore((s) => s.getTripExtrasTotal());
@@ -113,7 +210,6 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
       : Math.max(0, serviceBaseFare - commission) + displayTollsAmount;
   } else if (hasBackendEarnings) {
     const rawBackendNet = Math.max(0, trip.driver_earnings as number);
-    // Si el backend no liquidó tolls_amount todavía, driver_earnings viene de la oferta (sin peajes)
     netEarnings = hasBackendTolls ? rawBackendNet : rawBackendNet + displayTollsAmount;
     const netWithoutTolls = Math.max(0, netEarnings - displayTollsAmount);
     commission = Math.max(0, serviceBaseFare - netWithoutTolls);
@@ -127,12 +223,33 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
   const commissionLabel =
     backendCommissionNum !== null || hasBackendEarnings
       ? `Comisión de plataforma (${derivedCommissionPct}%)`
-      : 'Comisión de plataforma (20% sobre tarifa)';
+      : 'Comisión de plataforma (20%)';
+
+  const heroHelperText = isCash
+    ? displayTollsAmount > 0 && debtChargedAmount > 0
+      ? `Incluye $${displayTollsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })} en peajes/extras y $${debtChargedAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })} de un saldo pendiente anterior.`
+      : debtChargedAmount > 0
+        ? `Incluye $${debtChargedAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })} de un saldo pendiente anterior.`
+        : displayTollsAmount > 0
+          ? `Incluye $${displayTollsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })} en peajes y extras declarados.`
+          : paymentTheme.defaultHelperText
+    : paymentTheme.defaultHelperText;
 
   const finishAndClose = () => {
     useWalletStore.getState().fetchSummary().catch(() => {});
     useDriverTripStore.getState().clearTripExtras();
     useDriverTripStore.getState().setActiveTrip(null);
+  };
+
+  const handleContinueToRating = () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    useWalletStore.getState().fetchSummary().catch(() => {});
+    setActiveStep('rating');
+  };
+
+  const handleSkipRating = () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    finishAndClose();
   };
 
   const handleRatingChange = (newRating: number) => {
@@ -159,10 +276,9 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
         block_matching: blockPassenger,
       });
 
-      // Persist blocked passenger in local store if selected
       const passengerId =
         trip?.chat?.passenger_user_id ||
-        (trip as any)?.passenger_id ||
+        (trip as { passenger_id?: string })?.passenger_id ||
         trip?.passenger?.phone ||
         trip?.id;
       if (blockPassenger && passengerId) {
@@ -177,8 +293,8 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
 
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       finishAndClose();
-    } catch (err: any) {
-      const msg = err.message || 'Error al calificar al pasajero';
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error al calificar al pasajero';
       if (
         msg.includes('ya fue calificado') ||
         msg.includes('NO_PASSENGER') ||
@@ -192,7 +308,7 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
       setSubmitError(msg);
       Alert.alert(
         'No se pudo enviar la calificación',
-        `${msg}. ¿Deseas reintentar o continuar al inicio?`,
+        `${msg}. ¿Querés reintentar o volver al inicio?`,
         [
           { text: 'Omitir y continuar', style: 'cancel', onPress: finishAndClose },
           { text: 'Reintentar', onPress: handleConfirm },
@@ -207,350 +323,292 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
     .charAt(0)
     .toUpperCase();
 
+  const routeSummary = [
+    passengerName,
+    trip?.pickup?.address && trip?.dropoff?.address
+      ? `${trip.pickup.address} → ${trip.dropoff.address}`
+      : trip?.dropoff?.address || trip?.pickup?.address,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
-    <Modal visible={visible} animationType="fade" transparent={false} onRequestClose={finishAndClose}>
-      <SafeAreaView className="flex-1 bg-obsidian">
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          className="flex-1"
-        >
-          {activeStep === 'receipt' ? (
-            <ScrollView
-              contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingVertical: 16 }}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              {/* Header del recibo */}
-              <View className="items-center mb-5 mt-2">
-                <View className="w-14 h-14 rounded-full bg-field border border-charcoal items-center justify-center mb-3">
-                  <Ionicons name="checkmark" size={26} color={THEME_COLORS.gold} />
-                </View>
-                <Text className="text-platinum font-display text-2xl tracking-tight">
-                  Viaje completado
-                </Text>
-                <Text className="text-ash font-montserrat text-xs mt-1">
-                  Desglose transparente y cobro verificado
-                </Text>
+    <Modal
+      visible={visible}
+      animationType="fade"
+      transparent={true}
+      statusBarTranslucent
+      onRequestClose={activeStep === 'rating' ? handleSkipRating : handleContinueToRating}
+    >
+      {activeStep === 'receipt' ? (
+        <SafeAreaView className="flex-1 bg-[#08080A]">
+          <ScrollView
+            contentContainerStyle={{
+              flexGrow: 1,
+              paddingHorizontal: 22,
+              paddingTop: 20,
+              paddingBottom: 20,
+            }}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Header */}
+            <View className="items-center mb-6 mt-2">
+              <View className="w-14 h-14 rounded-full bg-[#1C1B22] items-center justify-center mb-4">
+                <Ionicons name="checkmark" size={24} color={THEME_COLORS.gold} />
               </View>
+              <Text className="text-platinum font-display text-[25px] tracking-tight text-center">
+                Viaje completado
+              </Text>
+            </View>
 
-              {/* Tarjeta principal de cobro */}
-              {isCash ? (
-                <MineralSurface
-                  tone="emerald"
-                  accent="gold"
-                  className="w-full rounded-[28px] p-6 mb-5 items-center border-success/40"
-                >
-                  {/* Badge superior */}
-                  <StatusPill label="Cobro en efectivo" variant="emerald" className="mb-4" />
-
-                  {/* Título de cobro */}
-                  <Text className="text-success font-montserrat-bold text-[11px] uppercase tracking-[1.4px] text-center">
-                    Total a cobrar al pasajero
-                  </Text>
-
-                  {/* Monto Gigante Syne */}
-                  <Text
-                    className="text-platinum font-display text-[46px] leading-[54px] text-center my-2 tracking-tight"
-                    style={{ fontVariant: ['tabular-nums'] }}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                  >
-                    ${totalAmountToCollect.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
-                  </Text>
-
-                  {/* Mensaje instructivo para el conductor */}
-                  <View className="bg-success/10 border border-success/30 rounded-2xl px-4 py-3.5 w-full mt-2">
-                    <Text
-                      className="text-platinum font-montserrat text-[13px] text-center leading-5"
-                      style={{ fontVariant: ['tabular-nums'] }}
-                    >
-                      {displayTollsAmount > 0 && debtChargedAmount > 0
-                        ? `Incluye $${displayTollsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })} en peajes/extras y $${debtChargedAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })} de saldo pendiente anterior. Cobrá el total antes de que descienda.`
-                        : debtChargedAmount > 0
-                          ? `Incluye $${debtChargedAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })} de saldo pendiente de cancelación anterior. Cobrá el total antes de que descienda.`
-                          : displayTollsAmount > 0
-                            ? `Incluye $${displayTollsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })} en peajes y extras declarados. Cobrá el total antes de que descienda.`
-                            : 'Cobrá este importe al pasajero antes de que descienda del vehículo.'}
-                    </Text>
-                  </View>
-                </MineralSurface>
-              ) : (
-                <MineralSurface
-                  tone="surface"
-                  accent="gold"
-                  className="w-full rounded-[28px] p-6 mb-5"
-                >
-                  <View className="flex-row items-center mb-3">
-                    <View className="w-12 h-12 rounded-2xl bg-field border border-charcoal items-center justify-center mr-3.5">
-                      <Ionicons name="card-outline" size={24} color={THEME_COLORS.gold} />
-                    </View>
-                    <View className="flex-1">
-                      <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px]">
-                        Total del servicio acreditado
-                      </Text>
-                      <Text
-                        className="text-platinum font-display text-3xl mt-0.5"
-                        style={{ fontVariant: ['tabular-nums'] }}
-                      >
-                        ${totalAmountToCollect.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
-                      </Text>
-                    </View>
-                  </View>
-                  <Text className="text-success font-montserrat-semibold text-xs">
-                    Pago electrónico acreditado. No cobrar al pasajero.
-                  </Text>
-                </MineralSurface>
-              )}
-
-              {/* Tarjeta de desglose y ganancia neta */}
-              <MineralSurface
-                tone="benefit"
-                accent="gold"
-                className="w-full rounded-[28px] p-5 mb-6 border-gold/30"
+            {/* Tarjeta principal adaptada al color del método de pago */}
+            <View
+              className={`w-full rounded-[24px] px-6 py-6 mb-7 items-center border ${paymentTheme.cardBgClass} ${paymentTheme.cardBorderClass}`}
+            >
+              <Text
+                className={`font-montserrat-bold text-[11px] uppercase tracking-[1.4px] text-center ${paymentTheme.accentTextClass}`}
               >
-                <View className="flex-row items-center justify-between bg-field p-4 rounded-2xl border border-charcoal">
-                  <View className="flex-1 mr-3">
-                    <Text className="text-ash font-montserrat-semibold text-[11px] tracking-[1.2px] uppercase">
-                      Ganancia neta
-                    </Text>
-                    <Text className="text-ash font-montserrat text-xs mt-0.5">
-                      {isCash
-                        ? 'Cobrada en mano (comisión debitada de tu saldo)'
-                        : 'Acreditada en tu saldo'}
-                    </Text>
-                  </View>
-                  <Text
-                    className="text-gold font-display text-2xl"
-                    style={{ fontVariant: ['tabular-nums'] }}
-                  >
-                    ${netEarnings.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
-                  </Text>
-                </View>
+                {paymentTheme.topLabel}
+              </Text>
 
-                {/* Divisor dorado con degradé */}
-                <MetallicDivider tone="gold" className="my-4" />
+              <Text
+                className="text-platinum font-display text-[48px] leading-[56px] text-center mt-2 mb-2.5 tracking-tight"
+                style={{ fontVariant: ['tabular-nums'] }}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                ${totalAmountToCollect.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
+              </Text>
 
-                {/* Line items */}
-                <View className="w-full gap-3">
-                  <View className="flex-row justify-between items-center">
-                    <Text className="text-ash font-montserrat text-sm">Tarifa del servicio</Text>
-                    <Text
-                      className="text-platinum font-montserrat-semibold text-sm"
-                      style={{ fontVariant: ['tabular-nums'] }}
-                    >
-                      ${serviceBaseFare.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
-                    </Text>
-                  </View>
-
-                  {displayTollsAmount > 0 && (
-                    <View className="bg-field px-3 py-2.5 rounded-xl border border-gold/25 gap-1.5">
-                      <View className="flex-row justify-between items-center">
-                        <View className="flex-row items-center gap-1.5">
-                          <Ionicons name="car-outline" size={14} color={THEME_COLORS.gold} />
-                          <Text className="text-gold font-montserrat-semibold text-xs">
-                            Peajes y Extras (100% conductor)
-                          </Text>
-                        </View>
-                        <Text
-                          className="text-gold font-montserrat-bold text-xs"
-                          style={{ fontVariant: ['tabular-nums'] }}
-                        >
-                          +${displayTollsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
-                        </Text>
-                      </View>
-                      {tripExtras.map((item) => (
-                        <View key={item.id} className="flex-row justify-between items-center pl-4">
-                          <Text className="text-ash font-montserrat text-[11px]">
-                            • {item.notes || item.label}
-                          </Text>
-                          <Text
-                            className="text-platinum font-montserrat text-[11px]"
-                            style={{ fontVariant: ['tabular-nums'] }}
-                          >
-                            +${item.amount.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-                  )}
-
-                  {debtChargedAmount > 0 && (
-                    <View className="flex-row justify-between items-center">
-                      <Text className="text-ash font-montserrat text-sm flex-1 pr-3">
-                        Saldo pendiente anterior del pasajero
-                      </Text>
-                      <Text
-                        className="text-warning font-montserrat-semibold text-sm"
-                        style={{ fontVariant: ['tabular-nums'] }}
-                      >
-                        +${debtChargedAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
-                      </Text>
-                    </View>
-                  )}
-
-                  <View className="flex-row justify-between items-start">
-                    <Text className="text-ash font-montserrat text-sm flex-1 pr-3">
-                      {commissionLabel}
-                    </Text>
-                    <Text
-                      className="text-danger font-montserrat-semibold text-sm"
-                      style={{ fontVariant: ['tabular-nums'] }}
-                    >
-                      -${commission.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
-                    </Text>
-                  </View>
-
-                  <View className="flex-row justify-between items-center pt-1">
-                    <Text className="text-ash font-montserrat text-sm">Método de cobro</Text>
-                    <Text className="text-gold font-montserrat-semibold text-sm">
-                      {paymentInfo.label}
-                    </Text>
-                  </View>
-
-                  {(trip?.public_code || trip?.pickup?.address || trip?.dropoff?.address) && (
-                    <View className="mt-1 pt-3 border-t border-charcoal/70 gap-1">
-                      {trip?.public_code ? (
-                        <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1px]">
-                          Viaje #{trip.public_code} · {passengerName}
-                        </Text>
-                      ) : (
-                        <Text className="text-ash font-montserrat-semibold text-[11px]">
-                          {passengerName}
-                        </Text>
-                      )}
-                      {trip?.pickup?.address && (
-                        <Text numberOfLines={1} className="text-platinum/80 font-montserrat text-xs">
-                          Origen: {trip.pickup.address}
-                        </Text>
-                      )}
-                      {trip?.dropoff?.address && (
-                        <Text numberOfLines={1} className="text-platinum/80 font-montserrat text-xs">
-                          Destino: {trip.dropoff.address}
-                        </Text>
-                      )}
-                    </View>
-                  )}
-                </View>
-              </MineralSurface>
-
-              {/* Footer button */}
-              <View className="w-full mt-auto pb-4">
-                <TouchableOpacity
-                  onPress={() => {
-                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    setActiveStep('rating');
-                  }}
-                  className="w-full h-14 rounded-full items-center justify-center bg-gold overflow-hidden active:opacity-90"
-                  accessibilityRole="button"
-                  accessibilityLabel="Continuar a calificar al pasajero"
-                >
-                  <VisualGradient tone="electrum" />
-                  <Text className="font-montserrat-bold text-base text-obsidian">
-                    Continuar a calificar
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </ScrollView>
-          ) : (
-            <ScrollView
-              contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingVertical: 16 }}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              {/* Header: Back + Calificá el viaje */}
-              <View className="flex-row items-center mb-6 mt-1">
-                <CircleIconButton
-                  icon="arrow-back"
-                  accessibilityLabel="Volver al resumen de cobro"
-                  className="mr-4"
-                  onPress={() => {
-                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    setActiveStep('receipt');
-                  }}
+              <View
+                className={`flex-row items-center gap-1.5 px-4 py-1.5 rounded-full border ${paymentTheme.pillBgClass} ${paymentTheme.pillBorderClass}`}
+              >
+                <Ionicons
+                  name={paymentTheme.pillIcon}
+                  size={13}
+                  color={paymentTheme.accentColor}
                 />
-                <Text className="text-platinum font-display text-2xl">
-                  Calificá el viaje
+                <Text
+                  className={`font-montserrat-bold text-[11px] uppercase tracking-[1px] ${paymentTheme.accentTextClass}`}
+                >
+                  {paymentTheme.pillLabel}
                 </Text>
               </View>
 
-              {/* Rating Card */}
-              <MineralSurface
-                tone="surface"
-                accent="rhodium"
-                className="w-full rounded-[28px] p-6 mb-4"
+              <Text
+                className="text-platinum/85 font-montserrat text-[13px] text-center leading-5 mt-4"
+                style={{ fontVariant: ['tabular-nums'] }}
               >
-                <View className="items-center mb-4">
-                  <View className="mb-3">
-                    <MetallicAvatarRing size={64} active={true}>
-                      <ProfileAvatarImage
-                        avatarUrl={isThirdParty ? null : getPassengerAvatarUrl(trip?.passenger)}
-                        initials={passengerInitial}
-                        initialsClassName="text-platinum font-montserrat-bold text-xl"
-                      />
-                    </MetallicAvatarRing>
-                  </View>
-                  <Text className="text-platinum font-montserrat-bold text-base text-center">
-                    {passengerName}
-                  </Text>
-                </View>
+                {heroHelperText}
+              </Text>
+            </View>
 
-                {/* Ergonomic 48x48 Star Rating */}
-                <View className="flex-row items-center justify-center gap-2 mb-6">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <TouchableOpacity
-                      key={star}
-                      onPress={() => handleRatingChange(star)}
-                      className="w-12 h-12 items-center justify-center active:scale-110"
-                      accessibilityRole="button"
-                      accessibilityLabel={`${star} estrellas`}
-                      hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+            {/* Desglose plano sin cajas anidadas */}
+            <View className="w-full">
+              <View className="flex-row items-baseline justify-between">
+                <Text className="text-platinum font-montserrat-bold text-[15px]">
+                  Tu ganancia
+                </Text>
+                <Text
+                  className="text-gold font-display text-[24px] tracking-tight"
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  ${netEarnings.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
+                </Text>
+              </View>
+
+              <MetallicDivider tone="gold" className="my-4" />
+
+              <View className="flex-row justify-between items-center py-3.5 border-b border-white/10">
+                <Text className="text-ash font-montserrat text-[14px]">Tarifa del servicio</Text>
+                <Text
+                  className="text-platinum font-montserrat-semibold text-[14px]"
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  ${serviceBaseFare.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
+                </Text>
+              </View>
+
+              {displayTollsAmount > 0 && (
+                <View className="py-3.5 border-b border-white/10 gap-1.5">
+                  <View className="flex-row justify-between items-center">
+                    <Text className="text-ash font-montserrat text-[14px]">Peajes y extras</Text>
+                    <Text
+                      className="text-gold font-montserrat-semibold text-[14px]"
+                      style={{ fontVariant: ['tabular-nums'] }}
                     >
-                      <Ionicons
-                        name={rating >= star ? 'star' : 'star-outline'}
-                        size={36}
-                        color={THEME_COLORS.gold}
-                      />
-                    </TouchableOpacity>
+                      +${displayTollsAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
+                    </Text>
+                  </View>
+                  {tripExtras.map((item) => (
+                    <View key={item.id} className="flex-row justify-between items-center pl-3">
+                      <Text className="text-ash/80 font-montserrat text-[12px]">
+                        · {item.notes || item.label}
+                      </Text>
+                      <Text
+                        className="text-platinum/80 font-montserrat text-[12px]"
+                        style={{ fontVariant: ['tabular-nums'] }}
+                      >
+                        +${item.amount.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
+                      </Text>
+                    </View>
                   ))}
                 </View>
+              )}
 
-                {/* Comment Input */}
-                <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.2px] mb-2">
-                  Comentario (opcional)
-                </Text>
-                <TextInput
-                  value={comment}
-                  onChangeText={setComment}
-                  placeholder="Contá cómo fue el viaje"
-                  placeholderTextColor={THEME_COLORS.ashMuted}
-                  multiline
-                  maxLength={500}
-                  className="w-full bg-field border border-charcoal rounded-2xl p-4 text-platinum font-montserrat text-sm min-h-[100px]"
-                  textAlignVertical="top"
-                />
-
-                {/* Error banner if submission failed */}
-                {submitError && (
-                  <View className="w-full bg-danger-surface border border-danger/40 rounded-2xl p-3 mt-3 flex-row items-center">
-                    <Ionicons name="alert-circle" size={16} color={THEME_COLORS.danger} />
-                    <Text className="text-danger font-montserrat text-xs ml-2 flex-1">
-                      {submitError}
-                    </Text>
-                  </View>
-                )}
-              </MineralSurface>
-
-              {/* Bloqueo de pasajero card */}
-              <MineralSurface
-                tone="surface"
-                accent="rhodium"
-                className="flex-row items-center justify-between p-4 rounded-[22px] mb-4"
-              >
-                <View className="flex-1 mr-3">
-                  <Text className="text-platinum font-montserrat-bold text-sm">
-                    Bloquear emparejamientos futuros
+              {debtChargedAmount > 0 && (
+                <View className="flex-row justify-between items-center py-3.5 border-b border-white/10">
+                  <Text className="text-ash font-montserrat text-[14px] flex-1 pr-3">
+                    Saldo pendiente anterior
                   </Text>
-                  <Text className="text-ash font-montserrat text-xs mt-0.5">
+                  <Text
+                    className="text-[#F5B942] font-montserrat-semibold text-[14px]"
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
+                    +${debtChargedAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
+                  </Text>
+                </View>
+              )}
+
+              <View className="flex-row justify-between items-center py-3.5">
+                <Text className="text-ash font-montserrat text-[14px] flex-1 pr-3">
+                  {commissionLabel}
+                </Text>
+                <Text
+                  className="text-[#F06464] font-montserrat-semibold text-[14px]"
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  -${commission.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
+                </Text>
+              </View>
+            </View>
+
+            {/* Footer metadata + CTA */}
+            <View className="w-full mt-auto pt-8">
+              {(routeSummary || trip?.public_code) && (
+                <View className="mb-5">
+                  {routeSummary ? (
+                    <Text
+                      numberOfLines={2}
+                      className="text-ash/90 font-montserrat text-[12px] leading-5"
+                    >
+                      {routeSummary}
+                    </Text>
+                  ) : null}
+                  {trip?.public_code ? (
+                    <Text className="text-ash/70 font-montserrat text-[12px] mt-0.5">
+                      #{trip.public_code}
+                    </Text>
+                  ) : null}
+                </View>
+              )}
+
+              <TouchableOpacity
+                onPress={handleContinueToRating}
+                activeOpacity={0.9}
+                className="w-full h-14 rounded-full items-center justify-center bg-[#DFBE73]"
+                accessibilityRole="button"
+                accessibilityLabel="Continuar a calificar al pasajero"
+              >
+                <Text className="font-montserrat-bold text-[15px] text-[#08080A]">
+                  Continuar a calificar
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
+        </SafeAreaView>
+      ) : (
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          className="flex-1 justify-end bg-black/60"
+        >
+          {/* Área superior translúcida: permite ver el inicio atrás y omitir con un toque */}
+          <Pressable
+            onPress={handleSkipRating}
+            className="flex-1"
+            accessibilityRole="button"
+            accessibilityLabel="Omitir calificación y volver al inicio"
+          />
+
+          {/* Bottom sheet estilo Uber */}
+          <View className="bg-[#16151B] rounded-t-[28px] border-t border-white/10 max-h-[88%]">
+            <ScrollView
+              bounces={false}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: 28 }}
+            >
+              {/* Drag Handle */}
+              <View className="w-10 h-1 rounded-full bg-white/20 self-center mb-5" />
+
+              {/* Avatar + Título */}
+              <View className="items-center mb-4">
+                <View className="w-16 h-16 rounded-full border-[1.5px] border-[#DFBE73] bg-[#22202A] overflow-hidden items-center justify-center mb-3.5">
+                  <ProfileAvatarImage
+                    avatarUrl={isThirdParty ? null : getPassengerAvatarUrl(trip?.passenger)}
+                    initials={passengerInitial}
+                    initialsClassName="text-[#DFBE73] font-display text-xl"
+                    fallbackContainerClassName="w-full h-full items-center justify-center bg-[#22202A]"
+                  />
+                </View>
+
+                <Text className="text-platinum font-display text-[22px] text-center tracking-tight">
+                  Calificá a {passengerFirstName}
+                </Text>
+                <Text className="text-ash font-montserrat text-[13px] text-center mt-1">
+                  ¿Cómo fue el viaje?
+                </Text>
+              </View>
+
+              {/* 5 Estrellas */}
+              <View className="flex-row items-center justify-center gap-2 mb-5">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <TouchableOpacity
+                    key={star}
+                    onPress={() => handleRatingChange(star)}
+                    className="w-12 h-12 items-center justify-center active:scale-110"
+                    accessibilityRole="button"
+                    accessibilityLabel={`${star} estrellas`}
+                    hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+                  >
+                    <Ionicons
+                      name={rating >= star ? 'star' : 'star-outline'}
+                      size={34}
+                      color={rating >= star ? '#DFBE73' : '#5E5B6B'}
+                    />
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* Comentario opcional */}
+              <TextInput
+                value={comment}
+                onChangeText={setComment}
+                placeholder="Dejá un comentario (opcional)"
+                placeholderTextColor="#6E6B7B"
+                multiline
+                maxLength={500}
+                className="w-full bg-[#1C1B22] border border-white/10 rounded-2xl px-4 py-3.5 text-platinum font-montserrat text-[14px] min-h-[84px] mb-5"
+                textAlignVertical="top"
+              />
+
+              {/* Error banner si falló el envío */}
+              {submitError && (
+                <View className="w-full bg-danger/10 border border-danger/35 rounded-xl px-3.5 py-2.5 mb-4 flex-row items-center">
+                  <Ionicons name="alert-circle" size={16} color={THEME_COLORS.danger} />
+                  <Text className="text-danger font-montserrat text-xs ml-2 flex-1">
+                    {submitError}
+                  </Text>
+                </View>
+              )}
+
+              {/* Toggle No volver a emparejarme (plano, sin tarjeta anidada) */}
+              <View className="flex-row items-center justify-between py-1">
+                <View className="flex-1 mr-3">
+                  <Text className="text-platinum font-montserrat-bold text-[14px]">
+                    No volver a emparejarme
+                  </Text>
+                  <Text className="text-ash font-montserrat text-[12px] mt-0.5">
                     Dejás de recibir ofertas de este pasajero
                   </Text>
                 </View>
@@ -560,54 +618,65 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
                     void Haptics.selectionAsync();
                     setBlockPassenger(val);
                   }}
-                  trackColor={{ false: THEME_COLORS.field, true: THEME_COLORS.danger }}
+                  trackColor={{ false: '#2A2833', true: THEME_COLORS.danger }}
                   thumbColor={THEME_COLORS.platinum}
                 />
-              </MineralSurface>
+              </View>
 
-              {/* Acceso a Reporte de Incidente / Daños */}
-              <TouchableOpacity
-                onPress={() => setIsIncidentModalVisible(true)}
-                activeOpacity={0.85}
-                className="w-full mb-6"
-                accessibilityRole="button"
-                accessibilityLabel="Reportar incidente o pasajero conflictivo"
-              >
-                <MineralSurface
-                  tone="garnet"
-                  accent="rhodium"
-                  className="w-full py-4 px-5 rounded-[22px] border-danger/35 flex-row items-center justify-between"
-                >
-                  <Text className="text-platinum font-montserrat-medium text-sm flex-1 pr-3 leading-5">
-                    ¿Hubo agresión, suciedad o daños?
-                  </Text>
-                  <Text className="text-danger font-montserrat-bold text-sm">Reportar →</Text>
-                </MineralSurface>
-              </TouchableOpacity>
+              <View className="h-px bg-white/10 my-4" />
 
-              {/* Footer 56px Ergonomic Pill Button */}
-              <View className="w-full mt-auto pb-4">
+              {/* Reporte de incidente plano */}
+              <View className="flex-row items-center justify-between py-1">
+                <Text className="text-ash font-montserrat text-[13px] flex-1 pr-3">
+                  ¿Hubo agresión, suciedad o daños?
+                </Text>
                 <TouchableOpacity
-                  onPress={handleConfirm}
-                  disabled={isSubmitting}
-                  className="w-full h-14 rounded-full items-center justify-center bg-gold overflow-hidden active:opacity-90"
+                  onPress={() => setIsIncidentModalVisible(true)}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   accessibilityRole="button"
-                  accessibilityLabel="Enviar y volver al inicio"
+                  accessibilityLabel="Reportar incidente o pasajero conflictivo"
                 >
-                  <VisualGradient tone="electrum" />
-                  {isSubmitting ? (
-                    <ActivityIndicator color={THEME_COLORS.obsidian} />
-                  ) : (
-                    <Text className="font-montserrat-bold text-base text-obsidian">
-                      Enviar y volver al inicio
-                    </Text>
-                  )}
+                  <Text className="text-[#F06464] font-montserrat-bold text-[13px]">
+                    Reportar
+                  </Text>
                 </TouchableOpacity>
               </View>
+
+              {/* Botón principal Enviar calificación */}
+              <TouchableOpacity
+                onPress={handleConfirm}
+                disabled={isSubmitting}
+                activeOpacity={0.9}
+                className="w-full h-14 rounded-full items-center justify-center bg-[#DFBE73] mt-6"
+                accessibilityRole="button"
+                accessibilityLabel="Enviar calificación"
+              >
+                {isSubmitting ? (
+                  <ActivityIndicator color="#08080A" />
+                ) : (
+                  <Text className="font-montserrat-bold text-[15px] text-[#08080A]">
+                    Enviar calificación
+                  </Text>
+                )}
+              </TouchableOpacity>
+
+              {/* Omitir fácilmente */}
+              <TouchableOpacity
+                onPress={handleSkipRating}
+                disabled={isSubmitting}
+                activeOpacity={0.75}
+                className="w-full py-3.5 mt-1 items-center justify-center"
+                accessibilityRole="button"
+                accessibilityLabel="Omitir calificación por ahora"
+              >
+                <Text className="text-ash font-montserrat-semibold text-[14px]">
+                  Omitir por ahora
+                </Text>
+              </TouchableOpacity>
             </ScrollView>
-          )}
+          </View>
         </KeyboardAvoidingView>
-      </SafeAreaView>
+      )}
 
       {/* Modal dedicado de reporte de incidente y daños */}
       <IncidentReportModal
@@ -615,7 +684,7 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
         tripId={trip.id}
         passengerId={
           trip?.chat?.passenger_user_id ||
-          (trip as any)?.passenger_id ||
+          (trip as { passenger_id?: string })?.passenger_id ||
           trip?.passenger?.phone ||
           trip?.id
         }
