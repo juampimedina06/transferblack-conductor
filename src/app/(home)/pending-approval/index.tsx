@@ -8,6 +8,7 @@ import { transferApi } from '@/core/api/transferApi';
 import { THEME_COLORS } from '@/core/constants/theme';
 import { useAuthStore } from '@/presentation/auth/store/useAuthStore';
 import { Button } from '@/presentation/components/ui/Button';
+import { GeminiSparkIcon } from '@/presentation/components/ui/GeminiSparkIcon';
 import { VisualGradient } from '@/presentation/components/ui/VisualGradient';
 import {
   DocumentUploadModal,
@@ -701,14 +702,11 @@ export default function PendingApprovalScreen() {
                               isUploading ? 'bg-charcoal/50' : 'bg-gold/20 border border-gold/40'
                             }`}
                           >
-                            <Ionicons
-                              name="sparkles"
-                              size={14}
-                              color={isUploading ? THEME_COLORS.ash : THEME_COLORS.gold}
-                              style={{ marginRight: 6 }}
-                            />
+                            <View className="mr-1.5">
+                              <GeminiSparkIcon size={14} muted={isUploading} />
+                            </View>
                             <Text className={`font-montserrat-semibold text-xs ${isUploading ? 'text-ash' : 'text-gold'}`}>
-                              Corregir / Reintentar con IA
+                              Corregir / Reintentar con Gemini IA
                             </Text>
                           </TouchableOpacity>
                         )}

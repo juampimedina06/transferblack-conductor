@@ -26,6 +26,7 @@ import {
 } from '../../presentation/onboarding/store/useOnboardingStore';
 import { useDraftDocuments } from '../../presentation/onboarding/hooks/useOnboardingMutations';
 import { DocumentItem } from '../../presentation/onboarding/components/DocumentItem';
+import { GeminiSparkIcon } from '../../presentation/components/ui/GeminiSparkIcon';
 import { AmbientGlow } from '../../presentation/components/ui/AmbientGlow';
 import { CircleIconButton } from '../../presentation/components/ui/CircleIconButton';
 import { Input } from '../../presentation/components/ui/Input';
@@ -587,43 +588,44 @@ export default function VehicleScreen() {
             )}
           />
 
-          {/* Sección 2: Documentos del Vehículo (primero para autocompletar patente, año, chasis y motor con IA) */}
+          {/* Sección 2: Documentos del Vehículo (lista unificada para autocompletar con Gemini IA) */}
           <View className="mt-1 mb-3">
             <View className="flex-row items-center justify-between mb-1.5">
               <Text className="text-xs font-montserrat-semibold text-ash uppercase tracking-widest">
                 DOCUMENTACIÓN DEL VEHÍCULO
               </Text>
-              <View className="flex-row items-center px-2.5 py-0.5 rounded-full bg-gold/15 border border-gold/35">
-                <Ionicons name="sparkles" size={11} color={THEME_COLORS.gold} />
-                <Text className="text-gold font-montserrat-bold text-[10px] uppercase tracking-wider ml-1">
-                  Autocompleta con IA
+              <View className="flex-row items-center">
+                <GeminiSparkIcon size={14} />
+                <Text className="text-[#8AB4F8] font-montserrat-bold text-[11px] ml-1.5">
+                  Gemini IA
                 </Text>
               </View>
             </View>
             <Text className="text-ash font-montserrat text-xs leading-5">
-              Subí el Título o Cédula primero para completar automáticamente la patente, el año, el chasis (VIN) y el número de motor.
+              Subí el Título o Cédula primero para completar automáticamente patente, año, chasis (VIN) y motor.
             </Text>
           </View>
 
-          <DocumentItem
-            type="vehicle_title"
-            stepIndex={1}
-            totalSteps={2}
-            isNextSuggested={documents.vehicle_title.uploadStatus !== 'uploaded'}
-          />
-
-          <DocumentItem type="itv" stepIndex={2} totalSteps={2} />
+          <View className="rounded-[24px] bg-[#141319] border border-white/10 overflow-hidden mb-5">
+            <DocumentItem
+              type="vehicle_title"
+              stepIndex={1}
+              totalSteps={2}
+              isNextSuggested={documents.vehicle_title.uploadStatus !== 'uploaded'}
+            />
+            <DocumentItem type="itv" stepIndex={2} totalSteps={2} isLast />
+          </View>
 
           {/* Sección 3: Identificación y Capacidad */}
-          <Text className="text-xs font-montserrat-semibold text-ash uppercase tracking-widest mt-4 mb-3">
+          <Text className="text-xs font-montserrat-semibold text-ash uppercase tracking-widest mt-1 mb-3">
             IDENTIFICACIÓN Y CAPACIDAD
           </Text>
 
           {aiAutoFilledVehicle && (
-            <View className="flex-row items-center bg-success/10 border border-success/30 rounded-2xl px-3.5 py-2.5 mb-4">
-              <Ionicons name="sparkles" size={15} color={THEME_COLORS.success} />
-              <Text className="text-success font-montserrat-semibold text-xs ml-2 flex-1 leading-4">
-                Datos completados automáticamente desde tu documento — verificá que sean correctos (podés editarlos).
+            <View className="flex-row items-center py-2.5 px-1 mb-3 border-b border-white/10">
+              <GeminiSparkIcon size={16} />
+              <Text className="text-[#8AB4F8] font-montserrat-semibold text-xs ml-2 flex-1 leading-4">
+                Completado con Gemini IA desde tu documento — verificá que los datos sean correctos.
               </Text>
             </View>
           )}

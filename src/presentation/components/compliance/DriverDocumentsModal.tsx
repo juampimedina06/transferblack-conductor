@@ -18,6 +18,7 @@ import {
 import { SkeletonBox } from '../ui/SkeletonBox';
 import { Button } from '../ui/Button';
 import { CircleIconButton } from '../ui/CircleIconButton';
+import { GeminiSparkIcon } from '../ui/GeminiSparkIcon';
 import { MineralSurface } from '../ui/MineralSurface';
 import { StatusPill } from '../ui/StatusPill';
 import { DocumentType } from '../../onboarding/store/useOnboardingStore';
@@ -355,10 +356,10 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
                             onPress={() => handleStartRenewal(doc)}
                             className="h-11 mt-3 bg-warning-surface border border-gold/50 rounded-full items-center justify-center flex-row"
                           >
-                            <Ionicons name="sparkles" size={15} color={THEME_COLORS.gold} />
+                            <GeminiSparkIcon size={15} />
                             <Text className="text-gold font-montserrat-bold text-xs uppercase tracking-wider ml-2">
                               {doc.status === 'rejected'
-                                ? 'Reintentar con IA'
+                                ? 'Reintentar con Gemini IA'
                                 : 'Renovar ahora'}
                             </Text>
                           </TouchableOpacity>

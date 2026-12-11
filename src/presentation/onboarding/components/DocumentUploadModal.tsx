@@ -23,6 +23,7 @@ import { THEME_COLORS } from '../../../core/constants/theme';
 import { Button } from '../../components/ui/Button';
 import { CircleIconButton } from '../../components/ui/CircleIconButton';
 import { DatePickerInput } from '../../components/ui/DatePickerInput';
+import { GeminiSparkIcon } from '../../components/ui/GeminiSparkIcon';
 import { TopNotificationBanner } from '../../components/ui/TopNotificationBanner';
 import { showBannerNotification } from '../../notifications/store/useBannerNotificationStore';
 import {
@@ -730,28 +731,37 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               }}
             />
 
-            {/* Guía rápida */}
-            <View className="rounded-3xl p-4 mb-6 bg-surface border border-charcoal">
-              <View className="flex-row items-center mb-3">
-                <View className="w-10 h-10 rounded-2xl bg-field border border-gold/30 items-center justify-center mr-3">
-                  <Ionicons name={catalog.icon} size={20} color={THEME_COLORS.gold} />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-platinum font-montserrat-bold text-sm">
-                    Cómo sacar una buena toma
-                  </Text>
-                  <Text className="text-ash font-montserrat text-xs mt-0.5">
-                    {helpInfo.subtitle}
-                  </Text>
-                </View>
+            {/* Guía desplegable compacta (sin tarjeta gigante ocupando pantalla) */}
+            <TouchableOpacity
+              activeOpacity={0.75}
+              onPress={() => setShowWhereToGet((prev) => !prev)}
+              className="flex-row items-center justify-between pb-4 mb-4 border-b border-white/10"
+              accessibilityRole="button"
+              accessibilityLabel="Ver consejos para sacar una buena foto y dónde obtener este documento"
+            >
+              <View className="flex-row items-center flex-1 pr-2">
+                <Ionicons name={catalog.icon} size={17} color={THEME_COLORS.gold} />
+                <Text className="text-platinum/90 font-montserrat-semibold text-xs ml-2.5 flex-1">
+                  Consejos para una buena toma y dónde obtenerlo
+                </Text>
               </View>
+              <Ionicons
+                name={showWhereToGet ? 'chevron-up' : 'chevron-down'}
+                size={16}
+                color={THEME_COLORS.ash}
+              />
+            </TouchableOpacity>
 
-              <View className="gap-1.5 mt-1">
+            {showWhereToGet && (
+              <View className="mb-5 pb-4 border-b border-white/10 gap-2">
+                <Text className="text-ash font-montserrat text-xs mb-1">
+                  {helpInfo.subtitle}
+                </Text>
                 {helpInfo.tips.map((tip) => (
                   <View key={tip} className="flex-row items-start">
                     <Ionicons
                       name="checkmark-circle"
-                      size={15}
+                      size={14}
                       color={THEME_COLORS.gold}
                       style={{ marginTop: 1, marginRight: 8 }}
                     />
@@ -760,10 +770,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                     </Text>
                   </View>
                 ))}
-              </View>
-
-              {showWhereToGet && (
-                <View className="mt-3 pt-3 border-t border-charcoal">
+                <View className="mt-2 pt-2 border-t border-white/10">
                   <Text className="text-gold font-montserrat-semibold text-[11px] uppercase tracking-widest mb-1">
                     ¿Dónde se obtiene?
                   </Text>
@@ -771,8 +778,8 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                     {helpInfo.whereToGet}
                   </Text>
                 </View>
-              )}
-            </View>
+              </View>
+            )}
 
             {/* Paso 1: Archivo del documento */}
             <View className="mb-6">
@@ -791,27 +798,24 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               </View>
 
               {isAnalyzingOrUploading ? (
-                <View className="rounded-3xl p-6 bg-surface border border-gold/40 items-center justify-center">
-                  <ActivityIndicator size="large" color={THEME_COLORS.gold} />
+                <View className="rounded-[24px] p-6 bg-[#141319] border border-[#4285F4]/35 items-center justify-center">
+                  <ActivityIndicator size="large" color="#8AB4F8" />
                   <View className="flex-row items-center mt-3.5">
                     {aiConsentDecision !== 'declined' && (
-                      <Ionicons
-                        name="sparkles"
-                        size={15}
-                        color={THEME_COLORS.gold}
-                        style={{ marginRight: 6 }}
-                      />
+                      <View className="mr-2">
+                        <GeminiSparkIcon size={17} />
+                      </View>
                     )}
                     <Text className="text-platinum font-montserrat-bold text-sm">
                       {aiConsentDecision === 'declined'
                         ? 'Subiendo documento...'
-                        : 'Analizando documento con IA...'}
+                        : 'Analizando con Gemini IA...'}
                     </Text>
                   </View>
                   <Text className="text-ash font-montserrat text-xs mt-1.5 text-center leading-4">
                     {aiConsentDecision === 'declined'
                       ? 'Optimizando y guardando tu archivo de forma segura.'
-                      : 'Verificando que la foto se lea bien y extrayendo fechas y número automáticamente.'}
+                      : 'Verificando nitidez y extrayendo fechas y número automáticamente.'}
                   </Text>
                 </View>
               ) : isUploaded && previewUri && !retakeInfo ? (
@@ -1068,17 +1072,17 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               </View>
             )}
 
-            {/* Paso 2: Fechas y datos del documento */}
-            <View className="mb-4">
+            {/* Paso 2: Fechas y datos del documento (plano sin caja contenedora extra) */}
+            <View className="mb-4 pt-4 border-t border-white/10">
               <Text className="text-ash font-montserrat-semibold text-xs uppercase tracking-widest mb-1">
                 2. VIGENCIA Y DATOS
               </Text>
 
               {wasAutoFilledByAi || activeAiAnalysis?.status === 'analyzed' ? (
-                <View className="flex-row items-center bg-success/10 border border-success/30 rounded-2xl px-3 py-2 mb-3.5 mt-1">
-                  <Ionicons name="sparkles" size={14} color={THEME_COLORS.success} />
-                  <Text className="text-success font-montserrat-semibold text-xs ml-2 flex-1 leading-4">
-                    Datos detectados automáticamente con IA — verificá que sean correctos (podés editarlos).
+                <View className="flex-row items-center py-2 mb-3">
+                  <GeminiSparkIcon size={16} />
+                  <Text className="text-[#8AB4F8] font-montserrat-semibold text-xs ml-2 flex-1 leading-4">
+                    Completado con Gemini IA — verificá que los datos sean correctos (podés editarlos).
                   </Text>
                 </View>
               ) : (
@@ -1087,7 +1091,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                 </Text>
               )}
 
-              <View className="rounded-3xl p-4 bg-surface border border-charcoal">
+              <View>
                 <View className="flex-row gap-3">
                   <View className="flex-1">
                     <DatePickerInput

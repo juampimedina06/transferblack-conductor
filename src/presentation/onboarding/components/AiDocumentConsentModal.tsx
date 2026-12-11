@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { THEME_COLORS } from '../../../core/constants/theme';
 import { DRIVER_PRIVACY_URL, openLegalUrl } from '../../../core/legal/constants/legalUrls.constants';
+import { GeminiSparkIcon } from '../../components/ui/GeminiSparkIcon';
 
 interface AiDocumentConsentModalProps {
   visible: boolean;
@@ -33,27 +34,30 @@ export const AiDocumentConsentModal: React.FC<AiDocumentConsentModalProps> = ({
           {/* Drag handle */}
           <View className="w-10 h-1 rounded-full bg-white/20 self-center mb-5" />
 
-          {/* Header */}
+          {/* Header con atribución Google Gemini */}
           <View className="items-center mb-5">
-            <View className="w-14 h-14 rounded-2xl bg-gold/15 border border-gold/35 items-center justify-center mb-3.5">
-              <Ionicons name="sparkles" size={26} color={THEME_COLORS.gold} />
+            <View className="w-14 h-14 rounded-full bg-[#1E1D26] border border-white/10 items-center justify-center mb-3.5">
+              <GeminiSparkIcon size={28} />
             </View>
+            <Text className="text-[#8AB4F8] font-montserrat-bold text-[11px] uppercase tracking-[1.4px] mb-1">
+              Con tecnología Google Gemini
+            </Text>
             <Text className="text-platinum font-display text-[22px] text-center tracking-tight">
-              ¿Querés usar la IA para tus documentos?
+              ¿Querés usar IA para tus documentos?
             </Text>
             <Text className="text-ash font-montserrat text-[13px] text-center leading-5 mt-1.5 px-2">
-              Elegí si querés que nuestra inteligencia artificial lea tus fotos y complete los datos por vos, o si preferís cargar todo a mano.
+              Elegí si querés que Gemini lea tus fotos y complete los datos por vos, o si preferís cargar todo a mano.
             </Text>
           </View>
 
-          {/* Qué hace la IA */}
-          <View className="bg-[#1C1B22] border border-white/10 rounded-2xl p-4 gap-3.5 mb-5">
+          {/* Qué hace la IA (lista plana sin tarjeta anidada) */}
+          <View className="border-y border-white/10 py-3.5 gap-3.5 mb-4">
             <View className="flex-row items-start">
               <Ionicons
                 name="scan-outline"
                 size={18}
-                color={THEME_COLORS.gold}
-                style={{ marginTop: 1, marginRight: 10 }}
+                color="#8AB4F8"
+                style={{ marginTop: 1, marginRight: 12 }}
               />
               <View className="flex-1">
                 <Text className="text-platinum font-montserrat-bold text-[13px]">
@@ -71,15 +75,15 @@ export const AiDocumentConsentModal: React.FC<AiDocumentConsentModalProps> = ({
               <Ionicons
                 name="document-text-outline"
                 size={18}
-                color={THEME_COLORS.gold}
-                style={{ marginTop: 1, marginRight: 10 }}
+                color="#8AB4F8"
+                style={{ marginTop: 1, marginRight: 12 }}
               />
               <View className="flex-1">
                 <Text className="text-platinum font-montserrat-bold text-[13px]">
                   Autocompletado editable
                 </Text>
                 <Text className="text-ash font-montserrat text-[12px] leading-4 mt-0.5">
-                  Completa automáticamente el número y las fechas de vigencia. Siempre podés corregir cualquier dato.
+                  Completa automáticamente números, fechas y datos del vehículo. Siempre podés corregirlos.
                 </Text>
               </View>
             </View>
@@ -91,14 +95,14 @@ export const AiDocumentConsentModal: React.FC<AiDocumentConsentModalProps> = ({
                 name="shield-checkmark-outline"
                 size={18}
                 color={THEME_COLORS.success}
-                style={{ marginTop: 1, marginRight: 10 }}
+                style={{ marginTop: 1, marginRight: 12 }}
               />
               <View className="flex-1">
                 <Text className="text-platinum font-montserrat-bold text-[13px]">
                   Privacidad y revisión humana
                 </Text>
                 <Text className="text-ash font-montserrat text-[12px] leading-4 mt-0.5">
-                  Tu archivo se procesa de forma cifrada con tecnología de IA (Google Gemini) solo para leer el documento. La aprobación final siempre la realiza nuestro equipo (Ley 25.326).
+                  El archivo se procesa cifrado vía Google Gemini solo para lectura. La aprobación final siempre la realiza nuestro equipo (Ley 25.326).
                 </Text>
               </View>
             </View>
@@ -108,12 +112,12 @@ export const AiDocumentConsentModal: React.FC<AiDocumentConsentModalProps> = ({
           <TouchableOpacity
             onPress={() => void openLegalUrl(`${DRIVER_PRIVACY_URL}#procesamiento-ia`)}
             activeOpacity={0.75}
-            className="flex-row items-center justify-center mb-4 py-1"
+            className="flex-row items-center justify-center mb-5 py-1"
             accessibilityRole="link"
             accessibilityLabel="Ver política de privacidad y derechos sobre procesamiento con IA"
           >
-            <Ionicons name="open-outline" size={14} color={THEME_COLORS.gold} />
-            <Text className="text-gold font-montserrat-semibold text-xs underline ml-1.5">
+            <Ionicons name="open-outline" size={14} color="#8AB4F8" />
+            <Text className="text-[#8AB4F8] font-montserrat-semibold text-xs underline ml-1.5">
               Ver política de privacidad y tus derechos (Ley 25.326)
             </Text>
           </TouchableOpacity>
@@ -128,13 +132,13 @@ export const AiDocumentConsentModal: React.FC<AiDocumentConsentModalProps> = ({
             activeOpacity={0.9}
             className="w-full h-14 rounded-full bg-gold items-center justify-center"
             accessibilityRole="button"
-            accessibilityLabel="Aceptar uso de inteligencia artificial para leer documentos"
+            accessibilityLabel="Aceptar uso de Gemini IA para leer documentos"
           >
             {isSaving ? (
               <ActivityIndicator color={THEME_COLORS.obsidian} />
             ) : (
               <Text className="text-obsidian font-montserrat-bold text-[15px]">
-                Sí, activar asistente con IA
+                Sí, activar lectura con Gemini IA
               </Text>
             )}
           </TouchableOpacity>
@@ -147,7 +151,7 @@ export const AiDocumentConsentModal: React.FC<AiDocumentConsentModalProps> = ({
             }}
             disabled={isSaving}
             activeOpacity={0.8}
-            className="w-full h-12 rounded-full border border-white/15 bg-[#1C1B22] mt-3 items-center justify-center"
+            className="w-full h-12 rounded-full border border-white/15 bg-transparent mt-3 items-center justify-center"
             accessibilityRole="button"
             accessibilityLabel="No usar inteligencia artificial y cargar documentos manualmente"
           >

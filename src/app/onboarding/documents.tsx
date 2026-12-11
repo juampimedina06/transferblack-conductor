@@ -254,17 +254,17 @@ export default function DocumentsScreen() {
           onPressDetails={() => setIsAiConsentOpen(true)}
         />
 
-        {/* Progress Card */}
-        <View className="rounded-3xl p-4 mb-5 bg-surface border border-charcoal">
-          <View className="flex-row items-center justify-between mb-2.5">
-            <Text className="text-platinum font-montserrat-semibold text-xs">
+        {/* Progreso plano sin caja */}
+        <View className="mb-5">
+          <View className="flex-row items-center justify-between mb-2">
+            <Text className="text-ash font-montserrat-semibold text-xs uppercase tracking-widest">
               Progreso del legajo
             </Text>
             <Text className="text-gold font-montserrat-bold text-xs">
               {personalCompletedCount} de {personalDocumentTypes.length} listos
             </Text>
           </View>
-          <View className="h-1.5 w-full rounded-full bg-charcoal overflow-hidden">
+          <View className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
             <View
               className={`h-full rounded-full ${
                 personalCompletedCount === personalDocumentTypes.length
@@ -300,20 +300,23 @@ export default function DocumentsScreen() {
           </TouchableOpacity>
         )}
 
-        {/* Checklist de documentos */}
+        {/* Lista unificada de documentos (una sola superficie limpia) */}
         <Text className="text-ash font-montserrat-semibold text-xs uppercase tracking-widest mb-3">
           DOCUMENTOS REQUERIDOS
         </Text>
 
-        {personalDocumentTypes.map((type, index) => (
-          <DocumentItem
-            key={type}
-            type={type}
-            stepIndex={index + 1}
-            totalSteps={personalDocumentTypes.length}
-            isNextSuggested={type === firstPendingType}
-          />
-        ))}
+        <View className="rounded-[24px] bg-[#141319] border border-white/10 overflow-hidden mb-4">
+          {personalDocumentTypes.map((type, index) => (
+            <DocumentItem
+              key={type}
+              type={type}
+              stepIndex={index + 1}
+              totalSteps={personalDocumentTypes.length}
+              isNextSuggested={type === firstPendingType}
+              isLast={index === personalDocumentTypes.length - 1}
+            />
+          ))}
+        </View>
       </ScrollView>
 
       {/* Sticky Footer */}

@@ -11,14 +11,13 @@ import {
   resolveDocumentPreviewUri,
 } from '../constants/documentCatalog';
 import { DocumentUploadModal } from './DocumentUploadModal';
-import { MineralSurface } from '../../components/ui/MineralSurface';
-import { StatusPill } from '../../components/ui/StatusPill';
 
 interface DocumentItemProps {
   type: DocumentType;
   stepIndex?: number;
   totalSteps?: number;
   isNextSuggested?: boolean;
+  isLast?: boolean;
 }
 
 export const DocumentItem: React.FC<DocumentItemProps> = ({
@@ -26,6 +25,7 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
   stepIndex = 1,
   totalSteps = 8,
   isNextSuggested = false,
+  isLast = false,
 }) => {
   const documentState = useOnboardingStore((state) => state.documents[type]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -57,156 +57,135 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
     Boolean(previewUri?.toLowerCase().endsWith('.pdf'));
   const isImage = !isPdf && Boolean(previewUri);
 
-  const cardBorderClass = isComplete
-    ? 'border-success/40'
-    : hasError
-      ? 'border-danger/50'
-      : isIncompleteAfterUpload
-        ? 'border-warning/50'
-        : isNextSuggested
-          ? 'border-gold/60'
-          : '';
-
-  const getSubtitle = (): { text: string; colorClass: string } => {
+  const getStatusMeta = (): {
+    subtitle: string;
+    subtitleColor: string;
+    dotColor: string;
+    actionLabel: string;
+    actionColor: string;
+  } => {
     if (isUploading) {
-      return { text: 'Subiendo archivo...', colorClass: 'text-gold' };
+      return {
+        subtitle: 'Analizando documento...',
+        subtitleColor: 'text-[#8AB4F8]',
+        dotColor: 'bg-[#8AB4F8]',
+        actionLabel: '',
+        actionColor: 'text-ash',
+      };
     }
     if (hasError) {
-      return { text: 'Error al subir · Tocá para reintentar', colorClass: 'text-danger' };
+      return {
+        subtitle: 'Error al subir · Tocá para reintentar',
+        subtitleColor: 'text-danger',
+        dotColor: 'bg-danger',
+        actionLabel: 'Reintentar',
+        actionColor: 'text-danger',
+      };
     }
     if (isComplete) {
       const exp = formatDisplayDate(metadata?.expiresAt);
       return {
-        text: exp ? `Listo · Vence ${exp}` : 'Documento completo',
-        colorClass: 'text-success',
+        subtitle: exp ? `Listo · Vence ${exp}` : 'Documento completo',
+        subtitleColor: 'text-success',
+        dotColor: 'bg-success',
+        actionLabel: 'Listo',
+        actionColor: 'text-success',
       };
     }
     if (isIncompleteAfterUpload) {
       return {
-        text: catalog.requiresDocumentNumber
+        subtitle: catalog.requiresDocumentNumber
           ? 'Faltan fechas o N° de trámite'
           : 'Faltan fechas de vigencia',
-        colorClass: 'text-warning',
+        subtitleColor: 'text-warning',
+        dotColor: 'bg-warning',
+        actionLabel: 'Completar',
+        actionColor: 'text-warning',
       };
     }
-    return { text: catalog.shortHint, colorClass: 'text-ash' };
+    return {
+      subtitle: catalog.shortHint,
+      subtitleColor: 'text-ash',
+      dotColor: isNextSuggested ? 'bg-gold' : 'bg-white/25',
+      actionLabel: 'Subir',
+      actionColor: isNextSuggested ? 'text-gold' : 'text-ash',
+    };
   };
 
-  const subtitle = getSubtitle();
+  const statusMeta = getStatusMeta();
 
   return (
     <>
       <TouchableOpacity
-        activeOpacity={0.78}
+        activeOpacity={0.75}
         onPress={() => setIsModalOpen(true)}
-        className="mb-3"
+        className={`flex-row items-center px-4 py-3.5 ${
+          isLast ? '' : 'border-b border-white/10'
+        }`}
         accessibilityRole="button"
-        accessibilityLabel={`${catalog.label}, ${subtitle.text}`}
+        accessibilityLabel={`${catalog.label}, ${statusMeta.subtitle}`}
       >
-        <MineralSurface
-          tone="surface"
-          accent={isNextSuggested ? 'gold' : 'rhodium'}
-          className={`p-4 rounded-3xl flex-row items-center ${cardBorderClass}`}
-        >
-          {/* Left: Thumbnail o ícono de documento */}
-          <View className="w-12 h-12 rounded-2xl overflow-hidden items-center justify-center mr-3.5 relative bg-field border border-charcoal">
-            {isUploading ? (
-              <ActivityIndicator size="small" color={THEME_COLORS.gold} />
-            ) : isImage && previewUri ? (
-              <Image
-                source={{ uri: previewUri }}
-                style={{ width: '100%', height: '100%' }}
-                contentFit="cover"
-                transition={200}
-              />
-            ) : isPdf && isUploaded ? (
-              <Ionicons name="document-text" size={22} color={THEME_COLORS.gold} />
-            ) : (
-              <Ionicons
-                name={catalog.icon}
-                size={22}
-                color={isNextSuggested ? THEME_COLORS.gold : THEME_COLORS.platinum}
-              />
-            )}
+        {/* Thumbnail o ícono limpio sin doble borde */}
+        <View className="w-10 h-10 rounded-xl overflow-hidden items-center justify-center mr-3.5 bg-[#1D1C24]">
+          {isUploading ? (
+            <ActivityIndicator size="small" color="#8AB4F8" />
+          ) : isImage && previewUri ? (
+            <Image
+              source={{ uri: previewUri }}
+              style={{ width: '100%', height: '100%' }}
+              contentFit="cover"
+              transition={200}
+            />
+          ) : isPdf && isUploaded ? (
+            <Ionicons name="document-text" size={20} color={THEME_COLORS.gold} />
+          ) : (
+            <Ionicons
+              name={catalog.icon}
+              size={20}
+              color={
+                isComplete
+                  ? THEME_COLORS.success
+                  : isNextSuggested
+                    ? THEME_COLORS.gold
+                    : THEME_COLORS.ash
+              }
+            />
+          )}
+        </View>
 
-            {isComplete && (
-              <View className="absolute bottom-0 right-0 bg-success rounded-tl-lg px-1 py-0.5">
-                <Ionicons name="checkmark" size={10} color={THEME_COLORS.obsidian} />
-              </View>
-            )}
-            {isIncompleteAfterUpload && (
-              <View className="absolute bottom-0 right-0 bg-warning rounded-tl-lg px-1 py-0.5">
-                <Ionicons name="alert" size={10} color={THEME_COLORS.obsidian} />
-              </View>
-            )}
-            {hasError && (
-              <View className="absolute bottom-0 right-0 bg-danger rounded-tl-lg px-1 py-0.5">
-                <Ionicons name="close" size={10} color={THEME_COLORS.obsidian} />
-              </View>
-            )}
-          </View>
-
-          {/* Center: Título + estado/guía */}
-          <View className="flex-1 pr-2">
+        {/* Título + estado */}
+        <View className="flex-1 pr-2">
+          <Text
+            className="text-platinum font-montserrat-bold text-[14px] leading-5"
+            numberOfLines={1}
+          >
+            {catalog.label}
+          </Text>
+          <View className="flex-row items-center mt-0.5">
+            <View className={`w-1.5 h-1.5 rounded-full mr-1.5 ${statusMeta.dotColor}`} />
             <Text
-              className="text-platinum font-montserrat-bold text-sm leading-5"
-              numberOfLines={1}
-            >
-              {catalog.label}
-            </Text>
-            <Text
-              className={`${subtitle.colorClass} font-montserrat text-xs mt-0.5`}
+              className={`${statusMeta.subtitleColor} font-montserrat text-[12px] flex-1`}
               numberOfLines={1}
               style={{ fontVariant: ['tabular-nums'] }}
             >
-              {subtitle.text}
+              {statusMeta.subtitle}
             </Text>
           </View>
+        </View>
 
-          {/* Right: Pill de acción + chevron */}
-          <View className="flex-row items-center">
-            {isComplete ? (
-              <StatusPill
-                label="Listo"
-                variant="emerald"
-                icon={<Ionicons name="checkmark-circle" size={12} color={THEME_COLORS.success} />}
-                className="px-2.5 py-0.5 mr-1.5"
-              />
-            ) : isIncompleteAfterUpload ? (
-              <StatusPill
-                label="Completar"
-                variant="amber"
-                icon={<Ionicons name="alert-circle" size={12} color={THEME_COLORS.warning} />}
-                className="px-2.5 py-0.5 mr-1.5"
-              />
-            ) : hasError ? (
-              <StatusPill
-                label="Reintentar"
-                variant="garnet"
-                icon={<Ionicons name="close-circle" size={12} color={THEME_COLORS.danger} />}
-                className="px-2.5 py-0.5 mr-1.5"
-              />
-            ) : isNextSuggested ? (
-              <StatusPill
-                label="Subir"
-                variant="electrum"
-                className="px-3 py-0.5 mr-1.5"
-              />
-            ) : (
-              <StatusPill
-                label="Subir"
-                variant="rhodium"
-                className="px-2.5 py-0.5 mr-1.5"
-              />
-            )}
-
-            <Ionicons
-              name="chevron-forward"
-              size={16}
-              color={isNextSuggested ? THEME_COLORS.gold : THEME_COLORS.ash}
-            />
-          </View>
-        </MineralSurface>
+        {/* Estado textual + chevron (sin pills ni cajas) */}
+        <View className="flex-row items-center">
+          {statusMeta.actionLabel ? (
+            <Text className={`${statusMeta.actionColor} font-montserrat-semibold text-xs mr-1`}>
+              {statusMeta.actionLabel}
+            </Text>
+          ) : null}
+          <Ionicons
+            name="chevron-forward"
+            size={16}
+            color={isNextSuggested ? THEME_COLORS.gold : THEME_COLORS.ash}
+          />
+        </View>
       </TouchableOpacity>
 
       <DocumentUploadModal
