@@ -21,32 +21,24 @@ export const AiAssistantToggleCard: React.FC<AiAssistantToggleCardProps> = ({
   compact = false,
 }) => {
   const isEnabled = decision === 'accepted';
-  const isPending = decision === 'pending';
 
   return (
-    <View className={`${compact ? 'py-3 mb-4' : 'py-3.5 mb-5'} border-y border-white/10`}>
+    <View className={compact ? 'py-2 mb-4' : 'py-3 mb-5'}>
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center flex-1 pr-3">
-          <View className="mr-3">
-            <GeminiSparkIcon size={22} muted={!isEnabled && !isPending} />
+          <View className="w-11 h-11 rounded-2xl bg-[#1F1E28] border border-white/10 items-center justify-center mr-3.5">
+            <GeminiSparkIcon size={20} muted={!isEnabled && decision === 'declined'} tone="gold" />
           </View>
           <View className="flex-1">
-            <View className="flex-row items-center flex-wrap gap-2">
-              <Text className="text-platinum font-montserrat-bold text-[14px]">
-                Lectura con Gemini IA
-              </Text>
-              <Text
-                className={`font-montserrat-bold text-[10px] uppercase tracking-wider ${
-                  isEnabled ? 'text-[#8AB4F8]' : 'text-ash'
-                }`}
-              >
-                {isEnabled ? '· Activa' : isPending ? '· Sin elegir' : '· Manual'}
-              </Text>
-            </View>
+            <Text className="text-platinum font-montserrat-bold text-[15px]">
+              Lectura con IA
+            </Text>
             <Text className="text-ash font-montserrat text-[12px] leading-4 mt-0.5">
               {isEnabled
-                ? 'Verifica nitidez y completa fechas y números automáticamente.'
-                : 'Activá Gemini para leer tus fotos o dejalo apagado para cargar a mano.'}
+                ? 'Completa fechas y números automáticamente'
+                : decision === 'declined'
+                  ? 'Modo manual · activá Gemini para autocompletar'
+                  : 'Completa fechas y números automáticamente'}
             </Text>
           </View>
         </View>
@@ -58,21 +50,21 @@ export const AiAssistantToggleCard: React.FC<AiAssistantToggleCardProps> = ({
             void Haptics.selectionAsync();
             onToggle(next);
           }}
-          trackColor={{ false: '#2A2833', true: '#4285F4' }}
+          trackColor={{ false: '#2A2833', true: '#DFBE73' }}
           thumbColor={THEME_COLORS.platinum}
-          accessibilityLabel="Activar o desactivar autocompletado con Gemini IA"
+          accessibilityLabel="Activar o desactivar lectura con inteligencia artificial"
         />
       </View>
 
       <TouchableOpacity
         onPress={onPressDetails}
         activeOpacity={0.75}
-        className="mt-2 self-start ml-[34px]"
+        className="mt-2 self-start ml-[58px]"
         accessibilityRole="button"
-        accessibilityLabel="Ver cómo funciona Gemini IA y el acuerdo de privacidad"
+        accessibilityLabel="Ver información de Google Gemini y acuerdo de privacidad"
       >
-        <Text className="text-[#8AB4F8] font-montserrat-semibold text-[11px]">
-          Acuerdo de IA y privacidad (Ley 25.326)
+        <Text className="text-gold/85 font-montserrat-semibold text-[11px]">
+          Con tecnología Google Gemini · Privacidad (Ley 25.326)
         </Text>
       </TouchableOpacity>
     </View>

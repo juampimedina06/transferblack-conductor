@@ -24,6 +24,7 @@ import { Button } from '../../components/ui/Button';
 import { CircleIconButton } from '../../components/ui/CircleIconButton';
 import { DatePickerInput } from '../../components/ui/DatePickerInput';
 import { GeminiSparkIcon } from '../../components/ui/GeminiSparkIcon';
+import { MetallicDivider } from '../../components/ui/MetallicDivider';
 import { TopNotificationBanner } from '../../components/ui/TopNotificationBanner';
 import { showBannerNotification } from '../../notifications/store/useBannerNotificationStore';
 import {
@@ -652,38 +653,44 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
       <GestureHandlerRootView style={{ flex: 1 }}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          className="flex-1 bg-obsidian"
+          className="flex-1 bg-[#14131A]"
         >
-          {/* Top Bar */}
+          {/* Top Bar estilo sheet con drag handle y divisor dorado */}
           <View
-            className="px-5 pb-3.5 border-b border-charcoal flex-row items-center justify-between bg-obsidian"
-            style={{ paddingTop: Platform.OS === 'android' ? Math.max(insets.top, 16) : 16 }}
+            className="px-5 pb-1 bg-[#14131A]"
+            style={{ paddingTop: Platform.OS === 'android' ? Math.max(insets.top, 12) : 12 }}
           >
-            <CircleIconButton
-              icon="close"
-              disabled={isAnalyzingOrUploading || isRenewalSubmitting}
-              onPress={onClose}
-              accessibilityLabel="Cerrar pantalla de documento"
-            />
+            <View className="w-10 h-1 rounded-full bg-white/20 self-center mb-3" />
 
-            <View className="flex-1 items-center px-3">
-              <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-widest">
-                {isRenewal ? 'RENOVAR DOCUMENTO' : `DOCUMENTO ${stepIndex} DE ${totalSteps}`}
-              </Text>
-              <Text
-                className="text-platinum font-display text-base mt-0.5 text-center"
-                numberOfLines={1}
-              >
-                {catalog.label}
-              </Text>
+            <View className="flex-row items-center justify-between">
+              <CircleIconButton
+                icon="close"
+                disabled={isAnalyzingOrUploading || isRenewalSubmitting}
+                onPress={onClose}
+                accessibilityLabel="Cerrar pantalla de documento"
+              />
+
+              <View className="flex-1 items-center px-3">
+                <Text className="text-gold font-montserrat-bold text-[10px] uppercase tracking-[1.5px]">
+                  {isRenewal ? 'RENOVAR DOCUMENTO' : `DOCUMENTO ${stepIndex} DE ${totalSteps}`}
+                </Text>
+                <Text
+                  className="text-platinum font-display text-[19px] mt-0.5 text-center"
+                  numberOfLines={1}
+                >
+                  {catalog.label}
+                </Text>
+              </View>
+
+              <CircleIconButton
+                icon={showWhereToGet ? 'help-circle' : 'help-circle-outline'}
+                iconColor={THEME_COLORS.gold}
+                onPress={() => setShowWhereToGet((prev) => !prev)}
+                accessibilityLabel="Mostrar dónde obtener este documento"
+              />
             </View>
 
-            <CircleIconButton
-              icon={showWhereToGet ? 'help-circle' : 'help-circle-outline'}
-              iconColor={THEME_COLORS.gold}
-              onPress={() => setShowWhereToGet((prev) => !prev)}
-              accessibilityLabel="Mostrar dónde obtener este documento"
-            />
+            <MetallicDivider tone="gold" className="mt-3.5" />
           </View>
 
           <ScrollView
@@ -731,46 +738,29 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               }}
             />
 
-            {/* Guía desplegable compacta (sin tarjeta gigante ocupando pantalla) */}
-            <TouchableOpacity
-              activeOpacity={0.75}
-              onPress={() => setShowWhereToGet((prev) => !prev)}
-              className="flex-row items-center justify-between pb-4 mb-4 border-b border-white/10"
-              accessibilityRole="button"
-              accessibilityLabel="Ver consejos para sacar una buena foto y dónde obtener este documento"
-            >
-              <View className="flex-row items-center flex-1 pr-2">
-                <Ionicons name={catalog.icon} size={17} color={THEME_COLORS.gold} />
-                <Text className="text-platinum/90 font-montserrat-semibold text-xs ml-2.5 flex-1">
-                  Consejos para una buena toma y dónde obtenerlo
-                </Text>
-              </View>
-              <Ionicons
-                name={showWhereToGet ? 'chevron-up' : 'chevron-down'}
-                size={16}
-                color={THEME_COLORS.ash}
-              />
-            </TouchableOpacity>
-
-            {showWhereToGet && (
-              <View className="mb-5 pb-4 border-b border-white/10 gap-2">
-                <Text className="text-ash font-montserrat text-xs mb-1">
-                  {helpInfo.subtitle}
-                </Text>
+            {/* Bloque limpio: Cómo sacar una buena foto (igual al mockup) */}
+            <View className="rounded-[22px] p-4 mb-5 bg-[#100F15] border border-white/10">
+              <Text className="text-platinum font-montserrat-bold text-[14px] mb-3">
+                Cómo sacar una buena foto
+              </Text>
+              <View className="gap-2.5">
                 {helpInfo.tips.map((tip) => (
                   <View key={tip} className="flex-row items-start">
                     <Ionicons
                       name="checkmark-circle"
-                      size={14}
+                      size={17}
                       color={THEME_COLORS.gold}
-                      style={{ marginTop: 1, marginRight: 8 }}
+                      style={{ marginTop: 1, marginRight: 10 }}
                     />
-                    <Text className="text-platinum/90 font-montserrat text-xs flex-1 leading-4">
+                    <Text className="text-platinum/90 font-montserrat text-[13px] flex-1 leading-5">
                       {tip}
                     </Text>
                   </View>
                 ))}
-                <View className="mt-2 pt-2 border-t border-white/10">
+              </View>
+
+              {showWhereToGet && (
+                <View className="mt-3 pt-3 border-t border-white/10">
                   <Text className="text-gold font-montserrat-semibold text-[11px] uppercase tracking-widest mb-1">
                     ¿Dónde se obtiene?
                   </Text>
@@ -778,14 +768,14 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                     {helpInfo.whereToGet}
                   </Text>
                 </View>
-              </View>
-            )}
+              )}
+            </View>
 
             {/* Paso 1: Archivo del documento */}
             <View className="mb-6">
               <View className="flex-row items-center justify-between mb-3">
-                <Text className="text-ash font-montserrat-semibold text-xs uppercase tracking-widest">
-                  1. ARCHIVO DEL DOCUMENTO
+                <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.4px]">
+                  1 · ARCHIVO DEL DOCUMENTO
                 </Text>
                 {isUploaded && !retakeInfo && (
                   <View className="flex-row items-center bg-success/15 border border-success/40 px-2.5 py-1 rounded-full">
@@ -903,45 +893,48 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                   </View>
                 </View>
               ) : (
-                <View className="rounded-3xl p-4 bg-surface border border-dashed border-gold/40">
-                  <Button
-                    label="Escanear con cámara"
-                    variant="primary"
+                <View className="rounded-[24px] p-4 bg-[#100F15] border border-white/10">
+                  <TouchableOpacity
                     onPress={() => triggerSourceWithAiConsent('camera')}
+                    activeOpacity={0.9}
+                    className="w-full h-14 rounded-full bg-[#DFBE73] items-center justify-center"
+                    accessibilityRole="button"
                     accessibilityLabel="Escanear documento con cámara"
-                  />
+                  >
+                    <Text className="text-[#08080A] font-montserrat-bold text-[15px]">
+                      Escanear con cámara
+                    </Text>
+                  </TouchableOpacity>
 
                   <View className="flex-row gap-2.5 mt-3">
                     <TouchableOpacity
                       onPress={() => triggerSourceWithAiConsent('gallery')}
-                      activeOpacity={0.75}
-                      className="flex-1 py-3.5 rounded-2xl bg-field border border-charcoal flex-row items-center justify-center"
+                      activeOpacity={0.8}
+                      className="flex-1 h-12 rounded-full bg-[#21202B] border border-white/10 items-center justify-center"
                       accessibilityRole="button"
                       accessibilityLabel="Elegir imagen desde galería"
                     >
-                      <Ionicons name="images-outline" size={18} color={THEME_COLORS.platinum} />
-                      <Text className="text-platinum font-montserrat-semibold text-xs ml-2">
+                      <Text className="text-platinum font-montserrat-bold text-[13px]">
                         Galería
                       </Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
                       onPress={() => triggerSourceWithAiConsent('pdf')}
-                      activeOpacity={0.75}
-                      className="flex-1 py-3.5 rounded-2xl bg-field border border-charcoal flex-row items-center justify-center"
+                      activeOpacity={0.8}
+                      className="flex-1 h-12 rounded-full bg-[#21202B] border border-white/10 items-center justify-center"
                       accessibilityRole="button"
                       accessibilityLabel="Adjuntar archivo PDF"
                     >
-                      <Ionicons name="document-text-outline" size={18} color={THEME_COLORS.platinum} />
-                      <Text className="text-platinum font-montserrat-semibold text-xs ml-2">
+                      <Text className="text-platinum font-montserrat-bold text-[13px]">
                         Subir PDF
                       </Text>
                     </TouchableOpacity>
                   </View>
 
                   {catalog.acceptsPdfRecommended && (
-                    <Text className="text-ash font-montserrat text-xs text-center mt-3">
-                      Tip: si ya descargaste el PDF oficial, podés adjuntarlo directo.
+                    <Text className="text-ash font-montserrat text-xs text-center mt-3.5">
+                      Si ya tenés el PDF oficial, adjuntalo directo.
                     </Text>
                   )}
                 </View>
@@ -1073,9 +1066,9 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
             )}
 
             {/* Paso 2: Fechas y datos del documento (plano sin caja contenedora extra) */}
-            <View className="mb-4 pt-4 border-t border-white/10">
-              <Text className="text-ash font-montserrat-semibold text-xs uppercase tracking-widest mb-1">
-                2. VIGENCIA Y DATOS
+            <View className="mb-4">
+              <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.4px] mb-2">
+                2 · VIGENCIA Y DATOS
               </Text>
 
               {wasAutoFilledByAi || activeAiAnalysis?.status === 'analyzed' ? (
@@ -1175,7 +1168,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
 
           {/* Sticky Footer */}
           <View
-            className="px-5 pt-3 border-t border-charcoal/70 bg-obsidian"
+            className="px-5 pt-3 border-t border-white/10 bg-[#14131A]"
             style={{ paddingBottom: Math.max(insets.bottom, 16) }}
           >
             {missingReason && (
@@ -1183,22 +1176,34 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                 {missingReason}
               </Text>
             )}
-            <Button
-              label={
-                isRenewalSubmitting
-                  ? 'Enviando a revisión...'
-                  : isReadyToSave
+            <TouchableOpacity
+              disabled={!isReadyToSave}
+              activeOpacity={0.9}
+              onPress={() => void handleSaveAndClose()}
+              className={`w-full h-14 rounded-full items-center justify-center border ${
+                isReadyToSave
+                  ? 'bg-[#DFBE73] border-[#DFBE73]'
+                  : 'bg-[#1D1C24] border-white/10'
+              }`}
+              accessibilityRole="button"
+              accessibilityLabel={isRenewal ? 'Enviar documento renovado' : 'Guardar documento'}
+            >
+              {isRenewalSubmitting ? (
+                <ActivityIndicator color={THEME_COLORS.obsidian} />
+              ) : (
+                <Text
+                  className={`font-montserrat-bold text-[15px] ${
+                    isReadyToSave ? 'text-[#08080A]' : 'text-ash'
+                  }`}
+                >
+                  {isReadyToSave
                     ? isRenewal
                       ? 'Enviar documento a revisión'
                       : 'Guardar y continuar'
-                    : 'Completá los pasos para guardar'
-              }
-              variant="primary"
-              disabled={!isReadyToSave}
-              isLoading={isRenewalSubmitting}
-              onPress={() => void handleSaveAndClose()}
-              accessibilityLabel={isRenewal ? 'Enviar documento renovado' : 'Guardar documento'}
-            />
+                    : 'Completá los pasos para guardar'}
+                </Text>
+              )}
+            </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
         {visible && <TopNotificationBanner isModalHost />}

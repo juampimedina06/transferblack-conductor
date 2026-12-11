@@ -61,35 +61,39 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
     subtitle: string;
     subtitleColor: string;
     dotColor: string;
-    actionLabel: string;
-    actionColor: string;
+    buttonLabel: string;
+    buttonStyle: string;
+    buttonTextStyle: string;
   } => {
     if (isUploading) {
       return {
-        subtitle: 'Analizando documento...',
-        subtitleColor: 'text-[#8AB4F8]',
-        dotColor: 'bg-[#8AB4F8]',
-        actionLabel: '',
-        actionColor: 'text-ash',
+        subtitle: 'Analizando con Gemini IA...',
+        subtitleColor: 'text-gold',
+        dotColor: 'bg-gold',
+        buttonLabel: '...',
+        buttonStyle: 'bg-[#23222D] border-white/10',
+        buttonTextStyle: 'text-ash',
       };
     }
     if (hasError) {
       return {
-        subtitle: 'Error al subir · Tocá para reintentar',
+        subtitle: 'Error al subir · reintentá',
         subtitleColor: 'text-danger',
         dotColor: 'bg-danger',
-        actionLabel: 'Reintentar',
-        actionColor: 'text-danger',
+        buttonLabel: 'Reintentar',
+        buttonStyle: 'bg-danger/15 border-danger/45',
+        buttonTextStyle: 'text-danger',
       };
     }
     if (isComplete) {
       const exp = formatDisplayDate(metadata?.expiresAt);
       return {
-        subtitle: exp ? `Listo · Vence ${exp}` : 'Documento completo',
+        subtitle: exp ? `Listo · vence ${exp}` : 'Documento listo',
         subtitleColor: 'text-success',
         dotColor: 'bg-success',
-        actionLabel: 'Listo',
-        actionColor: 'text-success',
+        buttonLabel: 'Cambiar',
+        buttonStyle: 'bg-[#24232E] border-white/10',
+        buttonTextStyle: 'text-platinum',
       };
     }
     if (isIncompleteAfterUpload) {
@@ -99,16 +103,20 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
           : 'Faltan fechas de vigencia',
         subtitleColor: 'text-warning',
         dotColor: 'bg-warning',
-        actionLabel: 'Completar',
-        actionColor: 'text-warning',
+        buttonLabel: 'Completar',
+        buttonStyle: 'bg-warning/15 border-warning/45',
+        buttonTextStyle: 'text-warning',
       };
     }
     return {
-      subtitle: catalog.shortHint,
+      subtitle: `Pendiente · ${catalog.shortHint.charAt(0).toLowerCase()}${catalog.shortHint.slice(1)}`,
       subtitleColor: 'text-ash',
-      dotColor: isNextSuggested ? 'bg-gold' : 'bg-white/25',
-      actionLabel: 'Subir',
-      actionColor: isNextSuggested ? 'text-gold' : 'text-ash',
+      dotColor: isNextSuggested ? 'bg-gold' : 'bg-white/30',
+      buttonLabel: 'Subir',
+      buttonStyle: isNextSuggested
+        ? 'bg-[#1F1C14] border-gold/55'
+        : 'bg-[#24232E] border-white/10',
+      buttonTextStyle: isNextSuggested ? 'text-gold' : 'text-platinum',
     };
   };
 
@@ -117,18 +125,18 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
   return (
     <>
       <TouchableOpacity
-        activeOpacity={0.75}
+        activeOpacity={0.78}
         onPress={() => setIsModalOpen(true)}
-        className={`flex-row items-center px-4 py-3.5 ${
+        className={`flex-row items-center px-4 py-4 ${
           isLast ? '' : 'border-b border-white/10'
         }`}
         accessibilityRole="button"
         accessibilityLabel={`${catalog.label}, ${statusMeta.subtitle}`}
       >
-        {/* Thumbnail o ícono limpio sin doble borde */}
-        <View className="w-10 h-10 rounded-xl overflow-hidden items-center justify-center mr-3.5 bg-[#1D1C24]">
+        {/* Ícono cuadrado redondeado o thumbnail */}
+        <View className="w-11 h-11 rounded-2xl overflow-hidden items-center justify-center mr-3.5 bg-[#1E1D26] border border-white/10">
           {isUploading ? (
-            <ActivityIndicator size="small" color="#8AB4F8" />
+            <ActivityIndicator size="small" color={THEME_COLORS.gold} />
           ) : isImage && previewUri ? (
             <Image
               source={{ uri: previewUri }}
@@ -153,19 +161,19 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
           )}
         </View>
 
-        {/* Título + estado */}
-        <View className="flex-1 pr-2">
+        {/* Título + estado con punto */}
+        <View className="flex-1 pr-3">
           <Text
-            className="text-platinum font-montserrat-bold text-[14px] leading-5"
+            className="text-platinum font-montserrat-bold text-[15px] leading-5"
             numberOfLines={1}
           >
             {catalog.label}
           </Text>
-          <View className="flex-row items-center mt-0.5">
-            <View className={`w-1.5 h-1.5 rounded-full mr-1.5 ${statusMeta.dotColor}`} />
+          <View className="flex-row items-center mt-1">
+            <View className={`w-1.5 h-1.5 rounded-full mr-2 ${statusMeta.dotColor}`} />
             <Text
-              className={`${statusMeta.subtitleColor} font-montserrat text-[12px] flex-1`}
-              numberOfLines={1}
+              className={`${statusMeta.subtitleColor} font-montserrat text-[12px] flex-1 leading-4`}
+              numberOfLines={2}
               style={{ fontVariant: ['tabular-nums'] }}
             >
               {statusMeta.subtitle}
@@ -173,18 +181,11 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
           </View>
         </View>
 
-        {/* Estado textual + chevron (sin pills ni cajas) */}
-        <View className="flex-row items-center">
-          {statusMeta.actionLabel ? (
-            <Text className={`${statusMeta.actionColor} font-montserrat-semibold text-xs mr-1`}>
-              {statusMeta.actionLabel}
-            </Text>
-          ) : null}
-          <Ionicons
-            name="chevron-forward"
-            size={16}
-            color={isNextSuggested ? THEME_COLORS.gold : THEME_COLORS.ash}
-          />
+        {/* Botón pill limpio a la derecha (Subir / Cambiar) */}
+        <View className={`px-4 py-2 rounded-full border ${statusMeta.buttonStyle}`}>
+          <Text className={`${statusMeta.buttonTextStyle} font-montserrat-semibold text-xs`}>
+            {statusMeta.buttonLabel}
+          </Text>
         </View>
       </TouchableOpacity>
 

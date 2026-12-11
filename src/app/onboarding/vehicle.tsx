@@ -12,7 +12,6 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { z } from 'zod';
 import {
@@ -31,7 +30,6 @@ import { AmbientGlow } from '../../presentation/components/ui/AmbientGlow';
 import { CircleIconButton } from '../../presentation/components/ui/CircleIconButton';
 import { Input } from '../../presentation/components/ui/Input';
 import { Button } from '../../presentation/components/ui/Button';
-import { MineralSurface } from '../../presentation/components/ui/MineralSurface';
 import { Select, SelectOption } from '../../presentation/components/ui/Select';
 import { VehicleModelPickerModal } from '../../presentation/components/vehicle/VehicleModelPickerModal';
 import { VehiclePreviewImage } from '../../presentation/components/vehicle/VehiclePreviewImage';
@@ -357,126 +355,72 @@ export default function VehicleScreen() {
             />
           }
         >
-          {/* Top Row: Back + Step indicator */}
-          <View className="flex-row items-center justify-between mb-5">
-            <CircleIconButton
-              onPress={handleBack}
-              accessibilityLabel="Volver al paso anterior"
-            />
-            <Text className="text-ash font-montserrat-semibold text-xs tracking-widest uppercase">
-              PASO 2 DE 3
-            </Text>
-          </View>
-
-          {/* Progress Stepper */}
-          <View className="mb-6">
-            <View className="flex-row gap-2 h-1 w-full mb-2.5">
-              <View className="flex-1 bg-gold rounded-full" />
-              <View className="flex-1 bg-gold rounded-full" />
-              <View className="flex-1 bg-charcoal rounded-full" />
+          {/* Top Row compacto igual al mockup: Back + Mi vehículo + Patente */}
+          <View className="flex-row items-center justify-between mb-5 mt-1">
+            <View className="flex-row items-center flex-1 mr-3">
+              <CircleIconButton
+                onPress={handleBack}
+                accessibilityLabel="Volver al paso anterior"
+              />
+              <Text className="text-platinum font-display text-[22px] ml-3.5 tracking-tight">
+                Mi vehículo
+              </Text>
             </View>
-            <View className="flex-row items-center justify-between">
-              <Text className="text-ash font-montserrat text-xs">Datos personales</Text>
-              <Text className="text-gold font-montserrat-semibold text-xs">
-                Vehículo · Unidad
+            <View className="px-3.5 py-1.5 rounded-xl bg-[#191714] border border-gold/45">
+              <Text
+                className="text-gold font-montserrat-bold text-xs tracking-[1.6px] uppercase"
+                style={{ fontVariant: ['tabular-nums'] }}
+              >
+                {watchedPlate?.trim() || 'AB 123 CD'}
               </Text>
             </View>
           </View>
 
-          {/* Header Title */}
-          <View className="mb-5">
-            <Text className="text-3xl font-display text-platinum mb-2">
-              Datos del vehículo
-            </Text>
-            <Text className="text-ash font-montserrat text-sm leading-5">
-              Elegí tu modelo y color para autocompletar los datos de tu unidad.
-            </Text>
-          </View>
-
-          {/* Vista previa en vivo del vehículo (Modelo × Color desde S3/CDN) */}
-          <MineralSurface tone="surface" accent="gold" className="rounded-3xl p-4 mb-6">
-            <View className="flex-row items-center justify-between mb-3">
+          {/* Hero único del vehículo con botón Cambiar integrado */}
+          <View className="rounded-[24px] bg-[#16151B] border border-gold/30 p-4 mb-6">
+            <View className="flex-row items-center justify-between mb-3.5">
               <View className="flex-1 mr-3">
                 <Text
-                  className="text-platinum font-montserrat-bold text-base"
+                  className="text-platinum font-display text-[20px] leading-6"
                   numberOfLines={1}
                 >
                   {hasSelectedVehicle
                     ? `${watchedBrand} ${watchedModel}`
-                    : 'Seleccioná tu vehículo'}
+                    : 'Elegí tu vehículo'}
                 </Text>
-                <Text className="text-ash font-montserrat text-xs mt-0.5" numberOfLines={1}>
-                  {previewSubtitle || 'Se completará automáticamente al elegir modelo'}
-                </Text>
-              </View>
-              <View className="px-3 py-1.5 rounded-xl bg-field border border-ash/30">
-                <Text
-                  className="text-platinum font-montserrat-bold text-xs tracking-[1.6px] uppercase"
-                  style={{ fontVariant: ['tabular-nums'] }}
-                >
-                  {watchedPlate?.trim() || 'AB 123 CD'}
+                <Text className="text-ash font-montserrat text-xs mt-1" numberOfLines={1}>
+                  {previewSubtitle || 'Tocá Elegir para buscar tu modelo'}
                 </Text>
               </View>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => {
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setIsModelPickerVisible(true);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Elegir o cambiar marca y modelo del vehículo"
+                className="px-4 py-2 rounded-full bg-[#24232E] border border-white/10"
+              >
+                <Text className="text-platinum font-montserrat-semibold text-xs">
+                  {hasSelectedVehicle ? 'Cambiar' : 'Elegir'}
+                </Text>
+              </TouchableOpacity>
             </View>
 
-            <VehiclePreviewImage
-              brand={watchedBrand}
-              model={watchedModel}
-              color={watchedColor}
-              vehicleType={watchedVehicleType}
-              catalogSlug={matchedCatalogModel?.slug ?? null}
-              catalog={catalogModels}
-              cdnBaseUrl={cdnBaseUrl}
-              height={132}
-            />
-          </MineralSurface>
-
-          {/* Sección 1: Modelo desde catálogo rápido */}
-          <Text className="text-xs font-montserrat-semibold text-ash uppercase tracking-widest mb-3">
-            MODELO Y COLOR
-          </Text>
-
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={() => {
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              setIsModelPickerVisible(true);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Elegir marca y modelo del catálogo"
-            className={`w-full rounded-2xl border px-4 py-3.5 mb-3 flex-row items-center justify-between ${
-              errors.brand || errors.model
-                ? 'bg-danger-surface border-danger'
-                : 'bg-field border-charcoal'
-            }`}
-          >
-            <View className="flex-row items-center flex-1 mr-3">
-              <View className="w-10 h-10 rounded-xl bg-surface border border-charcoal items-center justify-center mr-3">
-                <Ionicons name="car-sport-outline" size={20} color={THEME_COLORS.gold} />
-              </View>
-              <View className="flex-1">
-                <Text className="text-ash font-montserrat-semibold text-[10px] uppercase tracking-[1px]">
-                  Marca y modelo
-                </Text>
-                <Text
-                  className={`font-montserrat-bold text-sm mt-0.5 ${
-                    hasSelectedVehicle ? 'text-platinum' : 'text-ash-muted'
-                  }`}
-                  numberOfLines={1}
-                >
-                  {hasSelectedVehicle
-                    ? `${watchedBrand} ${watchedModel}`
-                    : 'Tocá para buscar (ej: Corolla, SW4, Clase C)'}
-                </Text>
-              </View>
+            <View className="rounded-[18px] bg-[#0E0D13] border border-white/10 overflow-hidden">
+              <VehiclePreviewImage
+                brand={watchedBrand}
+                model={watchedModel}
+                color={watchedColor}
+                vehicleType={watchedVehicleType}
+                catalogSlug={matchedCatalogModel?.slug ?? null}
+                catalog={catalogModels}
+                cdnBaseUrl={cdnBaseUrl}
+                height={152}
+              />
             </View>
-            <View className="flex-row items-center">
-              <Text className="text-gold font-montserrat-semibold text-xs mr-1">
-                {hasSelectedVehicle ? 'Cambiar' : 'Elegir'}
-              </Text>
-              <Ionicons name="chevron-forward" size={16} color={THEME_COLORS.gold} />
-            </View>
-          </TouchableOpacity>
+          </View>
 
           {(errors.brand?.message || errors.model?.message) && !isManualModelEntry && (
             <Text className="text-danger font-montserrat text-xs mb-3 ml-1">
@@ -588,22 +532,17 @@ export default function VehicleScreen() {
             )}
           />
 
-          {/* Sección 2: Documentos del Vehículo (lista unificada para autocompletar con Gemini IA) */}
-          <View className="mt-1 mb-3">
-            <View className="flex-row items-center justify-between mb-1.5">
-              <Text className="text-xs font-montserrat-semibold text-ash uppercase tracking-widest">
-                DOCUMENTACIÓN DEL VEHÍCULO
-              </Text>
-              <View className="flex-row items-center">
-                <GeminiSparkIcon size={14} />
-                <Text className="text-[#8AB4F8] font-montserrat-bold text-[11px] ml-1.5">
-                  Gemini IA
-                </Text>
-              </View>
-            </View>
-            <Text className="text-ash font-montserrat text-xs leading-5">
-              Subí el Título o Cédula primero para completar automáticamente patente, año, chasis (VIN) y motor.
+          {/* Sección 2: Documentos del Vehículo (lista unificada con pill dorado Autocompleta con IA) */}
+          <View className="flex-row items-center justify-between mt-1 mb-3">
+            <Text className="text-[11px] font-montserrat-semibold text-ash uppercase tracking-[1.3px] flex-1 pr-2">
+              DOCUMENTACIÓN DEL VEHÍCULO
             </Text>
+            <View className="flex-row items-center px-3 py-1 rounded-full bg-[#1F1C14] border border-gold/45">
+              <GeminiSparkIcon size={13} tone="gold" />
+              <Text className="text-gold font-montserrat-bold text-[11px] ml-1.5">
+                Autocompleta con IA
+              </Text>
+            </View>
           </View>
 
           <View className="rounded-[24px] bg-[#141319] border border-white/10 overflow-hidden mb-5">
