@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { resolveKnownTripPreferences } from '../../../../core/trip/utils/tripPreferences';
 import { TripOfferTheme } from '../theme/tripOfferTheme';
 
 export interface PassengerRowProps {
@@ -22,44 +23,10 @@ export interface PassengerRowProps {
   onChat: () => void;
 }
 
-const getPreferenceIcon = (pref: string): keyof typeof Ionicons.glyphMap => {
-  const lower = pref.toLowerCase();
-  if (
-    lower.includes('aire') ||
-    lower.includes('clima') ||
-    lower.includes('temp') ||
-    lower.includes('frio') ||
-    lower.includes('calor')
-  ) {
-    return 'snow-outline';
-  }
-  if (
-    lower.includes('silencio') ||
-    lower.includes('quiet') ||
-    lower.includes('tranquil')
-  ) {
-    return 'volume-mute-outline';
-  }
-  if (
-    lower.includes('música') ||
-    lower.includes('musica') ||
-    lower.includes('radio')
-  ) {
-    return 'musical-notes-outline';
-  }
-  if (lower.includes('convers') || lower.includes('charla')) {
-    return 'chatbubbles-outline';
-  }
-  if (lower.includes('equipaje') || lower.includes('valija') || lower.includes('maleta')) {
-    return 'briefcase-outline';
-  }
-  return 'sparkles-outline';
-};
-
 /**
  * Fila unificada de Pasajero para el Cockpit de Conducción:
  * - Avatar con monograma y borde de acento
- * - Nombre, rating tabular y chips sutiles de vidrio (VIP, equipaje, confort)
+ * - Nombre, rating tabular y chips sutiles de vidrio (VIP, preferencias conocidas)
  * - Botones circulares con target táctil >= 44x44 (Llamar, Chat con badge)
  */
 export const PassengerRow: React.FC<PassengerRowProps> = React.memo(({
@@ -74,6 +41,7 @@ export const PassengerRow: React.FC<PassengerRowProps> = React.memo(({
   onCall,
   onChat,
 }) => {
+  const knownPreferences = resolveKnownTripPreferences(preferences);
   return (
     <View style={styles.container}>
       {/* Información de Pasajero */}
@@ -130,8 +98,8 @@ export const PassengerRow: React.FC<PassengerRowProps> = React.memo(({
           </View>
         </View>
 
-        {/* Chips de Vidrio (Preferencias / VIP / Equipaje) */}
-        {(isVip || preferences.length > 0) && (
+        {/* Chips de Vidrio (Preferencias / VIP) */}
+        {(isVip || knownPreferences.length > 0) && (
           <View style={styles.chipsContainer}>
             {isVip && (
               <View
@@ -148,28 +116,36 @@ export const PassengerRow: React.FC<PassengerRowProps> = React.memo(({
               </View>
             )}
 
-            {preferences.slice(0, 3).map((pref, idx) => (
-              <View
-                key={`${pref}-${idx}`}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: theme.innerSurfaceBg,
-                    borderColor: theme.innerSurfaceBorder,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={getPreferenceIcon(pref)}
-                  size={10}
-                  color={theme.textMuted}
-                  style={{ marginRight: 4 }}
-                />
-                <Text style={[styles.chipText, { color: theme.textSecondary }]}>
-                  {pref}
-                </Text>
-              </View>
-            ))}
+            {knownPreferences.map((pref) => {
+              const isHighlighted = pref.emphasis === 'highlight' || pref.emphasis === 'accent';
+              return (
+                <View
+                  key={pref.code}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor: isHighlighted ? theme.accentSoft : theme.innerSurfaceBg,
+                      borderColor: isHighlighted ? theme.accentBorder : theme.innerSurfaceBorder,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name={pref.icon}
+                    size={11}
+                    color={isHighlighted ? theme.accent : theme.textMuted}
+                    style={{ marginRight: 4 }}
+                  />
+                  <Text
+                    style={[
+                      styles.chipText,
+                      { color: isHighlighted ? theme.accent : theme.textSecondary },
+                    ]}
+                  >
+                    {pref.label}
+                  </Text>
+                </View>
+              );
+            })}
           </View>
         )}
       </View>

@@ -51,6 +51,34 @@ function parseNonEmptyString(value: unknown): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+function parseStringArray(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value
+      .filter((item): item is string => typeof item === 'string')
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
+  }
+
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+      try {
+        const parsed: unknown = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          return parsed
+            .filter((item): item is string => typeof item === 'string')
+            .map((item) => item.trim())
+            .filter((item) => item.length > 0);
+        }
+      } catch {
+        return [];
+      }
+    }
+  }
+
+  return [];
+}
+
 /**
  * Valida y parsea el payload data-only de una oferta recibida por push.
  * Retorna null si no es una oferta válida o si ya expiró según expiresAt.
@@ -172,7 +200,7 @@ export function parsePushTripOffer(
       rating: passengerRating,
       category:
         (passengerObj ? parseNonEmptyString(passengerObj.category) : null) ?? 'Black',
-      preferences: [],
+      preferences: parseStringArray(passengerObj?.preferences ?? rawData.preferences),
     },
   };
 }

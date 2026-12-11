@@ -21,6 +21,7 @@ import { MetallicDivider } from '../ui/MetallicDivider';
 import { MineralSurface } from '../ui/MineralSurface';
 import { VisualGradient } from '../ui/VisualGradient';
 import { SlideToComplete } from './ui/SlideToComplete';
+import { TripPreferencesRow } from './ui/TripPreferencesRow';
 import { getTripOfferTheme } from './theme/tripOfferTheme';
 
 export type RideCardStatus =
@@ -140,59 +141,63 @@ export const PassengerProfileRow: React.FC<PassengerProfileRowProps> = ({
   };
 
   return (
-    <View className="flex-row items-center justify-between">
-      <View className="flex-row items-center flex-1 mr-3">
-        <View className="mr-3">
-          <MetallicAvatarRing size={48} active={true}>
-            <Text className="font-montserrat-bold text-base text-platinum">{avatarLetter}</Text>
-          </MetallicAvatarRing>
-        </View>
+    <View>
+      <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center flex-1 mr-3">
+          <View className="mr-3">
+            <MetallicAvatarRing size={48} active={true}>
+              <Text className="font-montserrat-bold text-base text-platinum">{avatarLetter}</Text>
+            </MetallicAvatarRing>
+          </View>
 
-        <View className="flex-1">
-          <Text numberOfLines={1} className="font-montserrat-bold text-[17px] text-platinum">
-            {name}
-          </Text>
-          <View className="flex-row items-center mt-0.5">
-            <Ionicons name="star" size={12} color={THEME_COLORS.gold} />
-            <Text
-              className="font-montserrat-semibold text-xs text-gold ml-1"
-              style={{ fontVariant: ['tabular-nums'] }}
-            >
-              {rating}
+          <View className="flex-1">
+            <Text numberOfLines={1} className="font-montserrat-bold text-[17px] text-platinum">
+              {name}
             </Text>
-            <Text numberOfLines={1} className="font-montserrat text-xs text-ash ml-1.5 flex-1">
-              · {preferences.length > 0 ? preferences.slice(0, 2).join(', ') : 'Pasajero VIP'}
-            </Text>
+            <View className="flex-row items-center mt-0.5">
+              <Ionicons name="star" size={12} color={THEME_COLORS.gold} />
+              <Text
+                className="font-montserrat-semibold text-xs text-gold ml-1"
+                style={{ fontVariant: ['tabular-nums'] }}
+              >
+                {rating}
+              </Text>
+              <Text numberOfLines={1} className="font-montserrat text-xs text-ash ml-1.5 flex-1">
+                · Pasajero VIP
+              </Text>
+            </View>
           </View>
         </View>
-      </View>
 
-      <View className="flex-row items-center gap-2.5">
-        {onChat && (
+        <View className="flex-row items-center gap-2.5">
+          {onChat && (
+            <TouchableOpacity
+              onPress={handleChat}
+              activeOpacity={0.75}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+              accessibilityRole="button"
+              accessibilityLabel="Chatear con el pasajero"
+              className="w-11 h-11 rounded-full bg-field border border-charcoal items-center justify-center active:opacity-80"
+            >
+              <Ionicons name="chatbubble-outline" size={18} color={THEME_COLORS.platinum} />
+            </TouchableOpacity>
+          )}
+
           <TouchableOpacity
-            onPress={handleChat}
-            activeOpacity={0.75}
+            onPress={handleCall}
+            activeOpacity={0.8}
             hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             accessibilityRole="button"
-            accessibilityLabel="Chatear con el pasajero"
-            className="w-11 h-11 rounded-full bg-field border border-charcoal items-center justify-center active:opacity-80"
+            accessibilityLabel="Llamar al pasajero"
+            className="w-11 h-11 rounded-full bg-gold items-center justify-center overflow-hidden active:opacity-85"
           >
-            <Ionicons name="chatbubble-outline" size={18} color={THEME_COLORS.platinum} />
+            <VisualGradient tone="electrum" />
+            <Ionicons name="call-outline" size={18} color={THEME_COLORS.obsidian} />
           </TouchableOpacity>
-        )}
-
-        <TouchableOpacity
-          onPress={handleCall}
-          activeOpacity={0.8}
-          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-          accessibilityRole="button"
-          accessibilityLabel="Llamar al pasajero"
-          className="w-11 h-11 rounded-full bg-gold items-center justify-center overflow-hidden active:opacity-85"
-        >
-          <VisualGradient tone="electrum" />
-          <Ionicons name="call-outline" size={18} color={THEME_COLORS.obsidian} />
-        </TouchableOpacity>
+        </View>
       </View>
+
+      <TripPreferencesRow preferences={preferences} variant="detail" className="mt-2.5" />
     </View>
   );
 };

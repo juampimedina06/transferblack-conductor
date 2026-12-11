@@ -18,8 +18,28 @@ export const syncActiveTripState = async (): Promise<void> => {
         if (freshTrip.status === 'cancelled') {
           useDriverTripStore.getState().setActiveTrip(null);
         } else {
+          const resolvedPreferences =
+            Array.isArray(freshTrip.preferences) && freshTrip.preferences.length > 0
+              ? freshTrip.preferences
+              : currentActive?.id === activeSummary.id
+                ? (currentActive.passenger?.preferences ?? currentActive.preferences ?? [])
+                : [];
+
           useDriverTripStore.getState().setActiveTrip({
             ...freshTrip,
+            preferences: resolvedPreferences,
+            ...(freshTrip.passenger
+              ? {
+                  passenger: {
+                    ...freshTrip.passenger,
+                    preferences:
+                      Array.isArray(freshTrip.passenger.preferences) &&
+                      freshTrip.passenger.preferences.length > 0
+                        ? freshTrip.passenger.preferences
+                        : resolvedPreferences,
+                  },
+                }
+              : {}),
             stops: activeSummary.stops?.length
               ? activeSummary.stops
               : freshTrip.stops ?? [],
