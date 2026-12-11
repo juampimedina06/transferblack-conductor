@@ -1,11 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DocumentType, useOnboardingStore } from '../../presentation/onboarding/store/useOnboardingStore';
 import { useOnboardingMutations, useDraftDocuments } from '../../presentation/onboarding/hooks/useOnboardingMutations';
+import { useAiDocumentConsent } from '../../presentation/onboarding/hooks/useAiDocumentConsent';
 import { DocumentItem } from '../../presentation/onboarding/components/DocumentItem';
+import { AiAssistantToggleCard } from '../../presentation/onboarding/components/AiAssistantToggleCard';
+import { AiDocumentConsentModal } from '../../presentation/onboarding/components/AiDocumentConsentModal';
 import { DOCUMENT_CATALOG } from '../../presentation/onboarding/constants/documentCatalog';
 import { documentMetadataSchema } from '../../presentation/onboarding/schemas/onboarding.schema';
 import { AmbientGlow } from '../../presentation/components/ui/AmbientGlow';
@@ -33,6 +36,13 @@ export default function DocumentsScreen() {
   const { documents, vehicleData, resetOnboarding } = useOnboardingStore();
   const { submitApplication } = useOnboardingMutations();
   const { isFetching: isFetchingDrafts, refetch: refetchDrafts } = useDraftDocuments();
+  const {
+    decision: aiConsentDecision,
+    isSaving: isSavingAiConsent,
+    acceptAiConsent,
+    declineAiConsent,
+  } = useAiDocumentConsent();
+  const [isAiConsentOpen, setIsAiConsentOpen] = useState(false);
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -230,20 +240,19 @@ export default function DocumentsScreen() {
           </Text>
         </View>
 
-        {/* Banner de verificación asistida con IA */}
-        <View className="rounded-3xl bg-surface border border-charcoal p-5 mb-5 flex-row items-center overflow-hidden">
-          <View className="h-14 w-14 rounded-2xl bg-field border border-gold/30 items-center justify-center mr-4">
-            <Ionicons name="sparkles" size={26} color={THEME_COLORS.gold} />
-          </View>
-          <View className="flex-1">
-            <Text className="text-gold font-montserrat-semibold text-[11px] uppercase tracking-widest mb-1">
-              Verificación asistida con IA
-            </Text>
-            <Text className="text-platinum font-montserrat-semibold text-sm leading-5">
-              Detectamos calidad al instante y completamos fechas por vos
-            </Text>
-          </View>
-        </View>
+        {/* Switch explícito de Autocompletado con IA */}
+        <AiAssistantToggleCard
+          decision={aiConsentDecision}
+          isSaving={isSavingAiConsent}
+          onToggle={(nextEnabled) => {
+            if (nextEnabled) {
+              setIsAiConsentOpen(true);
+            } else {
+              void declineAiConsent();
+            }
+          }}
+          onPressDetails={() => setIsAiConsentOpen(true)}
+        />
 
         {/* Progress Card */}
         <View className="rounded-3xl p-4 mb-5 bg-surface border border-charcoal">
@@ -335,6 +344,20 @@ export default function DocumentsScreen() {
           onPress={handleSubmit}
         />
       </View>
+
+      <AiDocumentConsentModal
+        visible={isAiConsentOpen}
+        isSaving={isSavingAiConsent}
+        onClose={() => setIsAiConsentOpen(false)}
+        onAccept={async () => {
+          await acceptAiConsent();
+          setIsAiConsentOpen(false);
+        }}
+        onDecline={async () => {
+          await declineAiConsent();
+          setIsAiConsentOpen(false);
+        }}
+      />
     </SafeAreaView>
   );
 }

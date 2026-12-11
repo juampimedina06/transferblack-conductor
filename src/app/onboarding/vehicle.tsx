@@ -83,6 +83,8 @@ export default function VehicleScreen() {
 
   const [isModelPickerVisible, setIsModelPickerVisible] = useState(false);
   const [isManualModelEntry, setIsManualModelEntry] = useState(false);
+  const lastAppliedTitleFileRef = React.useRef<string | null>(null);
+  const lastAppliedItvFileRef = React.useRef<string | null>(null);
 
   const brandRef = React.useRef<any>(null);
   const modelRef = React.useRef<any>(null);
@@ -93,6 +95,7 @@ export default function VehicleScreen() {
     handleSubmit,
     reset,
     setValue,
+    getValues,
     formState: { errors, isDirty },
   } = useForm<z.input<typeof vehicleSchema>, any, VehicleFormData>({
     resolver: zodResolver(vehicleSchema),
@@ -117,6 +120,115 @@ export default function VehicleScreen() {
       reset(vehicleData);
     }
   }, [isHydrated, vehicleData, isDirty, reset]);
+
+  // Autocompleta patente, año, chasis (VIN), motor (y marca/modelo si estaban vacíos) al analizar Título o ITV con IA
+  const vehicleTitleDoc = documents.vehicle_title;
+  const itvDoc = documents.itv;
+
+  React.useEffect(() => {
+    const analysis = vehicleTitleDoc?.aiAnalysis;
+    const filePath = vehicleTitleDoc?.filePath;
+    if (
+      !filePath ||
+      !analysis ||
+      analysis.status !== 'analyzed' ||
+      lastAppliedTitleFileRef.current === filePath
+    ) {
+      return;
+    }
+
+    lastAppliedTitleFileRef.current = filePath;
+    const extracted = analysis.extractedData;
+    const raw = (extracted.raw ?? {}) as Record<string, unknown>;
+    const currentValues = getValues();
+
+    const rawPlate =
+      extracted.plateNumber || (typeof raw.plate === 'string' ? raw.plate : null);
+    if (rawPlate && rawPlate.trim().length > 0) {
+      setValue('plate', formatArgentinePlate(rawPlate), {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+    }
+
+    const rawYear = typeof raw.year === 'number' ? raw.year : Number(raw.year);
+    if (
+      Number.isInteger(rawYear) &&
+      YEAR_OPTIONS.some((opt) => opt.value === rawYear)
+    ) {
+      setValue('year', rawYear, { shouldValidate: true, shouldDirty: true });
+    }
+
+    const rawChassis =
+      extracted.chassisNumber ||
+      (typeof raw.chassisNumber === 'string' ? raw.chassisNumber : null);
+    if (rawChassis && rawChassis.trim().length > 0) {
+      setValue('chassisNumber', rawChassis.trim().toUpperCase(), {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+    }
+
+    const rawEngine =
+      extracted.engineNumber ||
+      (typeof raw.engineNumber === 'string' ? raw.engineNumber : null);
+    if (rawEngine && rawEngine.trim().length > 0) {
+      setValue('engineNumber', rawEngine.trim().toUpperCase(), {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+    }
+
+    const rawBrand = typeof raw.brand === 'string' ? raw.brand.trim() : '';
+    const rawModel = typeof raw.model === 'string' ? raw.model.trim() : '';
+    if ((!currentValues.brand || !currentValues.model) && rawBrand && rawModel) {
+      const catalogMatch = findCatalogModel(rawBrand, rawModel, catalogModels);
+      if (catalogMatch) {
+        setValue('brand', catalogMatch.brand, { shouldValidate: true, shouldDirty: true });
+        setValue('model', catalogMatch.model, { shouldValidate: true, shouldDirty: true });
+        setValue('vehicleType', catalogMatch.vehicleType, {
+          shouldValidate: true,
+          shouldDirty: true,
+        });
+        setValue('seatCount', catalogMatch.defaultSeats, {
+          shouldValidate: true,
+          shouldDirty: true,
+        });
+        setValue('catalogSlug', catalogMatch.slug, { shouldDirty: true });
+      }
+    }
+  }, [vehicleTitleDoc?.filePath, vehicleTitleDoc?.aiAnalysis, catalogModels, getValues, setValue]);
+
+  React.useEffect(() => {
+    const analysis = itvDoc?.aiAnalysis;
+    const filePath = itvDoc?.filePath;
+    if (
+      !filePath ||
+      !analysis ||
+      analysis.status !== 'analyzed' ||
+      lastAppliedItvFileRef.current === filePath
+    ) {
+      return;
+    }
+
+    lastAppliedItvFileRef.current = filePath;
+    const extracted = analysis.extractedData;
+    const raw = (extracted.raw ?? {}) as Record<string, unknown>;
+    const currentPlate = getValues('plate');
+    const rawPlate =
+      extracted.plateNumber || (typeof raw.plate === 'string' ? raw.plate : null);
+
+    if (!currentPlate && rawPlate && rawPlate.trim().length > 0) {
+      setValue('plate', formatArgentinePlate(rawPlate), {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+    }
+  }, [itvDoc?.filePath, itvDoc?.aiAnalysis, getValues, setValue]);
+
+  const aiAutoFilledVehicle =
+    vehicleTitleDoc?.aiAnalysis?.status === 'analyzed' ||
+    itvDoc?.aiAnalysis?.status === 'analyzed';
 
   const watchedBrand = useWatch({ control, name: 'brand' });
   const watchedModel = useWatch({ control, name: 'model' });
@@ -475,10 +587,46 @@ export default function VehicleScreen() {
             )}
           />
 
-          {/* Sección 2: Identificación y Capacidad */}
-          <Text className="text-xs font-montserrat-semibold text-ash uppercase tracking-widest mb-4">
+          {/* Sección 2: Documentos del Vehículo (primero para autocompletar patente, año, chasis y motor con IA) */}
+          <View className="mt-1 mb-3">
+            <View className="flex-row items-center justify-between mb-1.5">
+              <Text className="text-xs font-montserrat-semibold text-ash uppercase tracking-widest">
+                DOCUMENTACIÓN DEL VEHÍCULO
+              </Text>
+              <View className="flex-row items-center px-2.5 py-0.5 rounded-full bg-gold/15 border border-gold/35">
+                <Ionicons name="sparkles" size={11} color={THEME_COLORS.gold} />
+                <Text className="text-gold font-montserrat-bold text-[10px] uppercase tracking-wider ml-1">
+                  Autocompleta con IA
+                </Text>
+              </View>
+            </View>
+            <Text className="text-ash font-montserrat text-xs leading-5">
+              Subí el Título o Cédula primero para completar automáticamente la patente, el año, el chasis (VIN) y el número de motor.
+            </Text>
+          </View>
+
+          <DocumentItem
+            type="vehicle_title"
+            stepIndex={1}
+            totalSteps={2}
+            isNextSuggested={documents.vehicle_title.uploadStatus !== 'uploaded'}
+          />
+
+          <DocumentItem type="itv" stepIndex={2} totalSteps={2} />
+
+          {/* Sección 3: Identificación y Capacidad */}
+          <Text className="text-xs font-montserrat-semibold text-ash uppercase tracking-widest mt-4 mb-3">
             IDENTIFICACIÓN Y CAPACIDAD
           </Text>
+
+          {aiAutoFilledVehicle && (
+            <View className="flex-row items-center bg-success/10 border border-success/30 rounded-2xl px-3.5 py-2.5 mb-4">
+              <Ionicons name="sparkles" size={15} color={THEME_COLORS.success} />
+              <Text className="text-success font-montserrat-semibold text-xs ml-2 flex-1 leading-4">
+                Datos completados automáticamente desde tu documento — verificá que sean correctos (podés editarlos).
+              </Text>
+            </View>
+          )}
 
           <View className="flex-row gap-3">
             <View className="flex-1">
@@ -598,20 +746,6 @@ export default function VehicleScreen() {
               />
             )}
           />
-
-          {/* Sección 4: Documentos del Vehículo */}
-          <View className="mt-4 mb-3">
-            <Text className="text-xs font-montserrat-semibold text-ash uppercase tracking-widest mb-1.5">
-              DOCUMENTACIÓN DEL VEHÍCULO
-            </Text>
-            <Text className="text-ash font-montserrat text-xs leading-5">
-              Subí el título de propiedad y la constancia de ITV/RTO obligatorios de tu unidad.
-            </Text>
-          </View>
-
-          <DocumentItem type="vehicle_title" stepIndex={1} totalSteps={2} />
-
-          <DocumentItem type="itv" stepIndex={2} totalSteps={2} />
         </ScrollView>
 
         {/* Sticky Action Footer */}

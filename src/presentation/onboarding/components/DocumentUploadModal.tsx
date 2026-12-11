@@ -45,6 +45,7 @@ import {
   QUALITY_ISSUE_LABELS,
 } from '../types/documentAi.types';
 import { AiDocumentConsentModal } from './AiDocumentConsentModal';
+import { AiAssistantToggleCard } from './AiAssistantToggleCard';
 
 const MAX_DOCUMENT_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -710,27 +711,24 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               </View>
             ) : null}
 
-            {/* Aviso transparente de uso de IA */}
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => {
+            {/* Control explícito de uso de IA (ON / OFF + acuerdo) */}
+            <AiAssistantToggleCard
+              compact
+              decision={aiConsentDecision}
+              isSaving={isSavingAiConsent}
+              onToggle={(nextEnabled) => {
+                if (nextEnabled) {
+                  setPendingSourceAction(null);
+                  setIsAiConsentOpen(true);
+                } else {
+                  void declineAiConsent();
+                }
+              }}
+              onPressDetails={() => {
                 setPendingSourceAction(null);
                 setIsAiConsentOpen(true);
               }}
-              className="rounded-2xl px-4 py-3 mb-4 bg-[#16151D] border border-gold/30 flex-row items-center justify-between"
-              accessibilityRole="button"
-              accessibilityLabel="Ver información y acuerdo de lectura con IA"
-            >
-              <View className="flex-row items-center flex-1 pr-2">
-                <Ionicons name="sparkles" size={16} color={THEME_COLORS.gold} />
-                <Text className="text-platinum/90 font-montserrat text-xs ml-2.5 flex-1 leading-4">
-                  {aiConsentDecision === 'declined'
-                    ? 'Lectura con IA desactivada (carga manual). Tocá para activarla.'
-                    : 'Asistente con IA: al subir el archivo verificamos nitidez y completamos los datos por vos.'}
-                </Text>
-              </View>
-              <Ionicons name="information-circle-outline" size={17} color={THEME_COLORS.gold} />
-            </TouchableOpacity>
+            />
 
             {/* Guía rápida */}
             <View className="rounded-3xl p-4 mb-6 bg-surface border border-charcoal">

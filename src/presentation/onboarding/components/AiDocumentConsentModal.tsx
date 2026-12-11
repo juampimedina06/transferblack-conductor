@@ -39,10 +39,10 @@ export const AiDocumentConsentModal: React.FC<AiDocumentConsentModalProps> = ({
               <Ionicons name="sparkles" size={26} color={THEME_COLORS.gold} />
             </View>
             <Text className="text-platinum font-display text-[22px] text-center tracking-tight">
-              Lectura inteligente con IA
+              ¿Querés usar la IA para tus documentos?
             </Text>
             <Text className="text-ash font-montserrat text-[13px] text-center leading-5 mt-1.5 px-2">
-              Usamos inteligencia artificial para ayudarte a cargar tu documentación más rápido y sin rechazos.
+              Elegí si querés que nuestra inteligencia artificial lea tus fotos y complete los datos por vos, o si preferís cargar todo a mano.
             </Text>
           </View>
 
@@ -134,25 +134,25 @@ export const AiDocumentConsentModal: React.FC<AiDocumentConsentModalProps> = ({
               <ActivityIndicator color={THEME_COLORS.obsidian} />
             ) : (
               <Text className="text-obsidian font-montserrat-bold text-[15px]">
-                Aceptar y usar lectura con IA
+                Sí, activar asistente con IA
               </Text>
             )}
           </TouchableOpacity>
 
-          {/* Opción manual sin bloqueo */}
+          {/* Opción manual clara y sin bloqueo */}
           <TouchableOpacity
             onPress={() => {
               void Haptics.selectionAsync();
               onDecline();
             }}
             disabled={isSaving}
-            activeOpacity={0.75}
-            className="w-full py-3.5 mt-1 items-center justify-center"
+            activeOpacity={0.8}
+            className="w-full h-12 rounded-full border border-white/15 bg-[#1C1B22] mt-3 items-center justify-center"
             accessibilityRole="button"
-            accessibilityLabel="Continuar cargando documentos manualmente sin IA"
+            accessibilityLabel="No usar inteligencia artificial y cargar documentos manualmente"
           >
-            <Text className="text-ash font-montserrat-semibold text-[13px]">
-              Continuar sin IA (carga manual)
+            <Text className="text-platinum font-montserrat-semibold text-[13px]">
+              No, prefiero cargar todo a mano
             </Text>
           </TouchableOpacity>
         </View>

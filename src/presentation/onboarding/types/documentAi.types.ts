@@ -32,6 +32,8 @@ export interface DocumentAiExtractedData {
   expiresAt: string | null;
   licenseCategory: string | null;
   plateNumber: string | null;
+  chassisNumber?: string | null;
+  engineNumber?: string | null;
   raw: Record<string, unknown> | null;
 }
 
