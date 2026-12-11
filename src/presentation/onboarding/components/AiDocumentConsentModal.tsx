@@ -3,6 +3,7 @@ import { ActivityIndicator, Modal, Text, TouchableOpacity, View } from 'react-na
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { THEME_COLORS } from '../../../core/constants/theme';
+import { DRIVER_PRIVACY_URL, openLegalUrl } from '../../../core/legal/constants/legalUrls.constants';
 
 interface AiDocumentConsentModalProps {
   visible: boolean;
@@ -102,6 +103,20 @@ export const AiDocumentConsentModal: React.FC<AiDocumentConsentModalProps> = ({
               </View>
             </View>
           </View>
+
+          {/* Enlace directo a la sección de IA en Política de Privacidad */}
+          <TouchableOpacity
+            onPress={() => void openLegalUrl(`${DRIVER_PRIVACY_URL}#procesamiento-ia`)}
+            activeOpacity={0.75}
+            className="flex-row items-center justify-center mb-4 py-1"
+            accessibilityRole="link"
+            accessibilityLabel="Ver política de privacidad y derechos sobre procesamiento con IA"
+          >
+            <Ionicons name="open-outline" size={14} color={THEME_COLORS.gold} />
+            <Text className="text-gold font-montserrat-semibold text-xs underline ml-1.5">
+              Ver política de privacidad y tus derechos (Ley 25.326)
+            </Text>
+          </TouchableOpacity>
 
           {/* CTA principal */}
           <TouchableOpacity
