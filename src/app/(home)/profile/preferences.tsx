@@ -20,6 +20,7 @@ import {
 } from '@/presentation/driver/hooks/useDriverPreferences';
 import { showBannerNotification } from '@/presentation/notifications/store/useBannerNotificationStore';
 import { CircleIconButton } from '@/presentation/components/ui/CircleIconButton';
+import { MetallicDivider } from '@/presentation/components/ui/MetallicDivider';
 import { MineralSurface } from '@/presentation/components/ui/MineralSurface';
 import { SkeletonBox } from '@/presentation/components/ui/SkeletonBox';
 import { StatusPill } from '@/presentation/components/ui/StatusPill';
@@ -28,7 +29,6 @@ interface PreferenceOptionItem {
   value: PassengerGenderPreference;
   label: string;
   description: string;
-  icon: keyof typeof Ionicons.glyphMap;
 }
 
 const PASSENGER_GENDER_OPTIONS: PreferenceOptionItem[] = [
@@ -36,25 +36,21 @@ const PASSENGER_GENDER_OPTIONS: PreferenceOptionItem[] = [
     value: null,
     label: 'Sin preferencia',
     description: 'Recibís viajes de todos los pasajeros disponibles.',
-    icon: 'people-outline',
   },
   {
     value: 'FEMENINO',
     label: 'Solo pasajeras mujeres',
-    description: 'Recibís únicamente viajes de pasajeras con género femenino.',
-    icon: 'female',
+    description: 'Únicamente pasajeras que declararon género femenino.',
   },
   {
     value: 'MASCULINO',
     label: 'Solo pasajeros hombres',
-    description: 'Recibís únicamente viajes de pasajeros con género masculino.',
-    icon: 'male',
+    description: 'Únicamente pasajeros que declararon género masculino.',
   },
   {
     value: 'OTRO',
     label: 'Solo pasajeros de género otro',
-    description: 'Recibís únicamente viajes de pasajeros que declararon género otro.',
-    icon: 'person-outline',
+    description: 'Únicamente pasajeros que declararon género otro.',
   },
 ];
 
@@ -131,7 +127,7 @@ export default function DriverPreferencesScreen(): React.JSX.Element {
 
       <ScrollView
         className="flex-1 px-5"
-        contentContainerStyle={{ paddingTop: 12, paddingBottom: 36 }}
+        contentContainerStyle={{ paddingTop: 14, paddingBottom: 36 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -144,45 +140,28 @@ export default function DriverPreferencesScreen(): React.JSX.Element {
           />
         }
       >
-        {/* Aclaración visible sobre menor volumen de viajes */}
-        <MineralSurface tone="surface" accent="gold" className="rounded-3xl p-4 mb-5">
-          <View className="flex-row items-start">
-            <View className="w-10 h-10 rounded-2xl bg-field border border-gold/40 items-center justify-center mr-3 mt-0.5">
-              <Ionicons name="shield-checkmark-outline" size={20} color={THEME_COLORS.gold} />
-            </View>
-            <View className="flex-1">
-              <View className="flex-row items-center justify-between mb-1">
-                <Text className="text-gold font-montserrat-bold text-xs uppercase tracking-[1px]">
-                  Preferencia de seguridad
-                </Text>
-                <StatusPill
-                  label={currentPreference ? 'FILTRO ACTIVO' : 'SIN FILTRO'}
-                  variant={currentPreference ? 'amber' : 'emerald'}
-                  className="px-2.5 py-0.5"
-                />
-              </View>
-              <Text className="text-platinum/90 font-montserrat text-xs leading-5">
-                Vas a recibir menos viajes. A los pasajeros que no declararon su género no se les
-                ofrecerán tus viajes.
-              </Text>
-            </View>
-          </View>
-        </MineralSurface>
-
-        <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.5px] mb-3 px-1">
-          GÉNERO DE PASAJEROS QUE ACEPTÁS
-        </Text>
+        {/* Cabecera de sección + estado */}
+        <View className="flex-row items-center justify-between mb-3 px-1">
+          <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.5px]">
+            GÉNERO DE PASAJEROS
+          </Text>
+          <StatusPill
+            label={currentPreference ? 'FILTRO ACTIVO' : 'SIN FILTRO'}
+            variant={currentPreference ? 'amber' : 'rhodium'}
+            className="px-2.5 py-0.5"
+          />
+        </View>
 
         {isLoading && !data ? (
-          <View className="gap-3">
+          <MineralSurface tone="surface" accent="rhodium" className="rounded-3xl p-4 gap-4">
             {[0, 1, 2, 3].map((idx) => (
-              <SkeletonBox key={idx} className="h-20 w-full rounded-3xl" />
+              <SkeletonBox key={idx} className="h-12 w-full rounded-xl" />
             ))}
-          </View>
+          </MineralSurface>
         ) : error && !data ? (
           <MineralSurface tone="garnet" accent="rhodium" className="rounded-3xl p-5">
             <View className="flex-row items-center mb-2">
-              <Ionicons name="alert-circle" size={20} color={THEME_COLORS.danger} />
+              <Ionicons name="alert-circle" size={18} color={THEME_COLORS.danger} />
               <Text className="text-danger font-montserrat-bold text-sm ml-2">
                 No pudimos cargar tus preferencias
               </Text>
@@ -202,76 +181,62 @@ export default function DriverPreferencesScreen(): React.JSX.Element {
             </TouchableOpacity>
           </MineralSurface>
         ) : (
-          <View className="gap-3">
-            {PASSENGER_GENDER_OPTIONS.map((option) => {
+          <MineralSurface tone="surface" accent="rhodium" className="rounded-3xl overflow-hidden">
+            {PASSENGER_GENDER_OPTIONS.map((option, index) => {
               const isSelected = currentPreference === option.value;
+              const isLast = index === PASSENGER_GENDER_OPTIONS.length - 1;
               return (
-                <TouchableOpacity
-                  key={option.value ?? 'NONE'}
-                  activeOpacity={0.85}
-                  disabled={updateMutation.isPending}
-                  onPress={() => handleSelectPreference(option.value)}
-                  accessibilityRole="radio"
-                  accessibilityState={{
-                    selected: isSelected,
-                    checked: isSelected,
-                    disabled: updateMutation.isPending,
-                  }}
-                  accessibilityLabel={`${option.label}: ${option.description}`}
-                >
-                  <MineralSurface
-                    tone={isSelected ? 'benefit' : 'surface'}
-                    accent={isSelected ? 'gold' : 'rhodium'}
-                    className={`rounded-3xl p-4 flex-row items-center justify-between ${
-                      isSelected ? 'border-gold/70' : ''
-                    }`}
+                <View key={option.value ?? 'NONE'}>
+                  <TouchableOpacity
+                    activeOpacity={0.75}
+                    disabled={updateMutation.isPending}
+                    onPress={() => handleSelectPreference(option.value)}
+                    accessibilityRole="radio"
+                    accessibilityState={{
+                      selected: isSelected,
+                      checked: isSelected,
+                      disabled: updateMutation.isPending,
+                    }}
+                    accessibilityLabel={`${option.label}: ${option.description}`}
+                    className="px-5 py-4 flex-row items-center justify-between min-h-[68px]"
                   >
-                    <View className="flex-row items-center flex-1 mr-3">
-                      <View
-                        className={`w-11 h-11 rounded-2xl items-center justify-center mr-3.5 border ${
-                          isSelected
-                            ? 'bg-warning-surface border-gold/60'
-                            : 'bg-field border-charcoal'
+                    <View className="flex-1 pr-4">
+                      <Text
+                        className={`font-montserrat-bold text-[15px] ${
+                          isSelected ? 'text-gold' : 'text-platinum'
                         }`}
                       >
-                        <Ionicons
-                          name={option.icon}
-                          size={20}
-                          color={isSelected ? THEME_COLORS.gold : THEME_COLORS.ash}
-                        />
-                      </View>
-                      <View className="flex-1">
-                        <Text
-                          className={`font-montserrat-bold text-[15px] ${
-                            isSelected ? 'text-gold' : 'text-platinum'
-                          }`}
-                        >
-                          {option.label}
-                        </Text>
-                        <Text className="text-ash font-montserrat text-xs mt-0.5 leading-4">
-                          {option.description}
-                        </Text>
-                      </View>
+                        {option.label}
+                      </Text>
+                      <Text className="text-ash font-montserrat text-xs mt-0.5 leading-4">
+                        {option.description}
+                      </Text>
                     </View>
 
-                    <View
-                      className={`w-6 h-6 rounded-full border-2 items-center justify-center ${
-                        isSelected ? 'border-gold bg-gold/15' : 'border-charcoal bg-field'
-                      }`}
-                    >
-                      {isSelected && <View className="w-2.5 h-2.5 rounded-full bg-gold" />}
-                    </View>
-                  </MineralSurface>
-                </TouchableOpacity>
+                    <Ionicons
+                      name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
+                      size={22}
+                      color={isSelected ? THEME_COLORS.gold : THEME_COLORS.charcoal}
+                    />
+                  </TouchableOpacity>
+                  {!isLast && <MetallicDivider tone="mineral" className="my-0 mx-5" />}
+                </View>
               );
             })}
-          </View>
+          </MineralSurface>
         )}
 
-        <Text className="text-ash-muted font-montserrat text-xs leading-5 mt-5 px-1">
-          Podés cambiar esta preferencia en cualquier momento. El filtro se aplica de inmediato en
-          el servidor sobre las próximas solicitudes de viaje.
-        </Text>
+        {/* Aclaración editorial limpia (sin tarjeta anidada ni ícono encapsulado) */}
+        <View className="mt-5 pl-3.5 border-l-2 border-gold/60">
+          <Text className="text-platinum/90 font-montserrat-medium text-xs leading-5">
+            Vas a recibir menos viajes. A los pasajeros que no declararon su género no se les
+            ofrecerán tus viajes.
+          </Text>
+          <Text className="text-ash-muted font-montserrat text-xs leading-5 mt-1.5">
+            Podés cambiar esta opción en cualquier momento; el servidor aplica el filtro sobre las
+            próximas solicitudes.
+          </Text>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
