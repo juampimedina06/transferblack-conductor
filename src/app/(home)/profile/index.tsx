@@ -502,72 +502,65 @@ export default function DriverProfileScreen() {
               <VehicleCard vehicle={vehicle} />
             </View>
 
-            {/* Grilla 2 columnas: Preferencias + Beneficios */}
-            <View className="flex-row gap-3 mb-3">
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={handlePreferencesPress}
-                accessibilityRole="button"
-                accessibilityLabel="Preferencias de viaje y género de pasajeros"
-                className="flex-1"
+            {/* Tarjeta Preferencias de seguridad y género de pasajeros */}
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={handlePreferencesPress}
+              accessibilityRole="button"
+              accessibilityLabel="Configurar preferencias de género de pasajeros"
+              className="mb-3"
+            >
+              <MineralSurface
+                tone="surface"
+                accent={activeGenderPref ? 'gold' : 'rhodium'}
+                className="rounded-3xl p-4"
               >
-                <MineralSurface
-                  tone="surface"
-                  accent={activeGenderPref ? 'gold' : 'rhodium'}
-                  className="flex-1 rounded-3xl p-4 justify-between min-h-[144px]"
-                >
-                  <View className="flex-row items-center justify-between">
-                    <Ionicons
-                      name="shield-checkmark-outline"
-                      size={20}
-                      color={activeGenderPref ? THEME_COLORS.gold : THEME_COLORS.ash}
-                    />
-                    <StatusPill
-                      label={genderPrefBadgeLabel}
-                      variant={activeGenderPref ? 'amber' : 'rhodium'}
-                      className="px-2.5 py-0.5"
-                    />
-                  </View>
+                <View className="flex-row items-center justify-between mb-2">
+                  <Ionicons
+                    name="shield-checkmark-outline"
+                    size={20}
+                    color={activeGenderPref ? THEME_COLORS.gold : THEME_COLORS.ash}
+                  />
+                  <StatusPill
+                    label={genderPrefBadgeLabel}
+                    variant={activeGenderPref ? 'amber' : 'rhodium'}
+                    className="px-2.5 py-0.5"
+                  />
+                </View>
+                <Text className="text-platinum font-montserrat-bold text-[15px]">
+                  Preferencias de viaje
+                </Text>
+                <Text className="text-ash font-montserrat text-xs mt-0.5 leading-4">
+                  Elegí por seguridad con qué género de pasajeros viajar
+                </Text>
+              </MineralSurface>
+            </TouchableOpacity>
 
-                  <View className="mt-4">
-                    <Text className="text-platinum font-montserrat-bold text-[15px]">
-                      Preferencias
-                    </Text>
-                    <Text className="text-ash font-montserrat text-xs mt-1 leading-4">
-                      Filtro de género y seguridad
-                    </Text>
-                  </View>
-                </MineralSurface>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={handleBenefitsPress}
-                accessibilityRole="button"
-                accessibilityLabel="Explorar beneficios y descuentos para conductores"
-                className="flex-1"
+            {/* Tarjeta Club de Beneficios para Conductores */}
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={handleBenefitsPress}
+              accessibilityRole="button"
+              accessibilityLabel="Explorar beneficios y descuentos para conductores"
+              className="mb-4"
+            >
+              <MineralSurface
+                tone="benefit"
+                accent="gold"
+                className="rounded-3xl p-4"
               >
-                <MineralSurface
-                  tone="surface"
-                  accent="rhodium"
-                  className="flex-1 rounded-3xl p-4 justify-between min-h-[144px]"
-                >
-                  <View className="flex-row items-center justify-between">
-                    <Ionicons name="gift-outline" size={20} color={THEME_COLORS.gold} />
-                    <StatusPill label="CLUB" variant="electrum" className="px-2.5 py-0.5" />
-                  </View>
-
-                  <View className="mt-4">
-                    <Text className="text-platinum font-montserrat-bold text-[15px]">
-                      Beneficios
-                    </Text>
-                    <Text className="text-ash font-montserrat text-xs mt-1 leading-4">
-                      Cupones y descuentos con QR
-                    </Text>
-                  </View>
-                </MineralSurface>
-              </TouchableOpacity>
-            </View>
+                <View className="flex-row items-center justify-between mb-2">
+                  <Ionicons name="gift-outline" size={20} color={THEME_COLORS.gold} />
+                  <StatusPill label="CLUB" variant="electrum" className="px-2.5 py-0.5" />
+                </View>
+                <Text className="text-platinum font-montserrat-bold text-[15px]">
+                  Beneficios y descuentos
+                </Text>
+                <Text className="text-ash font-montserrat text-xs mt-0.5 leading-4">
+                  Cupones exclusivos con código y QR en comercios adheridos
+                </Text>
+              </MineralSurface>
+            </TouchableOpacity>
 
             {/* Grilla 2 columnas: Alertas y ajustes + Soporte */}
             <View className="flex-row gap-3 mb-7">
