@@ -42,6 +42,7 @@ import {
   getPaymentMethodInfo,
   Trip,
 } from '../../../core/trip/interface/trip.interface';
+import { extractTripPreferences } from '../../../core/trip/utils/tripPreferences';
 import {
   completeTrip,
   driverArrived,
@@ -205,7 +206,7 @@ export const TripInProgressSheet: React.FC<TripInProgressSheetProps> = ({
   const passengerPhone = isThirdParty && rawThirdPartyPhone
     ? rawThirdPartyPhone
     : trip.passenger?.phone || '';
-  const preferences = trip.passenger?.preferences || [];
+  const preferences = extractTripPreferences(trip);
 
   const currentPin = state.pinDigits.join('');
   const isPinComplete = currentPin.length === 4;

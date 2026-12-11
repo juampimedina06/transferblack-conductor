@@ -29,6 +29,7 @@ import { MetallicDivider } from '../ui/MetallicDivider';
 import { MineralSurface } from '../ui/MineralSurface';
 import { StatusPill } from '../ui/StatusPill';
 import { AppleIntelligenceOfferAura } from './ui/AppleIntelligenceOfferAura';
+import { TripPreferencesRow } from './ui/TripPreferencesRow';
 
 export interface TripOfferCardProps {
   offer: TripOfferPayload;
@@ -396,40 +397,43 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
         </View>
 
         {/* 3. PASAJERO */}
-        <View className="flex-row items-center justify-between mb-5">
-          <View className="flex-row items-center flex-1 mr-2">
-            <View className="mr-3">
-              <MetallicAvatarRing size={44} active={true}>
-                <Text className="text-platinum font-montserrat-bold text-sm">
-                  {passengerInitial}
-                </Text>
-              </MetallicAvatarRing>
-            </View>
-            <View className="flex-1">
-              <Text
-                numberOfLines={1}
-                className="font-montserrat-bold text-[15px] text-platinum"
-              >
-                {passengerName}
-              </Text>
-              <View className="flex-row items-center mt-0.5">
-                <Ionicons name="star" size={12} color={THEME_COLORS.gold} />
-                <Text
-                  className="font-montserrat-semibold text-xs text-gold ml-1"
-                  style={{ fontVariant: ['tabular-nums'] }}
-                >
-                  {Number(ratingAvg).toFixed(1).replace('.', ',')}
-                </Text>
-                {passengerPreferences.length > 0 && (
-                  <Text numberOfLines={1} className="font-montserrat text-xs text-ash ml-1.5 flex-1">
-                    · {passengerPreferences.slice(0, 2).join(', ')}
+        <View className="mb-5">
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center flex-1 mr-2">
+              <View className="mr-3">
+                <MetallicAvatarRing size={44} active={true}>
+                  <Text className="text-platinum font-montserrat-bold text-sm">
+                    {passengerInitial}
                   </Text>
-                )}
+                </MetallicAvatarRing>
+              </View>
+              <View className="flex-1">
+                <Text
+                  numberOfLines={1}
+                  className="font-montserrat-bold text-[15px] text-platinum"
+                >
+                  {passengerName}
+                </Text>
+                <View className="flex-row items-center mt-0.5">
+                  <Ionicons name="star" size={12} color={THEME_COLORS.gold} />
+                  <Text
+                    className="font-montserrat-semibold text-xs text-gold ml-1"
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
+                    {Number(ratingAvg).toFixed(1).replace('.', ',')}
+                  </Text>
+                </View>
               </View>
             </View>
+
+            <StatusPill label={passengerBadgeLabel} variant="rhodium" />
           </View>
 
-          <StatusPill label={passengerBadgeLabel} variant="rhodium" />
+          <TripPreferencesRow
+            preferences={passengerPreferences}
+            variant="compact"
+            className="mt-2.5"
+          />
         </View>
 
         {/* 4. BOTONES INFERIORES: OMITIR + ACEPTAR VIAJE VIP */}

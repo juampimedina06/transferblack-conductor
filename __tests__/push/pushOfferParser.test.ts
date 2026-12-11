@@ -65,4 +65,35 @@ describe('Push Offer Parser & Expiration (TICKET-01)', () => {
     expect(isPushTripCancel(cancelPayload)).toBe(true);
     expect(isPushTripCancel({ type: 'other' })).toBe(false);
   });
+
+  it('extracts passenger.preferences from serialized JSON passenger payload and defaults to [] when absent', () => {
+    const pushWithPrefs = {
+      type: 'trip:offer',
+      offerId: 'offer-prefs-1',
+      tripId: 'trip-prefs-1',
+      expiresAt: '2026-10-06T10:00:25.000Z',
+      passenger: JSON.stringify({
+        fullName: 'Lucía Fernández',
+        rating: 4.9,
+        preferences: ['female_driver', 'pet', 'air_conditioning'],
+      }),
+    };
+
+    const parsedWithPrefs = parsePushTripOffer(pushWithPrefs, baseNow);
+    expect(parsedWithPrefs?.passenger.preferences).toEqual([
+      'female_driver',
+      'pet',
+      'air_conditioning',
+    ]);
+
+    const pushWithoutPrefs = {
+      type: 'trip:offer',
+      offerId: 'offer-prefs-2',
+      tripId: 'trip-prefs-2',
+      expiresAt: '2026-10-06T10:00:25.000Z',
+    };
+
+    const parsedWithoutPrefs = parsePushTripOffer(pushWithoutPrefs, baseNow);
+    expect(parsedWithoutPrefs?.passenger.preferences).toEqual([]);
+  });
 });

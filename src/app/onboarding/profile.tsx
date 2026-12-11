@@ -312,6 +312,18 @@ export default function ProfileScreen() {
               />
             )}
           />
+          <View className="flex-row items-start bg-field/70 border border-charcoal rounded-2xl px-3.5 py-2.5 -mt-2 mb-4">
+            <Ionicons
+              name="shield-checkmark-outline"
+              size={15}
+              color={THEME_COLORS.gold}
+              style={{ marginTop: 1, marginRight: 8 }}
+            />
+            <Text className="text-ash font-montserrat text-xs leading-4 flex-1">
+              Un administrador validará tu género con tu documentación. Este dato se usa para
+              asignar los viajes de pasajeras que solicitan chofer mujer.
+            </Text>
+          </View>
 
           <View className="flex-row gap-3">
             <View className="w-1/2">

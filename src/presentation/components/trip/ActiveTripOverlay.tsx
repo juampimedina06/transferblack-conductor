@@ -9,6 +9,7 @@ import {
   Trip,
   calculateTripDistanceKm,
 } from '../../../core/trip/interface/trip.interface';
+import { extractTripPreferences } from '../../../core/trip/utils/tripPreferences';
 import {
   completeTrip,
   driverArrived,
@@ -285,7 +286,7 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
           passengerName={trip.passenger?.fullName}
           passengerRating={trip.passenger?.rating}
           passengerPhone={trip.passenger?.phone || undefined}
-          passengerPreferences={trip.passenger?.preferences}
+          passengerPreferences={extractTripPreferences(trip)}
           pickupAddress={trip.pickup?.address}
           dropoffAddress={trip.dropoff?.address}
           stops={trip.stops}

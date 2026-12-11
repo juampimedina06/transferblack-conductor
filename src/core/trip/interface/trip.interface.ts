@@ -172,6 +172,7 @@ export interface Trip {
   dropoff?: TripDropoffDetails;
   stops?: TripStopPoint[];
   routeGeometry?: any;
+  preferences?: string[];
   passenger?: TripPassengerDetails;
   thirdPartyName?: string | null;
   thirdPartyPhone?: string | null;
