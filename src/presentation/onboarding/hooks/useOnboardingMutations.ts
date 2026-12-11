@@ -2,6 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { OnboardingService } from '../services/onboarding.service';
 import { ProfileFormData, VehicleFormData } from '../schemas/onboarding.schema';
 import { DocumentState, DocumentType, useOnboardingStore } from '../store/useOnboardingStore';
+import {
+  DocumentAnalyzeUploadResponse,
+  isRetakeRequiredResponse,
+} from '../types/documentAi.types';
 
 export const useDraftDocuments = () => {
   const setDocumentState = useOnboardingStore((state) => state.setDocumentState);
@@ -45,29 +49,62 @@ export const useOnboardingMutations = () => {
     mutationFn: (data: ProfileFormData) => OnboardingService.updateProfile(data),
   });
 
-  const uploadDocumentMutation = useMutation({
+  const uploadDocumentMutation = useMutation<
+    DocumentAnalyzeUploadResponse,
+    unknown,
+    {
+      fileUri: string;
+      mimeType: string;
+      type: DocumentType;
+      issuedAt?: string | null;
+      expiresAt?: string | null;
+      expectedPlate?: string | null;
+      useAi?: boolean;
+    }
+  >({
     mutationFn: ({
       fileUri,
       mimeType,
       type,
       issuedAt,
       expiresAt,
-    }: {
-      fileUri: string;
-      mimeType: string;
-      type: DocumentType;
-      issuedAt?: string | null;
-      expiresAt?: string | null;
+      expectedPlate,
+      useAi,
     }) => {
       setDocumentState(type, { uploadStatus: 'uploading' });
-      return OnboardingService.uploadDocument(fileUri, mimeType, type, issuedAt, expiresAt);
+      const resolvedExpectedPlate =
+        expectedPlate ?? useOnboardingStore.getState().vehicleData?.plate ?? null;
+      return OnboardingService.analyzeAndUploadDocument(fileUri, mimeType, type, {
+        issuedAt,
+        expiresAt,
+        expectedPlate: resolvedExpectedPlate,
+        useAi,
+      });
     },
     onSuccess: (data, variables) => {
+      if (isRetakeRequiredResponse(data)) {
+        const currentDoc = useOnboardingStore.getState().documents[variables.type];
+        setDocumentState(variables.type, {
+          uploadStatus: currentDoc?.filePath ? 'uploaded' : 'pending',
+        });
+        return;
+      }
+
+      const currentDoc = useOnboardingStore.getState().documents[variables.type];
+      const extracted = data.aiAnalysis?.status === 'analyzed' ? data.aiAnalysis.extractedData : null;
+
       setDocumentState(variables.type, {
         filePath: data.filePath,
         fileUrl: data.fileUrl ?? null,
-        mimeType: variables.mimeType,
+        mimeType: data.mimeType || variables.mimeType,
         uploadStatus: 'uploaded',
+        aiAnalysis: data.aiAnalysis ?? null,
+        metadata: {
+          documentNumber:
+            extracted?.documentNumber || currentDoc?.metadata?.documentNumber || null,
+          issuedAt: extracted?.issuedAt || currentDoc?.metadata?.issuedAt || null,
+          expiresAt: extracted?.expiresAt || currentDoc?.metadata?.expiresAt || null,
+        },
       });
       queryClient.invalidateQueries({ queryKey: ['driver-draft-documents'] });
     },
@@ -86,6 +123,7 @@ export const useOnboardingMutations = () => {
         fileUrl: null,
         uploadStatus: 'pending',
         metadata: null,
+        aiAnalysis: null,
       });
       queryClient.invalidateQueries({ queryKey: ['driver-draft-documents'] });
     },

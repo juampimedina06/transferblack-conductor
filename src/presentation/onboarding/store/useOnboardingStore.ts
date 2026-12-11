@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ProfileFormData, VehicleFormData, DocumentMetadataFormData } from '../schemas/onboarding.schema';
+import { DocumentAiAnalysis } from '../types/documentAi.types';
 
 export type DocumentType =
   | 'dni'
@@ -20,6 +21,7 @@ export interface DocumentState {
   mimeType?: string | null;
   uploadStatus: 'pending' | 'uploading' | 'uploaded' | 'error';
   metadata: DocumentMetadataFormData | null;
+  aiAnalysis?: DocumentAiAnalysis | null;
 }
 
 export const createInitialDocuments = (): Record<DocumentType, DocumentState> => ({

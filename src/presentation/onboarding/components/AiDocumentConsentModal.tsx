@@ -1,0 +1,147 @@
+import React from 'react';
+import { ActivityIndicator, Modal, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { THEME_COLORS } from '../../../core/constants/theme';
+
+interface AiDocumentConsentModalProps {
+  visible: boolean;
+  isSaving?: boolean;
+  onAccept: () => void;
+  onDecline: () => void;
+  onClose: () => void;
+}
+
+export const AiDocumentConsentModal: React.FC<AiDocumentConsentModalProps> = ({
+  visible,
+  isSaving = false,
+  onAccept,
+  onDecline,
+  onClose,
+}) => {
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
+      <View className="flex-1 bg-black/75 justify-end">
+        <View className="bg-[#16151B] rounded-t-[28px] border-t border-white/10 px-6 pt-3 pb-8">
+          {/* Drag handle */}
+          <View className="w-10 h-1 rounded-full bg-white/20 self-center mb-5" />
+
+          {/* Header */}
+          <View className="items-center mb-5">
+            <View className="w-14 h-14 rounded-2xl bg-gold/15 border border-gold/35 items-center justify-center mb-3.5">
+              <Ionicons name="sparkles" size={26} color={THEME_COLORS.gold} />
+            </View>
+            <Text className="text-platinum font-display text-[22px] text-center tracking-tight">
+              Lectura inteligente con IA
+            </Text>
+            <Text className="text-ash font-montserrat text-[13px] text-center leading-5 mt-1.5 px-2">
+              Usamos inteligencia artificial para ayudarte a cargar tu documentación más rápido y sin rechazos.
+            </Text>
+          </View>
+
+          {/* Qué hace la IA */}
+          <View className="bg-[#1C1B22] border border-white/10 rounded-2xl p-4 gap-3.5 mb-5">
+            <View className="flex-row items-start">
+              <Ionicons
+                name="scan-outline"
+                size={18}
+                color={THEME_COLORS.gold}
+                style={{ marginTop: 1, marginRight: 10 }}
+              />
+              <View className="flex-1">
+                <Text className="text-platinum font-montserrat-bold text-[13px]">
+                  Control de calidad al instante
+                </Text>
+                <Text className="text-ash font-montserrat text-[12px] leading-4 mt-0.5">
+                  Detecta si la foto salió borrosa, cortada o con reflejo antes de enviarla a revisión.
+                </Text>
+              </View>
+            </View>
+
+            <View className="h-px bg-white/10" />
+
+            <View className="flex-row items-start">
+              <Ionicons
+                name="document-text-outline"
+                size={18}
+                color={THEME_COLORS.gold}
+                style={{ marginTop: 1, marginRight: 10 }}
+              />
+              <View className="flex-1">
+                <Text className="text-platinum font-montserrat-bold text-[13px]">
+                  Autocompletado editable
+                </Text>
+                <Text className="text-ash font-montserrat text-[12px] leading-4 mt-0.5">
+                  Completa automáticamente el número y las fechas de vigencia. Siempre podés corregir cualquier dato.
+                </Text>
+              </View>
+            </View>
+
+            <View className="h-px bg-white/10" />
+
+            <View className="flex-row items-start">
+              <Ionicons
+                name="shield-checkmark-outline"
+                size={18}
+                color={THEME_COLORS.success}
+                style={{ marginTop: 1, marginRight: 10 }}
+              />
+              <View className="flex-1">
+                <Text className="text-platinum font-montserrat-bold text-[13px]">
+                  Privacidad y revisión humana
+                </Text>
+                <Text className="text-ash font-montserrat text-[12px] leading-4 mt-0.5">
+                  Tu archivo se procesa de forma cifrada con tecnología de IA (Google Gemini) solo para leer el documento. La aprobación final siempre la realiza nuestro equipo (Ley 25.326).
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {/* CTA principal */}
+          <TouchableOpacity
+            onPress={() => {
+              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              onAccept();
+            }}
+            disabled={isSaving}
+            activeOpacity={0.9}
+            className="w-full h-14 rounded-full bg-gold items-center justify-center"
+            accessibilityRole="button"
+            accessibilityLabel="Aceptar uso de inteligencia artificial para leer documentos"
+          >
+            {isSaving ? (
+              <ActivityIndicator color={THEME_COLORS.obsidian} />
+            ) : (
+              <Text className="text-obsidian font-montserrat-bold text-[15px]">
+                Aceptar y usar lectura con IA
+              </Text>
+            )}
+          </TouchableOpacity>
+
+          {/* Opción manual sin bloqueo */}
+          <TouchableOpacity
+            onPress={() => {
+              void Haptics.selectionAsync();
+              onDecline();
+            }}
+            disabled={isSaving}
+            activeOpacity={0.75}
+            className="w-full py-3.5 mt-1 items-center justify-center"
+            accessibilityRole="button"
+            accessibilityLabel="Continuar cargando documentos manualmente sin IA"
+          >
+            <Text className="text-ash font-montserrat-semibold text-[13px]">
+              Continuar sin IA (carga manual)
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+};

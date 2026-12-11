@@ -8,10 +8,11 @@ import { transferApi } from '@/core/api/transferApi';
 import { THEME_COLORS } from '@/core/constants/theme';
 import { useAuthStore } from '@/presentation/auth/store/useAuthStore';
 import { Button } from '@/presentation/components/ui/Button';
-import { DatePickerInput } from '@/presentation/components/ui/DatePickerInput';
-import { DocumentScannerModal } from '@/presentation/components/ui/DocumentScannerModal';
 import { VisualGradient } from '@/presentation/components/ui/VisualGradient';
-import { OnboardingService } from '@/presentation/onboarding/services/onboarding.service';
+import {
+  DocumentUploadModal,
+  RenewalDocumentConfirmPayload,
+} from '@/presentation/onboarding/components/DocumentUploadModal';
 import { DocumentType } from '@/presentation/onboarding/store/useOnboardingStore';
 import { PendingApprovalSkeleton } from './PendingApprovalSkeleton';
 
@@ -57,13 +58,6 @@ const formatDate = (dateStr?: string | null): string | null => {
 const toYyyyMmDd = (dateStr?: string | null): string => {
   if (!dateStr) return '';
   return dateStr.includes('T') ? dateStr.split('T')[0] : dateStr;
-};
-
-const parseLocalYmd = (dateStr?: string | null): Date | null => {
-  if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const parsed = new Date(y, m - 1, d);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
 };
 
 interface DriverMeData {
@@ -115,16 +109,21 @@ export default function PendingApprovalScreen() {
   const [isLoadingInitial, setIsLoadingInitial] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [fixingDoc, setFixingDoc] = useState<{ id: string; type: DocumentType } | null>(null);
+  const [fixingDoc, setFixingDoc] = useState<{
+    id: string;
+    type: DocumentType;
+    documentNumber?: string | null;
+    issuedAt?: string | null;
+    expiresAt?: string | null;
+    rejectionReason?: string | null;
+  } | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const isUploadingRef = useRef(false);
   const isCheckingRef = useRef(false);
   useEffect(() => {
-    isUploadingRef.current = isUploading;
-  }, [isUploading]);
+    isUploadingRef.current = isUploading || Boolean(fixingDoc);
+  }, [isUploading, fixingDoc]);
 
-  const [retryDates, setRetryDates] = useState<Record<string, { issuedAt: string; expiresAt: string }>>({});
-  const [pendingUploadedPaths, setPendingUploadedPaths] = useState<Record<string, string>>({});
   const [retriedDocIds, setRetriedDocIds] = useState<Set<string>>(new Set());
 
   const user = useAuthStore((state) => state.user);
@@ -271,78 +270,42 @@ export default function PendingApprovalScreen() {
     (d) => d.status === 'approved' || d.status === 'rejected' || retriedDocIds.has(d.id)
   );
 
-  const validateRetryDates = (
-    issuedAtStr?: string,
-    expiresAtStr?: string
-  ): string | null => {
-    const issuedDate = parseLocalYmd(issuedAtStr);
-    const expiresDate = parseLocalYmd(expiresAtStr);
-
-    if (!issuedDate || !expiresDate) {
-      return 'Por favor ingresá la fecha de emisión y vencimiento del nuevo documento antes de continuar.';
-    }
-
-    if (expiresDate <= issuedDate) {
-      return 'La fecha de vencimiento debe ser posterior a la fecha de emisión.';
-    }
-
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    if (expiresDate < today) {
-      return 'La fecha de vencimiento debe ser igual o posterior a hoy.';
-    }
-
-    return null;
+  const normalizeDocType = (rawType: string): DocumentType => {
+    if (rawType === 'driver_license') return 'license_d1';
+    const valid: DocumentType[] = [
+      'dni',
+      'license_d1',
+      'insurance_policy',
+      'criminal_record_national',
+      'criminal_record_provincial',
+      'sex_offenses_registry',
+      'vehicle_title',
+      'itv',
+    ];
+    return valid.includes(rawType as DocumentType) ? (rawType as DocumentType) : 'dni';
   };
 
-  const submitDocumentRetry = async (
-    docId: string,
-    filePath: string,
-    dates: { issuedAt: string; expiresAt: string }
-  ) => {
-    const issuedAt = toYyyyMmDd(dates.issuedAt);
-    const expiresAt = toYyyyMmDd(dates.expiresAt);
-    const validationError = validateRetryDates(issuedAt, expiresAt);
-    if (validationError) {
-      Alert.alert('Fechas inválidas', validationError);
-      return;
-    }
+  const handleRenewalConfirm = async (payload: RenewalDocumentConfirmPayload) => {
+    if (!fixingDoc) return;
+    const docId = fixingDoc.id;
 
     try {
       setIsUploading(true);
       await transferApi.patch(`/driver/documents/${docId}/retry`, {
-        filePath,
-        issuedAt,
-        expiresAt,
+        filePath: payload.filePath,
+        ...(payload.documentNumber ? { documentNumber: payload.documentNumber } : {}),
+        issuedAt: payload.issuedAt,
+        expiresAt: payload.expiresAt,
       });
 
       setRetriedDocIds((prev) => new Set(prev).add(docId));
       setFixingDoc(null);
-      setPendingUploadedPaths((prev) => {
-        const next = { ...prev };
-        delete next[docId];
-        return next;
-      });
-      setRetryDates((prev) => {
-        const next = { ...prev };
-        delete next[docId];
-        return next;
-      });
-
       Alert.alert('Éxito', 'Documento actualizado correctamente y enviado a revisión.');
       await checkStatus();
     } catch (error: any) {
       console.error('Error al corregir documento:', error);
       const code = error?.response?.data?.code || error?.response?.data?.error;
       const backendMsg = error?.response?.data?.message;
-
-      if (code === 'FILE_NOT_FOUND' || code === 'FILE_ALREADY_CLAIMED') {
-        setPendingUploadedPaths((prev) => {
-          const next = { ...prev };
-          delete next[docId];
-          return next;
-        });
-      }
 
       let displayMsg = 'No se pudo actualizar el documento. Intentá nuevamente.';
       if (code === 'DOCUMENT_NOT_REJECTED') {
@@ -357,112 +320,7 @@ export default function PendingApprovalScreen() {
         displayMsg = backendMsg;
       }
 
-      Alert.alert('Error', displayMsg);
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  const handleFixDocument = (
-    docId: string,
-    documentType: string,
-    currentIssued?: string | null,
-    currentExpires?: string | null
-  ) => {
-    const dates = {
-      issuedAt: retryDates[docId]?.issuedAt ?? toYyyyMmDd(currentIssued),
-      expiresAt: retryDates[docId]?.expiresAt ?? toYyyyMmDd(currentExpires),
-    };
-
-    const validationError = validateRetryDates(dates.issuedAt, dates.expiresAt);
-    if (validationError) {
-      Alert.alert('Revisá las fechas', validationError);
-      return;
-    }
-
-    setRetryDates((prev) => ({ ...prev, [docId]: dates }));
-
-    const savedFilePath = pendingUploadedPaths[docId];
-    if (savedFilePath) {
-      setFixingDoc({ id: docId, type: documentType as DocumentType });
-      void submitDocumentRetry(docId, savedFilePath, dates);
-      return;
-    }
-
-    setFixingDoc({ id: docId, type: documentType as DocumentType });
-  };
-
-  const handlePhotoCaptured = async (uri: string, mimeType: string) => {
-    if (!fixingDoc) return;
-    const docId = fixingDoc.id;
-    const dates = retryDates[docId];
-    const validationError = validateRetryDates(dates?.issuedAt, dates?.expiresAt);
-    if (validationError) {
-      Alert.alert('Revisá las fechas', validationError);
-      return;
-    }
-
-    try {
-      setIsUploading(true);
-      // 1. Subir el archivo multipart a POST /api/v1/documents/upload
-      const uploadRes = await OnboardingService.uploadDocument(uri, mimeType, fixingDoc.type);
-
-      // Preservar filePath por si falla el paso 2 para no obligar a volver a sacar la foto
-      setPendingUploadedPaths((prev) => ({ ...prev, [docId]: uploadRes.filePath }));
-
-      // 2. Invocar endpoint de reintento PATCH /api/v1/driver/documents/:id/retry
-      await transferApi.patch(`/driver/documents/${docId}/retry`, {
-        filePath: uploadRes.filePath,
-        issuedAt: toYyyyMmDd(dates?.issuedAt),
-        expiresAt: toYyyyMmDd(dates?.expiresAt),
-      });
-
-      // 3. Registrar como reintentado para que figure en revisión visualmente
-      setRetriedDocIds((prev) => new Set(prev).add(docId));
-
-      // 4. Limpiar estado temporal
-      setFixingDoc(null);
-      setPendingUploadedPaths((prev) => {
-        const next = { ...prev };
-        delete next[docId];
-        return next;
-      });
-      setRetryDates((prev) => {
-        const next = { ...prev };
-        delete next[docId];
-        return next;
-      });
-
-      Alert.alert('Éxito', 'Documento actualizado correctamente y enviado a revisión.');
-      await checkStatus();
-    } catch (error: any) {
-      console.error('Error al corregir documento:', error);
-      const code = error?.response?.data?.code || error?.response?.data?.error;
-      const backendMsg = error?.response?.data?.message;
-
-      if (code === 'FILE_NOT_FOUND' || code === 'FILE_ALREADY_CLAIMED') {
-        setPendingUploadedPaths((prev) => {
-          const next = { ...prev };
-          delete next[docId];
-          return next;
-        });
-      }
-
-      let displayMsg = 'No se pudo actualizar el documento. Intentá nuevamente.';
-      if (code === 'DOCUMENT_NOT_REJECTED') {
-        displayMsg = 'El documento no se encuentra en estado rechazado.';
-      } else if (code === 'FILE_NOT_FOUND' || code === 'FILE_ALREADY_CLAIMED') {
-        displayMsg = 'El archivo subido no es válido o ya fue utilizado.';
-      } else if (code === 'DOCUMENT_NOT_OWNED') {
-        displayMsg = 'No tenés permisos para modificar este documento.';
-      } else if (code === 'DOCUMENT_NOT_FOUND') {
-        displayMsg = 'No se encontró el documento solicitado.';
-      } else if (backendMsg) {
-        displayMsg = backendMsg;
-      }
-
-      setFixingDoc(null);
-      Alert.alert('Error', displayMsg);
+      throw new Error(displayMsg);
     } finally {
       setIsUploading(false);
     }
@@ -826,62 +684,31 @@ export default function PendingApprovalScreen() {
                         )}
 
                         {isDocRejected && (
-                          <View className="mt-2 mb-2 p-2.5 rounded-lg border border-charcoal bg-charcoal/50">
-                            <Text className="text-ash font-montserrat text-[11px] mb-2 text-center">
-                              Ingresá las fechas del nuevo documento:
-                            </Text>
-                            <View className="flex-row gap-2">
-                              <View className="flex-1">
-                                <DatePickerInput
-                                  value={retryDates[doc.id]?.issuedAt ?? toYyyyMmDd(doc.issuedAt)}
-                                  onChangeDate={(d) =>
-                                    setRetryDates((prev) => ({
-                                      ...prev,
-                                      [doc.id]: { ...prev[doc.id], issuedAt: d },
-                                    }))
-                                  }
-                                  placeholder="Emisión"
-                                  title="Fecha de Emisión"
-                                  minYear={2015}
-                                  maxYear={new Date().getFullYear()}
-                                  containerClassName="mb-0"
-                                />
-                              </View>
-                              <View className="flex-1">
-                                <DatePickerInput
-                                  value={retryDates[doc.id]?.expiresAt ?? toYyyyMmDd(doc.expiresAt)}
-                                  onChangeDate={(d) =>
-                                    setRetryDates((prev) => ({
-                                      ...prev,
-                                      [doc.id]: { ...prev[doc.id], expiresAt: d },
-                                    }))
-                                  }
-                                  placeholder="Vencimiento"
-                                  title="Fecha de Vencimiento"
-                                  minYear={new Date().getFullYear()}
-                                  maxYear={new Date().getFullYear() + 15}
-                                  containerClassName="mb-0"
-                                />
-                              </View>
-                            </View>
-                          </View>
-                        )}
-
-                        {isDocRejected && (
                           <TouchableOpacity
                             activeOpacity={0.8}
-                            onPress={() => handleFixDocument(doc.id, doc.documentType, doc.issuedAt, doc.expiresAt)}
+                            onPress={() =>
+                              setFixingDoc({
+                                id: doc.id,
+                                type: normalizeDocType(doc.documentType),
+                                documentNumber: doc.documentNumber ?? null,
+                                issuedAt: toYyyyMmDd(doc.issuedAt) || null,
+                                expiresAt: toYyyyMmDd(doc.expiresAt) || null,
+                                rejectionReason: doc.rejectionReason ?? null,
+                              })
+                            }
                             disabled={isUploading}
-                            className={`py-2.5 mt-1 rounded-lg items-center ${
+                            className={`py-2.5 mt-2 rounded-xl flex-row items-center justify-center ${
                               isUploading ? 'bg-charcoal/50' : 'bg-gold/20 border border-gold/40'
                             }`}
                           >
+                            <Ionicons
+                              name="sparkles"
+                              size={14}
+                              color={isUploading ? THEME_COLORS.ash : THEME_COLORS.gold}
+                              style={{ marginRight: 6 }}
+                            />
                             <Text className={`font-montserrat-semibold text-xs ${isUploading ? 'text-ash' : 'text-gold'}`}>
-                              {isUploading && fixingDoc?.id === doc.id
-                                ? 'Enviando...'
-                                : pendingUploadedPaths[doc.id]
-                                  ? 'Reintentar envío'
-                                  : 'Corregir / Reintentar'}
+                              Corregir / Reintentar con IA
                             </Text>
                           </TouchableOpacity>
                         )}
@@ -977,14 +804,23 @@ export default function PendingApprovalScreen() {
         </View>
       </ScrollView>
 
-      {fixingDoc && !pendingUploadedPaths[fixingDoc.id] && (
-        <DocumentScannerModal
+      {fixingDoc && (
+        <DocumentUploadModal
+          key={fixingDoc.id}
           visible={true}
-          docType={fixingDoc.type}
+          mode="renewal"
+          type={fixingDoc.type}
           stepIndex={1}
           totalSteps={1}
+          expectedPlate={vehicle?.plate ?? null}
+          initialRenewalMetadata={{
+            documentNumber: fixingDoc.documentNumber,
+            issuedAt: fixingDoc.issuedAt,
+            expiresAt: fixingDoc.expiresAt,
+            rejectionReason: fixingDoc.rejectionReason,
+          }}
           onClose={() => setFixingDoc(null)}
-          onPhotoCaptured={handlePhotoCaptured}
+          onRenewalConfirm={handleRenewalConfirm}
         />
       )}
     </SafeAreaView>

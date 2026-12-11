@@ -230,17 +230,17 @@ export default function DocumentsScreen() {
           </Text>
         </View>
 
-        {/* Image slot: banner / ilustración de verificación de documentación (reemplazar con asset) */}
+        {/* Banner de verificación asistida con IA */}
         <View className="rounded-3xl bg-surface border border-charcoal p-5 mb-5 flex-row items-center overflow-hidden">
           <View className="h-14 w-14 rounded-2xl bg-field border border-gold/30 items-center justify-center mr-4">
-            <Ionicons name="shield-checkmark-outline" size={28} color={THEME_COLORS.gold} />
+            <Ionicons name="sparkles" size={26} color={THEME_COLORS.gold} />
           </View>
           <View className="flex-1">
             <Text className="text-gold font-montserrat-semibold text-[11px] uppercase tracking-widest mb-1">
-              Certificación Transfer Black
+              Verificación asistida con IA
             </Text>
             <Text className="text-platinum font-montserrat-semibold text-sm leading-5">
-              Verificación segura de tu legajo profesional
+              Detectamos calidad al instante y completamos fechas por vos
             </Text>
           </View>
         </View>

@@ -2,6 +2,12 @@ import { transferApi } from '@/core/api/transferApi';
 import { compressImageForUpload } from '@/core/utils/imageCompression';
 import { ProfileFormData, VehicleFormData } from '../schemas/onboarding.schema';
 import { DocumentState, DocumentType } from '../store/useOnboardingStore';
+import {
+  createAiUnavailableFallbackAnalysis,
+  DocumentAiAnalysis,
+  DocumentAnalyzeUploadResponse,
+  DocumentUploadSuccessResponse,
+} from '../types/documentAi.types';
 
 // DTOs para el backend
 interface UpdateProfileDto {
@@ -15,12 +21,44 @@ interface UpdateProfileDto {
   address_text: string;
 }
 
-interface UploadResponse {
-  filePath: string;
-  fileUrl?: string | null;
-  mimeType: string;
-  sizeBytes: number;
+type UploadResponse = DocumentUploadSuccessResponse;
+
+interface AnalyzeDocumentOptions {
+  issuedAt?: string | null;
+  expiresAt?: string | null;
+  expectedPlate?: string | null;
+  useAi?: boolean;
 }
+
+const AI_ANALYZE_TIMEOUT_MS = 45000;
+
+const buildDocumentFormData = (
+  prepared: { uri: string; filename: string; mimeType: string },
+  documentType?: DocumentType,
+  options?: { issuedAt?: string | null; expiresAt?: string | null; expectedPlate?: string | null }
+): FormData => {
+  const formData = new FormData();
+  formData.append('file', {
+    uri: prepared.uri,
+    name: prepared.filename,
+    type: prepared.mimeType,
+  } as any);
+
+  if (documentType) {
+    formData.append('documentType', documentType);
+  }
+  if (options?.issuedAt) {
+    formData.append('issuedAt', options.issuedAt);
+  }
+  if (options?.expiresAt) {
+    formData.append('expiresAt', options.expiresAt);
+  }
+  if (options?.expectedPlate?.trim()) {
+    formData.append('expectedPlate', options.expectedPlate.trim().toUpperCase());
+  }
+
+  return formData;
+};
 
 interface SubmitApplicationDto {
   vehicle: {
@@ -75,23 +113,7 @@ export const OnboardingService = {
     expiresAt?: string | null
   ): Promise<UploadResponse> => {
     const prepared = await compressImageForUpload(fileUri, mimeType);
-    const formData = new FormData();
-
-    formData.append('file', {
-      uri: prepared.uri,
-      name: prepared.filename,
-      type: prepared.mimeType,
-    } as any);
-
-    if (documentType) {
-      formData.append('documentType', documentType);
-    }
-    if (issuedAt) {
-      formData.append('issuedAt', issuedAt);
-    }
-    if (expiresAt) {
-      formData.append('expiresAt', expiresAt);
-    }
+    const formData = buildDocumentFormData(prepared, documentType, { issuedAt, expiresAt });
 
     const response = await transferApi.post<UploadResponse>('/documents/upload', formData, {
       headers: {
@@ -102,6 +124,88 @@ export const OnboardingService = {
     return response.data;
   },
 
+  analyzeAndUploadDocument: async (
+    fileUri: string,
+    mimeType: string,
+    documentType: DocumentType,
+    options?: AnalyzeDocumentOptions
+  ): Promise<DocumentAnalyzeUploadResponse> => {
+    const prepared = await compressImageForUpload(fileUri, mimeType);
+
+    if (options?.useAi === false) {
+      const manualFormData = buildDocumentFormData(prepared, documentType, options);
+      const response = await transferApi.post<UploadResponse>('/documents/upload', manualFormData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return response.data;
+    }
+
+    const analyzeFormData = buildDocumentFormData(prepared, documentType, options);
+
+    try {
+      const response = await transferApi.post<DocumentAnalyzeUploadResponse>(
+        '/documents/analyze',
+        analyzeFormData,
+        {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+          timeout: AI_ANALYZE_TIMEOUT_MS,
+        }
+      );
+      return response.data;
+    } catch (error: unknown) {
+      const axiosErr = error as { code?: string; response?: { status?: number } };
+      const status = axiosErr?.response?.status;
+      const isRecoverableAiFailure =
+        axiosErr?.code === 'ECONNABORTED' ||
+        axiosErr?.code === 'ETIMEDOUT' ||
+        status === 404 ||
+        status === 502 ||
+        status === 503 ||
+        status === 504;
+
+      if (!isRecoverableAiFailure) {
+        throw error;
+      }
+
+      // Fallback transparente: si el servicio IA falló o dio timeout, subimos sin IA para no bloquear al chofer.
+      const fallbackFormData = buildDocumentFormData(prepared, documentType, options);
+      const fallbackResponse = await transferApi.post<UploadResponse>(
+        '/documents/upload',
+        fallbackFormData,
+        {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        }
+      );
+
+      return {
+        ...fallbackResponse.data,
+        aiAnalysis: createAiUnavailableFallbackAnalysis(),
+      };
+    }
+  },
+
+  recordAiDocumentConsent: async (accepted: boolean, consentVersion = '1.0'): Promise<void> => {
+    try {
+      await transferApi.post('/users/me/consents/ai-documents', {
+        accepted,
+        consentVersion,
+      });
+    } catch (error: unknown) {
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      // Si el backend todavía no desplegó el endpoint de consentimiento IA, no bloquear el flujo local.
+      if (status === 404 || status === 501) {
+        return;
+      }
+      throw error;
+    }
+  },
+
   getDraftDocuments: async (): Promise<{
     documentType: DocumentType;
     filePath: string;
@@ -110,6 +214,7 @@ export const OnboardingService = {
     metadata?: {
       issuedAt?: string | null;
       expiresAt?: string | null;
+      aiValidation?: DocumentAiAnalysis | null;
     };
     uploadedAt: string;
   }[]> => {
@@ -123,6 +228,7 @@ export const OnboardingService = {
         metadata?: {
           issuedAt?: string | null;
           expiresAt?: string | null;
+          aiValidation?: DocumentAiAnalysis | null;
         };
         uploadedAt: string;
       }[];
