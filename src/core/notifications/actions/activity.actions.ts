@@ -7,11 +7,20 @@ import {
 
 export async function fetchActivityNotifications(
   category: ActivityFilterTab = 'all',
-  limit = 30
-): Promise<{ items: ActivityNotificationItem[]; unreadCount: number } | null> {
+  limit = 30,
+  cursor?: string | null
+): Promise<{
+  items: ActivityNotificationItem[];
+  unreadCount: number;
+  nextCursor: string | null;
+} | null> {
   try {
     const response = await transferApi.get<ActivityNotificationsResponse>('/notifications', {
-      params: { category, limit },
+      params: {
+        category,
+        limit,
+        ...(cursor ? { cursor } : {}),
+      },
     });
     const data = response.data?.data;
     if (!data || !Array.isArray(data.items)) {
@@ -20,10 +29,10 @@ export async function fetchActivityNotifications(
     return {
       items: data.items,
       unreadCount: typeof data.unreadCount === 'number' ? data.unreadCount : 0,
+      nextCursor: typeof data.nextCursor === 'string' ? data.nextCursor : null,
     };
   } catch (error: unknown) {
     const status = (error as { response?: { status?: number } })?.response?.status;
-    // Tolerante a 404/501 mientras el backend despliega la tabla app.notifications
     if (status === 404 || status === 501) {
       return null;
     }

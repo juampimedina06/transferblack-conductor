@@ -27,10 +27,13 @@ interface PushLocalActivityInput {
 interface ActivityFeedState {
   items: ActivityNotificationItem[];
   unreadCount: number;
+  nextCursor: string | null;
   isHydrated: boolean;
   isLoading: boolean;
+  isLoadingMore: boolean;
   hydrate: () => Promise<void>;
   syncFromBackend: () => Promise<void>;
+  loadMore: () => Promise<void>;
   pushLocalActivity: (input: PushLocalActivityInput) => void;
   markAsRead: (id: string) => void;
   markAllAsRead: () => void;
@@ -49,8 +52,10 @@ const persistItems = (items: ActivityNotificationItem[]): void => {
 export const useActivityFeedStore = create<ActivityFeedState>((set, get) => ({
   items: [],
   unreadCount: 0,
+  nextCursor: null,
   isHydrated: false,
   isLoading: false,
+  isLoadingMore: false,
 
   hydrate: async () => {
     if (get().isHydrated) return;
@@ -101,12 +106,41 @@ export const useActivityFeedStore = create<ActivityFeedState>((set, get) => ({
         set({
           items: merged,
           unreadCount: computeUnreadCount(merged),
+          nextCursor: remote.nextCursor,
         });
       }
     } catch {
       // Mantiene los items locales en caso de error de red
     } finally {
       set({ isLoading: false });
+    }
+  },
+
+  loadMore: async () => {
+    const { nextCursor, isLoadingMore, isLoading, items } = get();
+    if (!nextCursor || isLoadingMore || isLoading) return;
+
+    set({ isLoadingMore: true });
+    try {
+      const remote = await fetchActivityNotifications('all', 30, nextCursor);
+      if (remote && remote.items.length > 0) {
+        const existingIds = new Set(items.map((item) => item.id));
+        const appended = [
+          ...items,
+          ...remote.items.filter((item) => !existingIds.has(item.id)),
+        ];
+        set({
+          items: appended,
+          unreadCount: computeUnreadCount(appended),
+          nextCursor: remote.nextCursor,
+        });
+      } else {
+        set({ nextCursor: null });
+      }
+    } catch {
+      // No interrumpir scroll si falla la paginación
+    } finally {
+      set({ isLoadingMore: false });
     }
   },
 

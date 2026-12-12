@@ -7,7 +7,9 @@ import type * as ExpoNotifications from 'expo-notifications';
 
 import { registerDevice } from '@/core/device/actions/device.actions';
 import { pushDeviceStorage } from '@/infrastructure/storage/pushDeviceStorage';
+import { ensureDefaultNotificationChannels } from '@/core/notifications/notification-channel';
 import { useAuthStore } from '@/presentation/auth/store/useAuthStore';
+import { useActivityFeedStore } from '@/presentation/notifications/store/useActivityFeedStore';
 
 // En Expo SDK 53+, Android eliminó el soporte de push remotas en Expo Go.
 // Importar estáticamente expo-notifications en Expo Go Android lanza un error irrecuperable.
@@ -126,12 +128,7 @@ async function registerForPushNotificationsAsync(): Promise<{
 
   try {
     if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', {
-        name: 'TransferBlack Operaciones',
-        importance: Notifications.AndroidImportance.MAX,
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#D4AF37',
-      });
+      await ensureDefaultNotificationChannels();
     }
 
     const existingPermissions = await Notifications.getPermissionsAsync();
@@ -313,13 +310,36 @@ export function usePushNotifications(
       const data = res?.notification?.request?.content?.data;
       if (!data) return;
 
+      const rawType = typeof data.type === 'string' ? data.type : '';
       let targetRoute: string | null = null;
-      if (data.chatId || data.type === 'chat') {
+      if (data.chatId || rawType === 'chat' || rawType === 'chat_message') {
         targetRoute = '/(home)/chat';
-      } else if (data.tripId || data.type === 'trip_offer' || data.type === 'new_offer') {
-        targetRoute = '/(home)';
-      } else if (data.scheduledTripId || data.type === 'scheduled_trip') {
+      } else if (
+        data.scheduledTripId ||
+        rawType === 'scheduled_trip' ||
+        rawType === 'scheduled_trip_reminder'
+      ) {
         targetRoute = '/(home)/scheduled-trips';
+      } else if (rawType === 'payment_credited' || rawType === 'payout_completed') {
+        targetRoute = '/(home)/wallet';
+      } else if (
+        rawType === 'docs_expiring' ||
+        rawType === 'docs_expired' ||
+        rawType === 'docs:expiring' ||
+        rawType === 'docs:expired' ||
+        rawType === 'trip_rated' ||
+        rawType === 'driver_approved'
+      ) {
+        targetRoute = '/(home)/activity';
+      } else if (
+        data.tripId ||
+        rawType === 'trip_offer' ||
+        rawType === 'new_offer' ||
+        rawType === 'trip:offer' ||
+        rawType === 'trip_assigned' ||
+        rawType === 'trip_cancelled'
+      ) {
+        targetRoute = '/(home)';
       }
 
       if (targetRoute) {
@@ -338,7 +358,20 @@ export function usePushNotifications(
     if (!Notifications || !enableListeners) return;
 
     const notificationListener = Notifications.addNotificationReceivedListener?.((notification: unknown) => {
-      setNotifications((prev) => [...prev, notification as PushNotificationPayload]);
+      const payload = notification as PushNotificationPayload;
+      setNotifications((prev) => [...prev, payload]);
+
+      const rawData = payload?.request?.content?.data as Record<string, unknown> | undefined;
+      const rawType = typeof rawData?.type === 'string' ? rawData.type : '';
+      if (
+        rawType &&
+        rawType !== 'trip:offer' &&
+        rawType !== 'trip:offer:cancel' &&
+        rawType !== 'NEW_TRIP_OFFER' &&
+        rawType !== 'TRIP_OFFER_CANCELLED'
+      ) {
+        void useActivityFeedStore.getState().syncFromBackend();
+      }
     }) as { remove?: () => void } | undefined;
 
     const responseListener =

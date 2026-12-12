@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { THEME_COLORS } from '@/core/constants/theme';
@@ -57,8 +57,10 @@ const DOC_SUBTITLES: Record<string, string> = {
 export default function ActivityScreen() {
   const items = useActivityFeedStore((state) => state.items);
   const isLoading = useActivityFeedStore((state) => state.isLoading);
+  const isLoadingMore = useActivityFeedStore((state) => state.isLoadingMore);
   const hydrate = useActivityFeedStore((state) => state.hydrate);
   const syncFromBackend = useActivityFeedStore((state) => state.syncFromBackend);
+  const loadMore = useActivityFeedStore((state) => state.loadMore);
   const markAsRead = useActivityFeedStore((state) => state.markAsRead);
   const markAllAsRead = useActivityFeedStore((state) => state.markAllAsRead);
 
@@ -74,6 +76,12 @@ export default function ActivityScreen() {
     void hydrate().then(() => syncFromBackend());
     void fetchDocuments();
   }, [fetchDocuments, hydrate, syncFromBackend]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void syncFromBackend();
+    }, [syncFromBackend])
+  );
 
   // Sintetiza tarjetas vivas de documentos por vencer / vencidos si no están ya en el feed
   const combinedItems = useMemo<ActivityNotificationItem[]>(() => {
@@ -285,6 +293,15 @@ export default function ActivityScreen() {
               tintColor={THEME_COLORS.gold}
               colors={[THEME_COLORS.gold]}
             />
+          }
+          onEndReached={() => void loadMore()}
+          onEndReachedThreshold={0.4}
+          ListFooterComponent={
+            isLoadingMore ? (
+              <View className="py-3">
+                <SkeletonBox className="h-16 w-full rounded-[22px]" />
+              </View>
+            ) : undefined
           }
           renderItem={({ item }) => (
             <ActivityCard
