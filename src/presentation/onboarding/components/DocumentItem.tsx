@@ -36,13 +36,14 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
   const isUploading = documentState.uploadStatus === 'uploading';
   const hasError = documentState.uploadStatus === 'error';
 
-  const hasDates = Boolean(metadata?.issuedAt) && Boolean(metadata?.expiresAt);
+  const hasDates =
+    !catalog.requiresDates || (Boolean(metadata?.issuedAt) && Boolean(metadata?.expiresAt));
   const hasRequiredNumber =
     !catalog.requiresDocumentNumber || Boolean(metadata?.documentNumber?.trim());
   const isMetadataValid =
     hasDates &&
     hasRequiredNumber &&
-    documentMetadataSchema.safeParse(metadata).success;
+    documentMetadataSchema.safeParse(metadata ?? {}).success;
 
   const isComplete = isUploaded && isMetadataValid;
   const isIncompleteAfterUpload = isUploaded && !isMetadataValid;

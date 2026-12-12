@@ -61,7 +61,8 @@ export default function DocumentsScreen() {
       return catalog.label;
     }
 
-    const hasDates = Boolean(state.metadata?.issuedAt) && Boolean(state.metadata?.expiresAt);
+    const hasDates =
+      !catalog.requiresDates || (Boolean(state.metadata?.issuedAt) && Boolean(state.metadata?.expiresAt));
     if (!hasDates) {
       return `${catalog.label} (fechas de vigencia)`;
     }
@@ -73,7 +74,7 @@ export default function DocumentsScreen() {
       return `${catalog.label} (número de trámite obligatorio)`;
     }
 
-    const parsedMetadata = documentMetadataSchema.safeParse(state.metadata);
+    const parsedMetadata = documentMetadataSchema.safeParse(state.metadata ?? {});
     if (!parsedMetadata.success) {
       return `${catalog.label} (revisá las fechas ingresadas)`;
     }

@@ -295,8 +295,8 @@ export default function PendingApprovalScreen() {
       await transferApi.patch(`/driver/documents/${docId}/retry`, {
         filePath: payload.filePath,
         ...(payload.documentNumber ? { documentNumber: payload.documentNumber } : {}),
-        issuedAt: payload.issuedAt,
-        expiresAt: payload.expiresAt,
+        ...(payload.issuedAt ? { issuedAt: payload.issuedAt } : {}),
+        ...(payload.expiresAt ? { expiresAt: payload.expiresAt } : {}),
       });
 
       setRetriedDocIds((prev) => new Set(prev).add(docId));

@@ -23,6 +23,7 @@ import { THEME_COLORS } from '../../../core/constants/theme';
 import { Button } from '../../components/ui/Button';
 import { CircleIconButton } from '../../components/ui/CircleIconButton';
 import { DatePickerInput } from '../../components/ui/DatePickerInput';
+import { GeminiScanningCard } from '../../components/ui/GeminiScanningCard';
 import { GeminiSparkIcon } from '../../components/ui/GeminiSparkIcon';
 import { MetallicDivider } from '../../components/ui/MetallicDivider';
 import { Select, SelectOption } from '../../components/ui/Select';
@@ -97,8 +98,8 @@ type PendingSourceAction = 'camera' | 'gallery' | 'pdf';
 export interface RenewalDocumentConfirmPayload {
   filePath: string;
   documentNumber: string | null;
-  issuedAt: string;
-  expiresAt: string;
+  issuedAt?: string | null;
+  expiresAt?: string | null;
 }
 
 interface DocumentUploadModalProps {
@@ -269,6 +270,8 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
       : null;
 
   const isMissingNumber = catalog.requiresDocumentNumber && docNumber.trim().length === 0;
+  const isMissingIssuedAt = catalog.requiresDates && !issuedAt;
+  const isMissingExpiresAt = catalog.requiresDates && !expiresAt;
   const isMissingVehiclePlate = isVehicleTitleOnboarding && vehiclePlate.trim().length === 0;
   const isMissingVehicleYear = isVehicleTitleOnboarding && !vehicleYear;
   const isMissingVehicleChassis = isVehicleTitleOnboarding && vehicleChassis.trim().length === 0;
@@ -279,8 +282,8 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
     !isAnalyzingOrUploading &&
     !isRenewalSubmitting &&
     !isBlockedByRetake &&
-    Boolean(issuedAt) &&
-    Boolean(expiresAt) &&
+    !isMissingIssuedAt &&
+    !isMissingExpiresAt &&
     !isMissingNumber &&
     !isMissingVehiclePlate &&
     !isMissingVehicleYear &&
@@ -302,8 +305,8 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
     if (isMissingVehicleYear) return 'Seleccioná el año del vehículo.';
     if (isMissingVehicleChassis) return 'Ingresá el número de chasis (VIN).';
     if (isMissingVehicleEngine) return 'Ingresá el número de motor.';
-    if (!issuedAt) return 'Ingresá la fecha de emisión que figura en el documento.';
-    if (!expiresAt) return 'Ingresá la fecha de vencimiento del documento.';
+    if (isMissingIssuedAt) return 'Ingresá la fecha de emisión que figura en el documento.';
+    if (isMissingExpiresAt) return 'Ingresá la fecha de vencimiento del documento.';
     if (dateRangeError) return dateRangeError;
     if (isMissingNumber) return `Ingresá el ${catalog.docNumberLabel.toLowerCase()}.`;
     return null;
@@ -661,8 +664,33 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
     }
   };
 
+  const clearAiAutoFilledFields = () => {
+    const shouldClearAiData =
+      wasAutoFilledByAi || activeAiAnalysis?.status === 'analyzed';
+    if (!shouldClearAiData) return;
+
+    setDocNumber('');
+    setIssuedAt('');
+    setExpiresAt('');
+    setLastSyncedMeta({ documentNumber: '', issuedAt: '', expiresAt: '' });
+    if (isVehicleTitleOnboarding) {
+      setVehiclePlate('');
+      setVehicleYear(undefined);
+      setVehicleChassis('');
+      setVehicleEngine('');
+      patchVehicleData({
+        plate: '',
+        year: undefined,
+        chassisNumber: '',
+        engineNumber: '',
+      });
+    }
+    setWasAutoFilledByAi(false);
+  };
+
   const handleDelete = () => {
     if (isRenewal) {
+      clearAiAutoFilledFields();
       setRenewalFile({
         localUri: null,
         filePath: null,
@@ -672,7 +700,6 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
       });
       setRetakeInfo(null);
       setUploadErrorText(null);
-      setWasAutoFilledByAi(false);
       return;
     }
 
@@ -687,9 +714,9 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
           onPress: () => {
             deleteDocument.mutate(type, {
               onSuccess: () => {
+                clearAiAutoFilledFields();
                 setUploadErrorText(null);
                 setRetakeInfo(null);
-                setWasAutoFilledByAi(false);
                 showBannerNotification({
                   type: 'info',
                   title: 'Archivo eliminado',
@@ -719,8 +746,8 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
         await onRenewalConfirm({
           filePath: renewalFile.filePath,
           documentNumber: docNumber.trim() || null,
-          issuedAt,
-          expiresAt,
+          issuedAt: issuedAt || null,
+          expiresAt: expiresAt || null,
         });
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         onClose();
@@ -906,26 +933,25 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               </View>
 
               {isAnalyzingOrUploading ? (
-                <View className="rounded-[24px] p-6 bg-[#141319] border border-[#4285F4]/35 items-center justify-center">
-                  <ActivityIndicator size="large" color="#8AB4F8" />
-                  <View className="flex-row items-center mt-3.5">
-                    {aiConsentDecision !== 'declined' && (
-                      <View className="mr-2">
-                        <GeminiSparkIcon size={17} tone="gemini" />
-                      </View>
-                    )}
-                    <Text className="text-platinum font-montserrat-bold text-sm">
-                      {aiConsentDecision === 'declined'
-                        ? 'Subiendo documento...'
-                        : 'Analizando con Gemini IA...'}
+                aiConsentDecision === 'declined' ? (
+                  <View
+                    style={ELEVATED_CARD_SHADOW}
+                    className="rounded-[24px] p-6 bg-[#100F16] border border-white/10 items-center justify-center"
+                  >
+                    <ActivityIndicator size="large" color={THEME_COLORS.gold} />
+                    <Text className="text-platinum font-montserrat-bold text-sm mt-3.5">
+                      Subiendo documento...
+                    </Text>
+                    <Text className="text-ash font-montserrat text-xs mt-1.5 text-center leading-4">
+                      Optimizando y guardando tu archivo de forma segura.
                     </Text>
                   </View>
-                  <Text className="text-ash font-montserrat text-xs mt-1.5 text-center leading-4">
-                    {aiConsentDecision === 'declined'
-                      ? 'Optimizando y guardando tu archivo de forma segura.'
-                      : 'Verificando nitidez y extrayendo fechas y número automáticamente.'}
-                  </Text>
-                </View>
+                ) : (
+                  <GeminiScanningCard
+                    title="Analizando con Gemini IA..."
+                    subtitle="Verificando nitidez y extrayendo los datos del documento automáticamente."
+                  />
+                )
               ) : isUploaded && previewUri && !retakeInfo ? (
                 <View className="rounded-3xl overflow-hidden bg-surface border border-success/40">
                   {isImage ? (
@@ -1302,54 +1328,58 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               )}
 
               <View>
-                <View className="flex-row gap-3">
-                  <View className="flex-1">
-                    <DatePickerInput
-                      label="Emisión *"
-                      placeholder="Elegir fecha"
-                      value={issuedAt}
-                      containerClassName="mb-4"
-                      minYear={2015}
-                      maxYear={new Date().getFullYear()}
-                      title="Fecha de emisión"
-                      onChangeDate={(dateStr) => {
-                        setIssuedAt(dateStr);
-                        persistMetadata({
-                          documentNumber: docNumber,
-                          issuedAt: dateStr,
-                          expiresAt,
-                        });
-                      }}
-                    />
-                  </View>
-                  <View className="flex-1">
-                    <DatePickerInput
-                      label="Vencimiento *"
-                      placeholder="Elegir fecha"
-                      value={expiresAt}
-                      containerClassName="mb-4"
-                      minYear={new Date().getFullYear()}
-                      maxYear={new Date().getFullYear() + 15}
-                      title="Fecha de vencimiento"
-                      onChangeDate={(dateStr) => {
-                        setExpiresAt(dateStr);
-                        persistMetadata({
-                          documentNumber: docNumber,
-                          issuedAt,
-                          expiresAt: dateStr,
-                        });
-                      }}
-                    />
-                  </View>
-                </View>
+                {catalog.requiresDates && (
+                  <>
+                    <View className="flex-row gap-3">
+                      <View className="flex-1">
+                        <DatePickerInput
+                          label="Emisión *"
+                          placeholder="Elegir fecha"
+                          value={issuedAt}
+                          containerClassName="mb-4"
+                          minYear={2015}
+                          maxYear={new Date().getFullYear()}
+                          title="Fecha de emisión"
+                          onChangeDate={(dateStr) => {
+                            setIssuedAt(dateStr);
+                            persistMetadata({
+                              documentNumber: docNumber,
+                              issuedAt: dateStr,
+                              expiresAt,
+                            });
+                          }}
+                        />
+                      </View>
+                      <View className="flex-1">
+                        <DatePickerInput
+                          label="Vencimiento *"
+                          placeholder="Elegir fecha"
+                          value={expiresAt}
+                          containerClassName="mb-4"
+                          minYear={new Date().getFullYear()}
+                          maxYear={new Date().getFullYear() + 15}
+                          title="Fecha de vencimiento"
+                          onChangeDate={(dateStr) => {
+                            setExpiresAt(dateStr);
+                            persistMetadata({
+                              documentNumber: docNumber,
+                              issuedAt,
+                              expiresAt: dateStr,
+                            });
+                          }}
+                        />
+                      </View>
+                    </View>
 
-                {dateRangeError && (
-                  <View className="flex-row items-center mb-3 -mt-1">
-                    <Ionicons name="alert-circle-outline" size={14} color={THEME_COLORS.danger} />
-                    <Text className="text-danger font-montserrat text-xs ml-1.5 flex-1">
-                      {dateRangeError}
-                    </Text>
-                  </View>
+                    {dateRangeError && (
+                      <View className="flex-row items-center mb-3 -mt-1">
+                        <Ionicons name="alert-circle-outline" size={14} color={THEME_COLORS.danger} />
+                        <Text className="text-danger font-montserrat text-xs ml-1.5 flex-1">
+                          {dateRangeError}
+                        </Text>
+                      </View>
+                    )}
+                  </>
                 )}
 
                 <View>

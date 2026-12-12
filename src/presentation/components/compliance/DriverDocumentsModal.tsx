@@ -96,8 +96,8 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
     await transferApi.patch(`/driver/documents/${selectedDoc.id}/retry`, {
       filePath: payload.filePath,
       ...(payload.documentNumber ? { documentNumber: payload.documentNumber } : {}),
-      issuedAt: payload.issuedAt,
-      expiresAt: payload.expiresAt,
+      ...(payload.issuedAt ? { issuedAt: payload.issuedAt } : {}),
+      ...(payload.expiresAt ? { expiresAt: payload.expiresAt } : {}),
     });
 
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

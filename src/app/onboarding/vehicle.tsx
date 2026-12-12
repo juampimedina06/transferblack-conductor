@@ -121,7 +121,9 @@ export default function VehicleScreen() {
         continue;
       }
 
-      const hasDates = Boolean(state.metadata?.issuedAt) && Boolean(state.metadata?.expiresAt);
+      const requiresDates = type !== 'vehicle_title';
+      const hasDates =
+        !requiresDates || (Boolean(state.metadata?.issuedAt) && Boolean(state.metadata?.expiresAt));
       if (!hasDates) {
         missing.push(`${label} (fechas de vigencia)`);
         continue;
@@ -132,7 +134,7 @@ export default function VehicleScreen() {
         continue;
       }
 
-      const parsed = documentMetadataSchema.safeParse(state.metadata);
+      const parsed = documentMetadataSchema.safeParse(state.metadata ?? {});
       if (!parsed.success) {
         missing.push(`${label} (revisá las fechas)`);
       }
