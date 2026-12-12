@@ -51,6 +51,7 @@ interface OnboardingState extends OnboardingDraftData {
   setCurrentStep: (step: number) => void;
   setProfileData: (data: ProfileFormData) => void;
   setVehicleData: (data: VehicleFormData) => void;
+  patchVehicleData: (partial: Partial<VehicleFormData>) => void;
   setDocumentState: (type: DocumentType, state: Partial<DocumentState>) => void;
   resetOnboarding: () => Promise<void>;
 }
@@ -130,6 +131,25 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => {
     setVehicleData: (data) => {
       set({ vehicleData: data });
       saveToStorage({ vehicleData: data });
+    },
+
+    patchVehicleData: (partial) => {
+      const current = get().vehicleData;
+      const merged: VehicleFormData = {
+        plate: current?.plate ?? '',
+        brand: current?.brand ?? '',
+        model: current?.model ?? '',
+        year: current?.year ?? new Date().getFullYear(),
+        color: current?.color ?? 'Negro',
+        vehicleType: current?.vehicleType ?? '',
+        seatCount: current?.seatCount ?? 4,
+        chassisNumber: current?.chassisNumber ?? '',
+        engineNumber: current?.engineNumber ?? '',
+        catalogSlug: current?.catalogSlug ?? null,
+        ...partial,
+      };
+      set({ vehicleData: merged });
+      saveToStorage({ vehicleData: merged });
     },
 
     setDocumentState: (type, docState) => {

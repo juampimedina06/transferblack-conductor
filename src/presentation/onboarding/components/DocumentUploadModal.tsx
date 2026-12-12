@@ -25,6 +25,7 @@ import { CircleIconButton } from '../../components/ui/CircleIconButton';
 import { DatePickerInput } from '../../components/ui/DatePickerInput';
 import { GeminiSparkIcon } from '../../components/ui/GeminiSparkIcon';
 import { MetallicDivider } from '../../components/ui/MetallicDivider';
+import { Select, SelectOption } from '../../components/ui/Select';
 import { TopNotificationBanner } from '../../components/ui/TopNotificationBanner';
 import { showBannerNotification } from '../../notifications/store/useBannerNotificationStore';
 import {
@@ -50,6 +51,45 @@ import { AiDocumentConsentModal } from './AiDocumentConsentModal';
 import { AiAssistantToggleCard } from './AiAssistantToggleCard';
 
 const MAX_DOCUMENT_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+
+const CURRENT_YEAR = new Date().getFullYear();
+const VEHICLE_YEAR_OPTIONS: SelectOption[] = Array.from(
+  { length: CURRENT_YEAR - 2011 + 1 },
+  (_, index) => {
+    const year = CURRENT_YEAR - index;
+    return { label: String(year), value: year };
+  }
+);
+
+const formatArgentinePlate = (raw: string): string => {
+  const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7);
+  if (/^[A-Z]{2}\d/.test(clean)) {
+    const p1 = clean.slice(0, 2);
+    const p2 = clean.slice(2, 5);
+    const p3 = clean.slice(5, 7);
+    return [p1, p2, p3].filter(Boolean).join(' ');
+  }
+  if (/^[A-Z]{3}\d/.test(clean)) {
+    return `${clean.slice(0, 3)} ${clean.slice(3, 6)}`.trim();
+  }
+  return clean;
+};
+
+const ELEVATED_CARD_SHADOW = {
+  shadowColor: '#000000',
+  shadowOffset: { width: 0, height: 8 },
+  shadowOpacity: 0.42,
+  shadowRadius: 16,
+  elevation: 8,
+} as const;
+
+const PILL_BUTTON_SHADOW = {
+  shadowColor: '#000000',
+  shadowOffset: { width: 0, height: 4 },
+  shadowOpacity: 0.35,
+  shadowRadius: 8,
+  elevation: 4,
+} as const;
 
 type PendingSourceAction = 'camera' | 'gallery' | 'pdf';
 
@@ -100,9 +140,12 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
   const isRenewal = mode === 'renewal';
 
   const onboardingDocState = useOnboardingStore((state) => state.documents[type]);
-  const onboardingPlate = useOnboardingStore((state) => state.vehicleData?.plate ?? null);
+  const onboardingVehicleData = useOnboardingStore((state) => state.vehicleData);
+  const onboardingPlate = onboardingVehicleData?.plate ?? null;
   const setDocumentState = useOnboardingStore((state) => state.setDocumentState);
+  const patchVehicleData = useOnboardingStore((state) => state.patchVehicleData);
   const { uploadDocument, deleteDocument } = useOnboardingMutations();
+  const isVehicleTitleOnboarding = !isRenewal && type === 'vehicle_title';
   const {
     decision: aiConsentDecision,
     isLoaded: isAiConsentLoaded,
@@ -129,6 +172,14 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
       ? (initialRenewalMetadata?.expiresAt ?? '')
       : (onboardingDocState.metadata?.expiresAt ?? '')
   );
+  const [vehiclePlate, setVehiclePlate] = useState(onboardingVehicleData?.plate ?? '');
+  const [vehicleYear, setVehicleYear] = useState<number | undefined>(
+    onboardingVehicleData?.year && onboardingVehicleData.year >= 2011
+      ? onboardingVehicleData.year
+      : undefined
+  );
+  const [vehicleChassis, setVehicleChassis] = useState(onboardingVehicleData?.chassisNumber ?? '');
+  const [vehicleEngine, setVehicleEngine] = useState(onboardingVehicleData?.engineNumber ?? '');
   const [lastSyncedMeta, setLastSyncedMeta] = useState({
     documentNumber: onboardingDocState.metadata?.documentNumber ?? '',
     issuedAt: onboardingDocState.metadata?.issuedAt ?? '',
@@ -217,6 +268,10 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
       : null;
 
   const isMissingNumber = catalog.requiresDocumentNumber && docNumber.trim().length === 0;
+  const isMissingVehiclePlate = isVehicleTitleOnboarding && vehiclePlate.trim().length === 0;
+  const isMissingVehicleYear = isVehicleTitleOnboarding && !vehicleYear;
+  const isMissingVehicleChassis = isVehicleTitleOnboarding && vehicleChassis.trim().length === 0;
+  const isMissingVehicleEngine = isVehicleTitleOnboarding && vehicleEngine.trim().length === 0;
   const isBlockedByRetake = Boolean(retakeInfo) && !isUploaded;
   const isReadyToSave =
     isUploaded &&
@@ -226,18 +281,26 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
     Boolean(issuedAt) &&
     Boolean(expiresAt) &&
     !isMissingNumber &&
+    !isMissingVehiclePlate &&
+    !isMissingVehicleYear &&
+    !isMissingVehicleChassis &&
+    !isMissingVehicleEngine &&
     !dateRangeError;
 
   const getMissingReason = (): string | null => {
     if (isAnalyzingOrUploading) {
       return aiConsentDecision === 'declined'
         ? 'Esperá a que termine la subida del archivo...'
-        : 'Analizando el documento con IA...';
+        : 'Analizando el documento con Gemini IA...';
     }
     if (retakeInfo) {
       return 'Volvé a tomar la foto o elegí un archivo legible para continuar.';
     }
-    if (!isUploaded) return 'Subí una foto o PDF del documento para continuar.';
+    if (!isUploaded) return 'Subí una foto o PDF para continuar.';
+    if (isMissingVehiclePlate) return 'Ingresá la patente del vehículo.';
+    if (isMissingVehicleYear) return 'Seleccioná el año del vehículo.';
+    if (isMissingVehicleChassis) return 'Ingresá el número de chasis (VIN).';
+    if (isMissingVehicleEngine) return 'Ingresá el número de motor.';
     if (!issuedAt) return 'Ingresá la fecha de emisión que figura en el documento.';
     if (!expiresAt) return 'Ingresá la fecha de vencimiento del documento.';
     if (dateRangeError) return dateRangeError;
@@ -267,12 +330,62 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
     }
 
     const extracted = analysis.extractedData;
+    const raw = (extracted.raw ?? {}) as Record<string, unknown>;
     const nextDocNumber = extracted.documentNumber?.trim() || docNumber;
     const nextIssuedAt = extracted.issuedAt?.trim() || issuedAt;
     const nextExpiresAt = extracted.expiresAt?.trim() || expiresAt;
-    const didFillAny = Boolean(
+    let didFillAny = Boolean(
       extracted.documentNumber || extracted.issuedAt || extracted.expiresAt
     );
+
+    if (isVehicleTitleOnboarding) {
+      const detectedPlate =
+        extracted.plateNumber || (typeof raw.plate === 'string' ? raw.plate : null);
+      const detectedYear = typeof raw.year === 'number' ? raw.year : Number(raw.year);
+      const detectedChassis =
+        extracted.chassisNumber ||
+        (typeof raw.chassisNumber === 'string' ? raw.chassisNumber : null);
+      const detectedEngine =
+        extracted.engineNumber ||
+        (typeof raw.engineNumber === 'string' ? raw.engineNumber : null);
+
+      const vehiclePatch: {
+        plate?: string;
+        year?: number;
+        chassisNumber?: string;
+        engineNumber?: string;
+      } = {};
+
+      if (detectedPlate?.trim()) {
+        const formatted = formatArgentinePlate(detectedPlate);
+        setVehiclePlate(formatted);
+        vehiclePatch.plate = formatted;
+        didFillAny = true;
+      }
+      if (
+        Number.isInteger(detectedYear) &&
+        VEHICLE_YEAR_OPTIONS.some((opt) => opt.value === detectedYear)
+      ) {
+        setVehicleYear(detectedYear);
+        vehiclePatch.year = detectedYear;
+        didFillAny = true;
+      }
+      if (detectedChassis?.trim()) {
+        const normalizedChassis = detectedChassis.trim().toUpperCase();
+        setVehicleChassis(normalizedChassis);
+        vehiclePatch.chassisNumber = normalizedChassis;
+        didFillAny = true;
+      }
+      if (detectedEngine?.trim()) {
+        const normalizedEngine = detectedEngine.trim().toUpperCase();
+        setVehicleEngine(normalizedEngine);
+        vehiclePatch.engineNumber = normalizedEngine;
+        didFillAny = true;
+      }
+      if (Object.keys(vehiclePatch).length > 0) {
+        patchVehicleData(vehiclePatch);
+      }
+    }
 
     if (didFillAny) {
       setDocNumber(nextDocNumber);
@@ -623,6 +736,14 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
     }
 
     persistMetadata({ documentNumber: docNumber, issuedAt, expiresAt });
+    if (isVehicleTitleOnboarding) {
+      patchVehicleData({
+        plate: vehiclePlate.trim(),
+        ...(vehicleYear ? { year: vehicleYear } : {}),
+        chassisNumber: vehicleChassis.trim().toUpperCase(),
+        engineNumber: vehicleEngine.trim().toUpperCase(),
+      });
+    }
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     onClose();
     showBannerNotification({
@@ -719,27 +840,22 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               </View>
             ) : null}
 
-            {/* Control explícito de uso de IA (ON / OFF + acuerdo) */}
+            {/* Gatillo compacto de 1 línea para configurar Gemini IA en su modal */}
             <AiAssistantToggleCard
               compact
               decision={aiConsentDecision}
               isSaving={isSavingAiConsent}
-              onToggle={(nextEnabled) => {
-                if (nextEnabled) {
-                  setPendingSourceAction(null);
-                  setIsAiConsentOpen(true);
-                } else {
-                  void declineAiConsent();
-                }
-              }}
               onPressDetails={() => {
                 setPendingSourceAction(null);
                 setIsAiConsentOpen(true);
               }}
             />
 
-            {/* Bloque limpio: Cómo sacar una buena foto (igual al mockup) */}
-            <View className="rounded-[22px] p-4 mb-5 bg-[#100F15] border border-white/10">
+            {/* Bloque elevado: Cómo sacar una buena foto */}
+            <View
+              style={ELEVATED_CARD_SHADOW}
+              className="rounded-[22px] p-4 mb-5 bg-[#100F16] border border-white/10"
+            >
               <Text className="text-platinum font-montserrat-bold text-[14px] mb-3">
                 Cómo sacar una buena foto
               </Text>
@@ -893,10 +1009,14 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                   </View>
                 </View>
               ) : (
-                <View className="rounded-[24px] p-4 bg-[#100F15] border border-white/10">
+                <View
+                  style={ELEVATED_CARD_SHADOW}
+                  className="rounded-[24px] p-4 bg-[#100F16] border border-white/10"
+                >
                   <TouchableOpacity
                     onPress={() => triggerSourceWithAiConsent('camera')}
                     activeOpacity={0.9}
+                    style={PILL_BUTTON_SHADOW}
                     className="w-full h-14 rounded-full bg-[#DFBE73] items-center justify-center"
                     accessibilityRole="button"
                     accessibilityLabel="Escanear documento con cámara"
@@ -910,6 +1030,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                     <TouchableOpacity
                       onPress={() => triggerSourceWithAiConsent('gallery')}
                       activeOpacity={0.8}
+                      style={PILL_BUTTON_SHADOW}
                       className="flex-1 h-12 rounded-full bg-[#21202B] border border-white/10 items-center justify-center"
                       accessibilityRole="button"
                       accessibilityLabel="Elegir imagen desde galería"
@@ -922,6 +1043,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                     <TouchableOpacity
                       onPress={() => triggerSourceWithAiConsent('pdf')}
                       activeOpacity={0.8}
+                      style={PILL_BUTTON_SHADOW}
                       className="flex-1 h-12 rounded-full bg-[#21202B] border border-white/10 items-center justify-center"
                       accessibilityRole="button"
                       accessibilityLabel="Adjuntar archivo PDF"
@@ -1065,23 +1187,116 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               </View>
             )}
 
-            {/* Paso 2: Fechas y datos del documento (plano sin caja contenedora extra) */}
+            {/* Paso 2: Fechas y datos del documento (y datos técnicos del auto cuando es Título) */}
             <View className="mb-4">
               <Text className="text-ash font-montserrat-semibold text-[11px] uppercase tracking-[1.4px] mb-2">
-                2 · VIGENCIA Y DATOS
+                {isVehicleTitleOnboarding
+                  ? '2 · DATOS DEL VEHÍCULO Y TÍTULO'
+                  : '2 · VIGENCIA Y DATOS'}
               </Text>
 
               {wasAutoFilledByAi || activeAiAnalysis?.status === 'analyzed' ? (
                 <View className="flex-row items-center py-2 mb-3">
-                  <GeminiSparkIcon size={16} />
-                  <Text className="text-[#8AB4F8] font-montserrat-semibold text-xs ml-2 flex-1 leading-4">
+                  <GeminiSparkIcon size={16} tone="gold" />
+                  <Text className="text-gold font-montserrat-semibold text-xs ml-2 flex-1 leading-4">
                     Completado con Gemini IA — verificá que los datos sean correctos (podés editarlos).
                   </Text>
                 </View>
               ) : (
                 <Text className="text-ash font-montserrat text-xs mb-3.5 leading-4">
-                  Copiá las fechas exactamente como figuran en tu documento.
+                  {isVehicleTitleOnboarding
+                    ? 'Al subir el Título se completan solos, o podés cargarlos a mano.'
+                    : 'Copiá las fechas exactamente como figuran en tu documento.'}
                 </Text>
+              )}
+
+              {isVehicleTitleOnboarding && (
+                <View className="mb-4">
+                  <View className="flex-row gap-3 mb-3.5">
+                    <View className="flex-1">
+                      <Text className="text-platinum font-montserrat-bold text-sm mb-2">
+                        Patente *
+                      </Text>
+                      <TextInput
+                        placeholder="AB 123 CD"
+                        placeholderTextColor={THEME_COLORS.ash}
+                        value={vehiclePlate}
+                        autoCapitalize="characters"
+                        onChangeText={(val) => {
+                          const formatted = formatArgentinePlate(val);
+                          setVehiclePlate(formatted);
+                          patchVehicleData({ plate: formatted });
+                        }}
+                        className="h-[52px] bg-[#0D0C12] text-platinum font-montserrat text-base px-4 rounded-2xl border border-white/10"
+                        style={{
+                          paddingVertical: 0,
+                          textAlignVertical: 'center',
+                          includeFontPadding: false,
+                        }}
+                      />
+                    </View>
+                    <View className="flex-1">
+                      <Select
+                        label="Año *"
+                        placeholder="Elegir"
+                        title="Año de fabricación"
+                        options={VEHICLE_YEAR_OPTIONS}
+                        value={vehicleYear}
+                        onSelect={(val) => {
+                          const numericYear = Number(val);
+                          setVehicleYear(numericYear);
+                          patchVehicleData({ year: numericYear });
+                        }}
+                      />
+                    </View>
+                  </View>
+
+                  <View className="mb-3.5">
+                    <Text className="text-platinum font-montserrat-bold text-sm mb-2">
+                      Número de chasis (VIN) *
+                    </Text>
+                    <TextInput
+                      placeholder="17 caracteres alfanuméricos"
+                      placeholderTextColor={THEME_COLORS.ash}
+                      value={vehicleChassis}
+                      autoCapitalize="characters"
+                      onChangeText={(val) => {
+                        const upper = val.toUpperCase();
+                        setVehicleChassis(upper);
+                        patchVehicleData({ chassisNumber: upper });
+                      }}
+                      className="h-[52px] bg-[#0D0C12] text-platinum font-montserrat text-base px-4 rounded-2xl border border-white/10"
+                      style={{
+                        paddingVertical: 0,
+                        textAlignVertical: 'center',
+                        includeFontPadding: false,
+                      }}
+                    />
+                  </View>
+
+                  <View className="mb-1">
+                    <Text className="text-platinum font-montserrat-bold text-sm mb-2">
+                      Número de motor *
+                    </Text>
+                    <TextInput
+                      placeholder="Número grabado en el motor"
+                      placeholderTextColor={THEME_COLORS.ash}
+                      value={vehicleEngine}
+                      autoCapitalize="characters"
+                      onChangeText={(val) => {
+                        const upper = val.toUpperCase();
+                        setVehicleEngine(upper);
+                        patchVehicleData({ engineNumber: upper });
+                      }}
+                      className="h-[52px] bg-[#0D0C12] text-platinum font-montserrat text-base px-4 rounded-2xl border border-white/10"
+                      style={{
+                        paddingVertical: 0,
+                        textAlignVertical: 'center',
+                        includeFontPadding: false,
+                      }}
+                    />
+                  </View>
+                </View>
               )}
 
               <View>

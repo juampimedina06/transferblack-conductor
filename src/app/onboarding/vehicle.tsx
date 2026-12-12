@@ -8,15 +8,11 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Controller, useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { z } from 'zod';
 import {
   vehicleSchema,
-  VehicleFormData,
   documentMetadataSchema,
 } from '../../presentation/onboarding/schemas/onboarding.schema';
 import {
@@ -29,7 +25,6 @@ import { GeminiSparkIcon } from '../../presentation/components/ui/GeminiSparkIco
 import { AmbientGlow } from '../../presentation/components/ui/AmbientGlow';
 import { CircleIconButton } from '../../presentation/components/ui/CircleIconButton';
 import { Input } from '../../presentation/components/ui/Input';
-import { Button } from '../../presentation/components/ui/Button';
 import { Select, SelectOption } from '../../presentation/components/ui/Select';
 import { VehicleModelPickerModal } from '../../presentation/components/vehicle/VehicleModelPickerModal';
 import { VehiclePreviewImage } from '../../presentation/components/vehicle/VehiclePreviewImage';
@@ -40,223 +35,80 @@ import {
   VEHICLE_COLOR_OPTIONS,
   findCatalogModel,
   findVehicleColorOption,
-  formatArgentinePlate,
 } from '../../core/vehicle/data/vehicleCatalog';
-import type { VehicleCatalogModel } from '../../core/vehicle/interface/vehicleCatalog.interface';
+import { VehicleCatalogModel } from '../../core/vehicle/interface/vehicleCatalog.interface';
 import { THEME_COLORS } from '../../core/constants/theme';
 
-const YEAR_OPTIONS: SelectOption[] = Array.from(
-  { length: new Date().getFullYear() + 1 - 2011 + 1 },
-  (_, i) => {
-    const yr = new Date().getFullYear() + 1 - i;
-    return { label: String(yr), value: yr };
-  }
-);
-
 const SEAT_OPTIONS: SelectOption[] = [
-  { label: '4 Asientos Pasajeros', value: 4 },
-  { label: '5 Asientos Pasajeros', value: 5 },
-  { label: '6 Asientos (SUV / Van)', value: 6 },
-  { label: '7 Asientos (Van)', value: 7 },
-  { label: '8 Asientos (Van VIP)', value: 8 },
+  { label: '4 pasajeros (Estándar)', value: 4 },
+  { label: '5 pasajeros', value: 5 },
+  { label: '6 pasajeros (SUV / Van)', value: 6 },
+  { label: '7 pasajeros (Van Ejecutiva)', value: 7 },
 ];
 
 const VEHICLE_TYPE_OPTIONS: SelectOption[] = [
   { label: 'Sedán Ejecutivo', value: 'Sedán' },
   { label: 'SUV Premium', value: 'SUV' },
-  { label: 'Van VIP / Ejecutiva', value: 'Van' },
-  { label: 'Monovolumen', value: 'Monovolumen' },
-  { label: 'Blindado Especial', value: 'Blindado' },
+  { label: 'Van / Minivan VIP', value: 'Van' },
 ];
+
+const ELEVATED_SURFACE_SHADOW = {
+  shadowColor: '#000000',
+  shadowOffset: { width: 0, height: 10 },
+  shadowOpacity: 0.45,
+  shadowRadius: 18,
+  elevation: 9,
+} as const;
+
+const TACTILE_PILL_SHADOW = {
+  shadowColor: '#000000',
+  shadowOffset: { width: 0, height: 4 },
+  shadowOpacity: 0.35,
+  shadowRadius: 8,
+  elevation: 4,
+} as const;
 
 export default function VehicleScreen() {
   const insets = useSafeAreaInsets();
-  const { vehicleData, isHydrated, setVehicleData, setCurrentStep, documents } =
-    useOnboardingStore();
+  const { vehicleData, documents, patchVehicleData, setCurrentStep } = useOnboardingStore();
   const { isFetching: isFetchingDrafts, refetch: refetchDrafts } = useDraftDocuments();
-  const { data: catalogData } = useVehicleCatalog();
+  const { data: remoteCatalog } = useVehicleCatalog();
 
-  const catalogModels = catalogData?.models ?? DEFAULT_VEHICLE_CATALOG_MODELS;
-  const colorOptions = catalogData?.colors ?? VEHICLE_COLOR_OPTIONS;
-  const cdnBaseUrl = catalogData?.cdnBaseUrl ?? null;
+  const catalogModels = remoteCatalog?.models ?? DEFAULT_VEHICLE_CATALOG_MODELS;
+  const colorOptions = remoteCatalog?.colors ?? VEHICLE_COLOR_OPTIONS;
+  const cdnBaseUrl = remoteCatalog?.cdnBaseUrl ?? null;
 
   const [isModelPickerVisible, setIsModelPickerVisible] = useState(false);
   const [isManualModelEntry, setIsManualModelEntry] = useState(false);
-  const lastAppliedTitleFileRef = React.useRef<string | null>(null);
-  const lastAppliedItvFileRef = React.useRef<string | null>(null);
 
-  const brandRef = React.useRef<any>(null);
-  const modelRef = React.useRef<any>(null);
-  const engineRef = React.useRef<any>(null);
-
-  const {
-    control,
-    handleSubmit,
-    reset,
-    setValue,
-    getValues,
-    formState: { errors, isDirty },
-  } = useForm<z.input<typeof vehicleSchema>, any, VehicleFormData>({
-    resolver: zodResolver(vehicleSchema),
-    mode: 'onTouched',
-    defaultValues:
-      vehicleData ||
-      ({
-        plate: '',
-        brand: '',
-        model: '',
-        year: undefined,
-        color: 'Negro',
-        seatCount: undefined,
-        vehicleType: '',
-        chassisNumber: '',
-        engineNumber: '',
-      } as unknown as z.input<typeof vehicleSchema>),
-  });
-
-  React.useEffect(() => {
-    if (isHydrated && vehicleData && !isDirty) {
-      reset(vehicleData);
-    }
-  }, [isHydrated, vehicleData, isDirty, reset]);
-
-  // Autocompleta patente, año, chasis (VIN), motor (y marca/modelo si estaban vacíos) al analizar Título o ITV con IA
-  const vehicleTitleDoc = documents.vehicle_title;
-  const itvDoc = documents.itv;
-
-  React.useEffect(() => {
-    const analysis = vehicleTitleDoc?.aiAnalysis;
-    const filePath = vehicleTitleDoc?.filePath;
-    if (
-      !filePath ||
-      !analysis ||
-      analysis.status !== 'analyzed' ||
-      lastAppliedTitleFileRef.current === filePath
-    ) {
-      return;
-    }
-
-    lastAppliedTitleFileRef.current = filePath;
-    const extracted = analysis.extractedData;
-    const raw = (extracted.raw ?? {}) as Record<string, unknown>;
-    const currentValues = getValues();
-
-    const rawPlate =
-      extracted.plateNumber || (typeof raw.plate === 'string' ? raw.plate : null);
-    if (rawPlate && rawPlate.trim().length > 0) {
-      setValue('plate', formatArgentinePlate(rawPlate), {
-        shouldValidate: true,
-        shouldDirty: true,
-      });
-    }
-
-    const rawYear = typeof raw.year === 'number' ? raw.year : Number(raw.year);
-    if (
-      Number.isInteger(rawYear) &&
-      YEAR_OPTIONS.some((opt) => opt.value === rawYear)
-    ) {
-      setValue('year', rawYear, { shouldValidate: true, shouldDirty: true });
-    }
-
-    const rawChassis =
-      extracted.chassisNumber ||
-      (typeof raw.chassisNumber === 'string' ? raw.chassisNumber : null);
-    if (rawChassis && rawChassis.trim().length > 0) {
-      setValue('chassisNumber', rawChassis.trim().toUpperCase(), {
-        shouldValidate: true,
-        shouldDirty: true,
-      });
-    }
-
-    const rawEngine =
-      extracted.engineNumber ||
-      (typeof raw.engineNumber === 'string' ? raw.engineNumber : null);
-    if (rawEngine && rawEngine.trim().length > 0) {
-      setValue('engineNumber', rawEngine.trim().toUpperCase(), {
-        shouldValidate: true,
-        shouldDirty: true,
-      });
-    }
-
-    const rawBrand = typeof raw.brand === 'string' ? raw.brand.trim() : '';
-    const rawModel = typeof raw.model === 'string' ? raw.model.trim() : '';
-    if ((!currentValues.brand || !currentValues.model) && rawBrand && rawModel) {
-      const catalogMatch = findCatalogModel(rawBrand, rawModel, catalogModels);
-      if (catalogMatch) {
-        setValue('brand', catalogMatch.brand, { shouldValidate: true, shouldDirty: true });
-        setValue('model', catalogMatch.model, { shouldValidate: true, shouldDirty: true });
-        setValue('vehicleType', catalogMatch.vehicleType, {
-          shouldValidate: true,
-          shouldDirty: true,
-        });
-        setValue('seatCount', catalogMatch.defaultSeats, {
-          shouldValidate: true,
-          shouldDirty: true,
-        });
-        setValue('catalogSlug', catalogMatch.slug, { shouldDirty: true });
-      }
-    }
-  }, [vehicleTitleDoc?.filePath, vehicleTitleDoc?.aiAnalysis, catalogModels, getValues, setValue]);
-
-  React.useEffect(() => {
-    const analysis = itvDoc?.aiAnalysis;
-    const filePath = itvDoc?.filePath;
-    if (
-      !filePath ||
-      !analysis ||
-      analysis.status !== 'analyzed' ||
-      lastAppliedItvFileRef.current === filePath
-    ) {
-      return;
-    }
-
-    lastAppliedItvFileRef.current = filePath;
-    const extracted = analysis.extractedData;
-    const raw = (extracted.raw ?? {}) as Record<string, unknown>;
-    const currentPlate = getValues('plate');
-    const rawPlate =
-      extracted.plateNumber || (typeof raw.plate === 'string' ? raw.plate : null);
-
-    if (!currentPlate && rawPlate && rawPlate.trim().length > 0) {
-      setValue('plate', formatArgentinePlate(rawPlate), {
-        shouldValidate: true,
-        shouldDirty: true,
-      });
-    }
-  }, [itvDoc?.filePath, itvDoc?.aiAnalysis, getValues, setValue]);
-
-  const aiAutoFilledVehicle =
-    vehicleTitleDoc?.aiAnalysis?.status === 'analyzed' ||
-    itvDoc?.aiAnalysis?.status === 'analyzed';
-
-  const watchedBrand = useWatch({ control, name: 'brand' });
-  const watchedModel = useWatch({ control, name: 'model' });
-  const watchedColor = useWatch({ control, name: 'color' });
-  const watchedVehicleType = useWatch({ control, name: 'vehicleType' });
-  const watchedYear = useWatch({ control, name: 'year' });
-  const watchedSeatCount = useWatch({ control, name: 'seatCount' });
-  const watchedPlate = useWatch({ control, name: 'plate' });
+  const brand = vehicleData?.brand ?? '';
+  const model = vehicleData?.model ?? '';
+  const color = vehicleData?.color || 'Negro';
+  const vehicleType = vehicleData?.vehicleType ?? '';
+  const seatCount = vehicleData?.seatCount;
+  const year = vehicleData?.year;
+  const plate = vehicleData?.plate ?? '';
 
   const matchedCatalogModel = useMemo(
-    () => findCatalogModel(watchedBrand, watchedModel, catalogModels),
-    [watchedBrand, watchedModel, catalogModels]
+    () => findCatalogModel(brand, model, catalogModels),
+    [brand, model, catalogModels]
   );
 
   const handleSelectCatalogModel = (selected: VehicleCatalogModel): void => {
     setIsManualModelEntry(false);
-    setValue('brand', selected.brand, { shouldValidate: true, shouldDirty: true });
-    setValue('model', selected.model, { shouldValidate: true, shouldDirty: true });
-    setValue('vehicleType', selected.vehicleType, { shouldValidate: true, shouldDirty: true });
-    setValue('seatCount', selected.defaultSeats, { shouldValidate: true, shouldDirty: true });
-    setValue('catalogSlug', selected.slug, { shouldDirty: true });
+    patchVehicleData({
+      brand: selected.brand,
+      model: selected.model,
+      vehicleType: selected.vehicleType,
+      seatCount: selected.defaultSeats,
+      catalogSlug: selected.slug,
+      color,
+    });
   };
 
   const handleEnableManualEntry = (): void => {
     setIsManualModelEntry(true);
-    setValue('catalogSlug', null, { shouldDirty: true });
-    setTimeout(() => {
-      brandRef.current?.focus();
-    }, 150);
+    patchVehicleData({ catalogSlug: null, color });
   };
 
   const handleBack = () => {
@@ -270,7 +122,7 @@ export default function VehicleScreen() {
   const getMissingVehicleDocuments = (): string[] => {
     const missing: string[] = [];
     const vehicleDocTypes: { type: DocumentType; label: string }[] = [
-      { type: 'vehicle_title', label: 'Título del Vehículo' },
+      { type: 'vehicle_title', label: 'Título de propiedad' },
       { type: 'itv', label: 'ITV / RTO' },
     ];
 
@@ -281,55 +133,83 @@ export default function VehicleScreen() {
         continue;
       }
 
-      const hasDates = !!state.metadata?.issuedAt && !!state.metadata?.expiresAt;
+      const hasDates = Boolean(state.metadata?.issuedAt) && Boolean(state.metadata?.expiresAt);
       if (!hasDates) {
         missing.push(`${label} (fechas de vigencia)`);
         continue;
       }
 
       if (!state.metadata?.documentNumber || state.metadata.documentNumber.trim() === '') {
-        missing.push(`${label} (número de documento/trámite)`);
+        missing.push(`${label} (número de documento)`);
         continue;
       }
 
       const parsed = documentMetadataSchema.safeParse(state.metadata);
       if (!parsed.success) {
-        missing.push(`${label} (revisá los datos ingresados)`);
+        missing.push(`${label} (revisá las fechas)`);
       }
     }
 
     return missing;
   };
 
-  const onSubmit = (data: VehicleFormData) => {
+  const handleContinue = () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+    if (!brand.trim() || !model.trim()) {
+      showBannerNotification({
+        type: 'warning',
+        title: 'Elegí tu vehículo',
+        message: 'Seleccioná la marca y modelo de tu auto para continuar.',
+      });
+      return;
+    }
+
     const missingDocs = getMissingVehicleDocuments();
     if (missingDocs.length > 0) {
       showBannerNotification({
         type: 'warning',
-        title: 'Faltan documentos del vehículo',
+        title: 'Falta documentación del vehículo',
         message: `Completá: ${missingDocs.join(', ')}.`,
         durationMs: 5000,
       });
       return;
     }
 
-    setVehicleData(data);
+    const latestVehicle = useOnboardingStore.getState().vehicleData;
+    const parsedVehicle = vehicleSchema.safeParse({
+      ...latestVehicle,
+      color,
+    });
+
+    if (!parsedVehicle.success) {
+      showBannerNotification({
+        type: 'warning',
+        title: 'Completá los datos del Título',
+        message:
+          'Abrí "Título de propiedad" para verificar patente, año, número de chasis y motor.',
+        durationMs: 5500,
+      });
+      return;
+    }
+
+    patchVehicleData(parsedVehicle.data);
     setCurrentStep(3);
     router.push('/onboarding/documents' as any);
   };
 
-  const hasSelectedVehicle = Boolean(watchedBrand?.trim() && watchedModel?.trim());
+  const hasSelectedVehicle = Boolean(brand.trim() && model.trim());
   const previewSubtitle = [
-    watchedYear ? String(watchedYear) : null,
-    watchedColor || null,
-    watchedVehicleType || null,
-    watchedSeatCount ? `${watchedSeatCount} plazas` : null,
+    color || null,
+    vehicleType || null,
+    seatCount ? `${seatCount} plazas` : null,
+    year && year >= 2011 ? String(year) : null,
   ]
     .filter(Boolean)
     .join(' · ');
 
   return (
-    <SafeAreaView edges={['top']} className="flex-1 bg-obsidian relative overflow-hidden">
+    <SafeAreaView edges={['top']} className="flex-1 bg-[#08080A] relative overflow-hidden">
       <AmbientGlow position="top" height={320} opacity={0.1} />
 
       <KeyboardAvoidingView
@@ -355,7 +235,7 @@ export default function VehicleScreen() {
             />
           }
         >
-          {/* Top Row compacto igual al mockup: Back + Mi vehículo + Patente */}
+          {/* Top Row compacto: Back + Mi vehículo + Patente */}
           <View className="flex-row items-center justify-between mb-5 mt-1">
             <View className="flex-row items-center flex-1 mr-3">
               <CircleIconButton
@@ -366,27 +246,33 @@ export default function VehicleScreen() {
                 Mi vehículo
               </Text>
             </View>
-            <View className="px-3.5 py-1.5 rounded-xl bg-[#191714] border border-gold/45">
+            <View
+              style={TACTILE_PILL_SHADOW}
+              className="px-3.5 py-1.5 rounded-xl bg-[#191714] border border-gold/45"
+            >
               <Text
-                className="text-gold font-montserrat-bold text-xs tracking-[1.6px] uppercase"
+                className={`font-montserrat-bold text-xs tracking-[1.6px] uppercase ${
+                  plate.trim() ? 'text-gold' : 'text-gold/60'
+                }`}
                 style={{ fontVariant: ['tabular-nums'] }}
               >
-                {watchedPlate?.trim() || 'AB 123 CD'}
+                {plate.trim() || 'AB 123 CD'}
               </Text>
             </View>
           </View>
 
-          {/* Hero único del vehículo con botón Cambiar integrado */}
-          <View className="rounded-[24px] bg-[#16151B] border border-gold/30 p-4 mb-6">
+          {/* Hero elevado del vehículo con pozo interior para la foto */}
+          <View
+            style={ELEVATED_SURFACE_SHADOW}
+            className="rounded-[26px] bg-[#16151C] border border-gold/30 p-4 mb-6"
+          >
             <View className="flex-row items-center justify-between mb-3.5">
               <View className="flex-1 mr-3">
                 <Text
                   className="text-platinum font-display text-[20px] leading-6"
                   numberOfLines={1}
                 >
-                  {hasSelectedVehicle
-                    ? `${watchedBrand} ${watchedModel}`
-                    : 'Elegí tu vehículo'}
+                  {hasSelectedVehicle ? `${brand} ${model}` : 'Elegí tu vehículo'}
                 </Text>
                 <Text className="text-ash font-montserrat text-xs mt-1" numberOfLines={1}>
                   {previewSubtitle || 'Tocá Elegir para buscar tu modelo'}
@@ -398,9 +284,10 @@ export default function VehicleScreen() {
                   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   setIsModelPickerVisible(true);
                 }}
+                style={TACTILE_PILL_SHADOW}
                 accessibilityRole="button"
                 accessibilityLabel="Elegir o cambiar marca y modelo del vehículo"
-                className="px-4 py-2 rounded-full bg-[#24232E] border border-white/10"
+                className="px-4 py-2 rounded-full bg-[#252430] border border-white/15"
               >
                 <Text className="text-platinum font-montserrat-semibold text-xs">
                   {hasSelectedVehicle ? 'Cambiar' : 'Elegir'}
@@ -408,136 +295,126 @@ export default function VehicleScreen() {
               </TouchableOpacity>
             </View>
 
-            <View className="rounded-[18px] bg-[#0E0D13] border border-white/10 overflow-hidden">
+            <View className="rounded-[18px] bg-[#0B0A10] border border-white/10 overflow-hidden">
               <VehiclePreviewImage
-                brand={watchedBrand}
-                model={watchedModel}
-                color={watchedColor}
-                vehicleType={watchedVehicleType}
+                brand={brand}
+                model={model}
+                color={color}
+                vehicleType={vehicleType}
                 catalogSlug={matchedCatalogModel?.slug ?? null}
                 catalog={catalogModels}
                 cdnBaseUrl={cdnBaseUrl}
-                height={152}
+                height={156}
               />
             </View>
           </View>
 
-          {(errors.brand?.message || errors.model?.message) && !isManualModelEntry && (
-            <Text className="text-danger font-montserrat text-xs mb-3 ml-1">
-              Seleccioná la marca y el modelo de tu vehículo.
-            </Text>
-          )}
-
-          {/* Campos manuales solo si el chofer eligió "Mi modelo no está en la lista" */}
+          {/* Campos manuales solo si eligió "Mi modelo no está en la lista" */}
           {isManualModelEntry && (
-            <View className="flex-row gap-3 mb-1">
-              <View className="flex-1">
-                <Controller
-                  control={control}
-                  name="brand"
-                  render={({ field: { onChange, onBlur, value } }) => (
-                    <Input
-                      ref={brandRef}
-                      label="Marca"
-                      placeholder="Mercedes-Benz"
-                      autoCapitalize="words"
-                      returnKeyType="next"
-                      onSubmitEditing={() => modelRef.current?.focus()}
-                      onBlur={onBlur}
-                      onChangeText={onChange}
-                      value={value}
-                      error={errors.brand?.message}
-                    />
-                  )}
-                />
+            <View className="mb-4">
+              <View className="flex-row gap-3">
+                <View className="flex-1">
+                  <Input
+                    label="Marca"
+                    placeholder="Mercedes-Benz"
+                    autoCapitalize="words"
+                    value={brand}
+                    onChangeText={(val) => patchVehicleData({ brand: val })}
+                  />
+                </View>
+                <View className="flex-1">
+                  <Input
+                    label="Modelo"
+                    placeholder="Clase C"
+                    autoCapitalize="words"
+                    value={model}
+                    onChangeText={(val) => patchVehicleData({ model: val })}
+                  />
+                </View>
               </View>
-              <View className="flex-1">
-                <Controller
-                  control={control}
-                  name="model"
-                  render={({ field: { onChange, onBlur, value } }) => (
-                    <Input
-                      ref={modelRef}
-                      label="Modelo"
-                      placeholder="Clase C"
-                      autoCapitalize="words"
-                      returnKeyType="done"
-                      onBlur={onBlur}
-                      onChangeText={onChange}
-                      value={value}
-                      error={errors.model?.message}
-                    />
-                  )}
-                />
+              <View className="flex-row gap-3">
+                <View className="flex-1">
+                  <Select
+                    label="Asientos"
+                    placeholder="Elegir"
+                    title="Capacidad de pasajeros"
+                    options={SEAT_OPTIONS}
+                    value={seatCount}
+                    onSelect={(val) => patchVehicleData({ seatCount: Number(val) })}
+                  />
+                </View>
+                <View className="flex-1">
+                  <Select
+                    label="Categoría"
+                    placeholder="Elegir"
+                    title="Categoría del vehículo"
+                    options={VEHICLE_TYPE_OPTIONS}
+                    value={vehicleType}
+                    onSelect={(val) => patchVehicleData({ vehicleType: String(val) })}
+                  />
+                </View>
               </View>
             </View>
           )}
 
-          {/* Selector visual de Color (8 swatches incluyendo Amarillo y Otro) */}
-          <Controller
-            control={control}
-            name="color"
-            render={({ field: { onChange, value } }) => (
-              <View className="mb-5 mt-1">
-                <Text className="text-ash font-montserrat-semibold text-xs mb-2.5 ml-1">
-                  Color de la carrocería
-                </Text>
-                <View className="flex-row flex-wrap gap-2">
-                  {colorOptions.map((option) => {
-                    const isSelected =
-                      Boolean(value) && findVehicleColorOption(value).slug === option.slug;
-                    return (
-                      <TouchableOpacity
-                        key={option.slug}
-                        activeOpacity={0.85}
-                        onPress={() => {
-                          void Haptics.selectionAsync();
-                          onChange(option.value);
-                        }}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: isSelected }}
-                        accessibilityLabel={`Color ${option.label}`}
-                        className={`flex-row items-center px-3 py-2 rounded-full border ${
-                          isSelected
-                            ? 'bg-warning-surface border-gold'
-                            : 'bg-field border-charcoal'
-                        }`}
-                      >
-                        <View
-                          className="w-4 h-4 rounded-full mr-2 border"
-                          style={{
-                            backgroundColor: option.hex,
-                            borderColor: option.borderHex ?? 'rgba(255,255,255,0.28)',
-                          }}
-                        />
-                        <Text
-                          className={`text-xs ${
-                            isSelected
-                              ? 'text-gold font-montserrat-bold'
-                              : 'text-platinum font-montserrat-medium'
-                          }`}
-                        >
-                          {option.shortLabel}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-                {errors.color?.message && (
-                  <Text className="text-danger font-montserrat text-xs mt-1.5 ml-1">
-                    {errors.color.message}
-                  </Text>
-                )}
-              </View>
-            )}
-          />
+          {/* Color de carrocería con pills táctiles */}
+          <View className="mb-6">
+            <Text className="text-[11px] font-montserrat-semibold text-ash uppercase tracking-[1.3px] mb-3">
+              COLOR DE CARROCERÍA
+            </Text>
+            <View className="flex-row flex-wrap gap-2.5">
+              {colorOptions.map((option) => {
+                const isSelected =
+                  Boolean(color) && findVehicleColorOption(color).slug === option.slug;
+                return (
+                  <TouchableOpacity
+                    key={option.slug}
+                    activeOpacity={0.85}
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      patchVehicleData({ color: option.value });
+                    }}
+                    style={TACTILE_PILL_SHADOW}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                    accessibilityLabel={`Color ${option.label}`}
+                    className={`flex-row items-center px-3.5 py-2.5 rounded-full border ${
+                      isSelected
+                        ? 'bg-[#1D1B25] border-gold/80'
+                        : 'bg-[#17161F] border-white/10'
+                    }`}
+                  >
+                    <View
+                      className="w-4 h-4 rounded-full mr-2 border"
+                      style={{
+                        backgroundColor: option.hex,
+                        borderColor: option.borderHex ?? 'rgba(255,255,255,0.28)',
+                      }}
+                    />
+                    <Text
+                      className={`text-xs ${
+                        isSelected
+                          ? 'text-gold font-montserrat-bold'
+                          : 'text-platinum font-montserrat-medium'
+                      }`}
+                    >
+                      {option.shortLabel}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
 
-          {/* Sección 2: Documentos del Vehículo (lista unificada con pill dorado Autocompleta con IA) */}
-          <View className="flex-row items-center justify-between mt-1 mb-3">
+          {/* Documentación del Vehículo (Título autocompleta patente, año, chasis y motor) */}
+          <View className="flex-row items-center justify-between mb-3">
             <Text className="text-[11px] font-montserrat-semibold text-ash uppercase tracking-[1.3px] flex-1 pr-2">
               DOCUMENTACIÓN DEL VEHÍCULO
             </Text>
-            <View className="flex-row items-center px-3 py-1 rounded-full bg-[#1F1C14] border border-gold/45">
+            <View
+              style={TACTILE_PILL_SHADOW}
+              className="flex-row items-center px-3 py-1 rounded-full bg-[#1F1C14] border border-gold/45"
+            >
               <GeminiSparkIcon size={13} tone="gold" />
               <Text className="text-gold font-montserrat-bold text-[11px] ml-1.5">
                 Autocompleta con IA
@@ -545,7 +422,10 @@ export default function VehicleScreen() {
             </View>
           </View>
 
-          <View className="rounded-[24px] bg-[#141319] border border-white/10 overflow-hidden mb-5">
+          <View
+            style={ELEVATED_SURFACE_SHADOW}
+            className="rounded-[24px] bg-[#16151C] border border-white/10 overflow-hidden mb-4"
+          >
             <DocumentItem
               type="vehicle_title"
               stepIndex={1}
@@ -554,153 +434,31 @@ export default function VehicleScreen() {
             />
             <DocumentItem type="itv" stepIndex={2} totalSteps={2} isLast />
           </View>
-
-          {/* Sección 3: Identificación y Capacidad */}
-          <Text className="text-xs font-montserrat-semibold text-ash uppercase tracking-widest mt-1 mb-3">
-            IDENTIFICACIÓN Y CAPACIDAD
-          </Text>
-
-          {aiAutoFilledVehicle && (
-            <View className="flex-row items-center py-2.5 px-1 mb-3 border-b border-white/10">
-              <GeminiSparkIcon size={16} />
-              <Text className="text-[#8AB4F8] font-montserrat-semibold text-xs ml-2 flex-1 leading-4">
-                Completado con Gemini IA desde tu documento — verificá que los datos sean correctos.
-              </Text>
-            </View>
-          )}
-
-          <View className="flex-row gap-3">
-            <View className="flex-1">
-              <Controller
-                control={control}
-                name="plate"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    label="Patente / dominio"
-                    placeholder="AB 123 CD"
-                    autoCapitalize="characters"
-                    returnKeyType="next"
-                    onBlur={onBlur}
-                    onChangeText={(text) => onChange(formatArgentinePlate(text))}
-                    value={value}
-                    error={errors.plate?.message}
-                  />
-                )}
-              />
-            </View>
-            <View className="flex-1">
-              <Controller
-                control={control}
-                name="year"
-                render={({ field: { onChange, value } }) => (
-                  <Select
-                    label="Año"
-                    placeholder="Seleccionar"
-                    title="Año de fabricación"
-                    options={YEAR_OPTIONS}
-                    value={value as number | undefined}
-                    onSelect={onChange}
-                    error={errors.year?.message}
-                  />
-                )}
-              />
-            </View>
-          </View>
-
-          <View className="flex-row gap-3">
-            <View className="flex-1">
-              <Controller
-                control={control}
-                name="seatCount"
-                render={({ field: { onChange, value } }) => (
-                  <Select
-                    label="Asientos"
-                    placeholder="Seleccionar"
-                    title="Capacidad de pasajeros"
-                    options={SEAT_OPTIONS}
-                    value={value as number | undefined}
-                    onSelect={onChange}
-                    error={errors.seatCount?.message}
-                  />
-                )}
-              />
-            </View>
-            <View className="flex-1">
-              <Controller
-                control={control}
-                name="vehicleType"
-                render={({ field: { onChange, value } }) => (
-                  <Select
-                    label="Categoría"
-                    placeholder="Seleccionar"
-                    title="Categoría del vehículo"
-                    options={VEHICLE_TYPE_OPTIONS}
-                    value={value}
-                    onSelect={onChange}
-                    error={errors.vehicleType?.message}
-                  />
-                )}
-              />
-            </View>
-          </View>
-
-          {/* Sección 3: Datos Técnicos */}
-          <Text className="text-xs font-montserrat-semibold text-ash uppercase tracking-widest mt-3 mb-4">
-            INFORMACIÓN TÉCNICA
-          </Text>
-
-          <Controller
-            control={control}
-            name="chassisNumber"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <Input
-                label="Número de chasis (VIN)"
-                placeholder="17 caracteres alfanuméricos"
-                autoCapitalize="characters"
-                returnKeyType="next"
-                onSubmitEditing={() => engineRef.current?.focus()}
-                onBlur={onBlur}
-                onChangeText={onChange}
-                value={value}
-                error={errors.chassisNumber?.message}
-              />
-            )}
-          />
-
-          <Controller
-            control={control}
-            name="engineNumber"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <Input
-                ref={engineRef}
-                label="Número de motor"
-                placeholder="Número grabado en el motor"
-                autoCapitalize="characters"
-                returnKeyType="done"
-                onSubmitEditing={() => {
-                  void handleSubmit(onSubmit)();
-                }}
-                onBlur={onBlur}
-                onChangeText={onChange}
-                value={value}
-                error={errors.engineNumber?.message}
-              />
-            )}
-          />
         </ScrollView>
 
-        {/* Sticky Action Footer */}
+        {/* Sticky Footer */}
         <View
-          className="px-5 pt-3 border-t border-charcoal/70 bg-obsidian"
+          className="px-5 pt-3 border-t border-white/10 bg-[#08080A]"
           style={{ paddingBottom: Math.max(insets.bottom, 16) }}
         >
-          <Button
-            label="Continuar"
-            variant="primary"
-            onPress={() => {
-              void handleSubmit(onSubmit)();
+          <TouchableOpacity
+            onPress={handleContinue}
+            activeOpacity={0.9}
+            style={{
+              shadowColor: THEME_COLORS.gold,
+              shadowOffset: { width: 0, height: 6 },
+              shadowOpacity: 0.28,
+              shadowRadius: 14,
+              elevation: 8,
             }}
-          />
+            className="w-full h-14 rounded-full bg-[#DFBE73] items-center justify-center"
+            accessibilityRole="button"
+            accessibilityLabel="Continuar al paso de documentación"
+          >
+            <Text className="text-[#08080A] font-montserrat-bold text-[15px]">
+              Continuar
+            </Text>
+          </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
 

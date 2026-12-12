@@ -133,8 +133,17 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
         accessibilityRole="button"
         accessibilityLabel={`${catalog.label}, ${statusMeta.subtitle}`}
       >
-        {/* Ícono cuadrado redondeado o thumbnail */}
-        <View className="w-11 h-11 rounded-2xl overflow-hidden items-center justify-center mr-3.5 bg-[#1E1D26] border border-white/10">
+        {/* Ícono cuadrado redondeado con profundidad o thumbnail */}
+        <View
+          style={{
+            shadowColor: '#000000',
+            shadowOffset: { width: 0, height: 3 },
+            shadowOpacity: 0.32,
+            shadowRadius: 6,
+            elevation: 3,
+          }}
+          className="w-11 h-11 rounded-2xl overflow-hidden items-center justify-center mr-3.5 bg-[#201F29] border border-white/10"
+        >
           {isUploading ? (
             <ActivityIndicator size="small" color={THEME_COLORS.gold} />
           ) : isImage && previewUri ? (
