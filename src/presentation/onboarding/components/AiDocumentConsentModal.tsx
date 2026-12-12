@@ -36,8 +36,8 @@ export const AiDocumentConsentModal: React.FC<AiDocumentConsentModalProps> = ({
 
           {/* Header con atribución Google Gemini */}
           <View className="items-center mb-5">
-            <View className="w-14 h-14 rounded-full bg-[#1E1D26] border border-white/10 items-center justify-center mb-3.5">
-              <GeminiSparkIcon size={28} />
+            <View className="w-14 h-14 rounded-full bg-[#151A2E] border border-[#4285F4]/45 items-center justify-center mb-3.5">
+              <GeminiSparkIcon size={28} tone="gemini" />
             </View>
             <Text className="text-[#8AB4F8] font-montserrat-bold text-[11px] uppercase tracking-[1.4px] mb-1">
               Con tecnología Google Gemini

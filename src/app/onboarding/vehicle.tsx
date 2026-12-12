@@ -457,10 +457,10 @@ export default function VehicleScreen() {
             <Text className="text-[11px] font-montserrat-semibold text-ash uppercase tracking-[1.3px] flex-1 pr-2">
               DOCUMENTACIÓN DEL VEHÍCULO
             </Text>
-            <View className="flex-row items-center">
-              <GeminiSparkIcon size={13} tone="gold" />
-              <Text className="text-gold font-montserrat-semibold text-[11px] ml-1.5">
-                Autocompleta con Gemini
+            <View className="flex-row items-center px-2.5 py-1 rounded-full bg-[#151A2E] border border-[#4285F4]/45">
+              <GeminiSparkIcon size={13} tone="gemini" />
+              <Text className="text-[#8AB4F8] font-montserrat-bold text-[11px] ml-1.5">
+                Gemini IA
               </Text>
             </View>
           </View>

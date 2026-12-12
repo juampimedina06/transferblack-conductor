@@ -909,7 +909,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                   <View className="flex-row items-center mt-3.5">
                     {aiConsentDecision !== 'declined' && (
                       <View className="mr-2">
-                        <GeminiSparkIcon size={17} />
+                        <GeminiSparkIcon size={17} tone="gemini" />
                       </View>
                     )}
                     <Text className="text-platinum font-montserrat-bold text-sm">
@@ -1197,8 +1197,8 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
 
               {wasAutoFilledByAi || activeAiAnalysis?.status === 'analyzed' ? (
                 <View className="flex-row items-center py-2 mb-3">
-                  <GeminiSparkIcon size={16} tone="gold" />
-                  <Text className="text-gold font-montserrat-semibold text-xs ml-2 flex-1 leading-4">
+                  <GeminiSparkIcon size={16} tone="gemini" />
+                  <Text className="text-[#8AB4F8] font-montserrat-semibold text-xs ml-2 flex-1 leading-4">
                     Completado con Gemini IA — verificá que los datos sean correctos (podés editarlos).
                   </Text>
                 </View>
