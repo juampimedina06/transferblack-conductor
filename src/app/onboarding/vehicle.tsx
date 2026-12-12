@@ -23,8 +23,10 @@ import { useDraftDocuments } from '../../presentation/onboarding/hooks/useOnboar
 import { DocumentItem } from '../../presentation/onboarding/components/DocumentItem';
 import { GeminiSparkIcon } from '../../presentation/components/ui/GeminiSparkIcon';
 import { AmbientGlow } from '../../presentation/components/ui/AmbientGlow';
+import { Button } from '../../presentation/components/ui/Button';
 import { CircleIconButton } from '../../presentation/components/ui/CircleIconButton';
 import { Input } from '../../presentation/components/ui/Input';
+import { MineralSurface } from '../../presentation/components/ui/MineralSurface';
 import { Select, SelectOption } from '../../presentation/components/ui/Select';
 import { VehicleModelPickerModal } from '../../presentation/components/vehicle/VehicleModelPickerModal';
 import { VehiclePreviewImage } from '../../presentation/components/vehicle/VehiclePreviewImage';
@@ -52,22 +54,6 @@ const VEHICLE_TYPE_OPTIONS: SelectOption[] = [
   { label: 'Van / Minivan VIP', value: 'Van' },
 ];
 
-const ELEVATED_SURFACE_SHADOW = {
-  shadowColor: '#000000',
-  shadowOffset: { width: 0, height: 10 },
-  shadowOpacity: 0.45,
-  shadowRadius: 18,
-  elevation: 9,
-} as const;
-
-const TACTILE_PILL_SHADOW = {
-  shadowColor: '#000000',
-  shadowOffset: { width: 0, height: 4 },
-  shadowOpacity: 0.35,
-  shadowRadius: 8,
-  elevation: 4,
-} as const;
-
 export default function VehicleScreen() {
   const insets = useSafeAreaInsets();
   const { vehicleData, documents, patchVehicleData, setCurrentStep } = useOnboardingStore();
@@ -93,6 +79,8 @@ export default function VehicleScreen() {
     () => findCatalogModel(brand, model, catalogModels),
     [brand, model, catalogModels]
   );
+
+  const selectedColorOption = useMemo(() => findVehicleColorOption(color), [color]);
 
   const handleSelectCatalogModel = (selected: VehicleCatalogModel): void => {
     setIsManualModelEntry(false);
@@ -200,16 +188,14 @@ export default function VehicleScreen() {
 
   const hasSelectedVehicle = Boolean(brand.trim() && model.trim());
   const previewSubtitle = [
-    color || null,
     vehicleType || null,
     seatCount ? `${seatCount} plazas` : null,
-    year && year >= 2011 ? String(year) : null,
   ]
     .filter(Boolean)
     .join(' · ');
 
   return (
-    <SafeAreaView edges={['top']} className="flex-1 bg-[#08080A] relative overflow-hidden">
+    <SafeAreaView edges={['top']} className="flex-1 bg-obsidian relative overflow-hidden">
       <AmbientGlow position="top" height={320} opacity={0.1} />
 
       <KeyboardAvoidingView
@@ -219,8 +205,9 @@ export default function VehicleScreen() {
         <ScrollView
           className="flex-1 px-5"
           contentContainerStyle={{
+            flexGrow: 1,
             paddingTop: 12,
-            paddingBottom: 28,
+            paddingBottom: 24,
           }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -235,47 +222,49 @@ export default function VehicleScreen() {
             />
           }
         >
-          {/* Top Row compacto: Back + Mi vehículo + Patente */}
-          <View className="flex-row items-center justify-between mb-5 mt-1">
-            <View className="flex-row items-center flex-1 mr-3">
-              <CircleIconButton
-                onPress={handleBack}
-                accessibilityLabel="Volver al paso anterior"
-              />
-              <Text className="text-platinum font-display text-[22px] ml-3.5 tracking-tight">
-                Mi vehículo
-              </Text>
+          {/* Top Row consistente con Paso 1 y Paso 3 */}
+          <View className="flex-row items-center justify-between mb-5">
+            <CircleIconButton
+              onPress={handleBack}
+              accessibilityLabel="Volver al paso anterior"
+            />
+            <Text className="text-ash font-montserrat-semibold text-xs tracking-widest uppercase">
+              PASO 2 DE 3
+            </Text>
+          </View>
+
+          {/* Barra dorada de progreso consistente con todo el onboarding */}
+          <View className="mb-6">
+            <View className="flex-row gap-2 h-1 w-full mb-2.5">
+              <View className="flex-1 bg-gold rounded-full" />
+              <View className="flex-1 bg-gold rounded-full" />
+              <View className="flex-1 bg-charcoal rounded-full" />
             </View>
-            <View
-              style={TACTILE_PILL_SHADOW}
-              className="px-3.5 py-1.5 rounded-xl bg-[#191714] border border-gold/45"
-            >
-              <Text
-                className={`font-montserrat-bold text-xs tracking-[1.6px] uppercase ${
-                  plate.trim() ? 'text-gold' : 'text-gold/60'
-                }`}
-                style={{ fontVariant: ['tabular-nums'] }}
-              >
-                {plate.trim() || 'AB 123 CD'}
+            <View className="flex-row items-center justify-between">
+              <Text className="text-ash font-montserrat text-xs">Datos personales</Text>
+              <Text className="text-gold font-montserrat-semibold text-xs">
+                Vehículo · Unidad
               </Text>
             </View>
           </View>
 
-          {/* Hero elevado del vehículo con pozo interior para la foto */}
-          <View
-            style={ELEVATED_SURFACE_SHADOW}
-            className="rounded-[26px] bg-[#16151C] border border-gold/30 p-4 mb-6"
+          {/* Configurador del vehículo con MineralSurface (bisel metálico + gradiente mineral) */}
+          <MineralSurface
+            tone="surface"
+            accent="gold"
+            className="rounded-[28px] p-4 mb-5"
           >
+            {/* Header del modelo + acción Cambiar */}
             <View className="flex-row items-center justify-between mb-3.5">
               <View className="flex-1 mr-3">
                 <Text
-                  className="text-platinum font-display text-[20px] leading-6"
+                  className="text-platinum font-display text-[21px] leading-6 tracking-tight"
                   numberOfLines={1}
                 >
                   {hasSelectedVehicle ? `${brand} ${model}` : 'Elegí tu vehículo'}
                 </Text>
                 <Text className="text-ash font-montserrat text-xs mt-1" numberOfLines={1}>
-                  {previewSubtitle || 'Tocá Elegir para buscar tu modelo'}
+                  {previewSubtitle || 'Tocá Elegir para buscar tu modelo en el catálogo'}
                 </Text>
               </View>
               <TouchableOpacity
@@ -284,18 +273,18 @@ export default function VehicleScreen() {
                   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   setIsModelPickerVisible(true);
                 }}
-                style={TACTILE_PILL_SHADOW}
                 accessibilityRole="button"
                 accessibilityLabel="Elegir o cambiar marca y modelo del vehículo"
-                className="px-4 py-2 rounded-full bg-[#252430] border border-white/15"
+                className="px-4 py-2 rounded-full bg-field border border-gold/35"
               >
-                <Text className="text-platinum font-montserrat-semibold text-xs">
+                <Text className="text-gold font-montserrat-semibold text-xs">
                   {hasSelectedVehicle ? 'Cambiar' : 'Elegir'}
                 </Text>
               </TouchableOpacity>
             </View>
 
-            <View className="rounded-[18px] bg-[#0B0A10] border border-white/10 overflow-hidden">
+            {/* Escenario de vista previa */}
+            <View className="rounded-[20px] bg-obsidian/90 border border-charcoal overflow-hidden mb-4">
               <VehiclePreviewImage
                 brand={brand}
                 model={model}
@@ -304,10 +293,116 @@ export default function VehicleScreen() {
                 catalogSlug={matchedCatalogModel?.slug ?? null}
                 catalog={catalogModels}
                 cdnBaseUrl={cdnBaseUrl}
-                height={156}
+                height={158}
               />
             </View>
-          </View>
+
+            {/* Selector automotriz de color: 1 fila simétrica de 8 swatches metálicos (cero huecos) */}
+            <View className="mb-4">
+              <View className="flex-row items-center justify-between mb-2.5">
+                <Text className="text-[10px] font-montserrat-semibold text-ash uppercase tracking-[1.4px]">
+                  COLOR DE CARROCERÍA
+                </Text>
+                <Text className="text-gold font-montserrat-semibold text-xs">
+                  {selectedColorOption.label}
+                </Text>
+              </View>
+
+              <View className="flex-row items-center justify-between px-0.5">
+                {colorOptions.map((option) => {
+                  const isSelected = selectedColorOption.slug === option.slug;
+                  return (
+                    <TouchableOpacity
+                      key={option.slug}
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        void Haptics.selectionAsync();
+                        patchVehicleData({ color: option.value });
+                      }}
+                      hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isSelected }}
+                      accessibilityLabel={`Color ${option.label}`}
+                      className={`w-9 h-9 rounded-full items-center justify-center ${
+                        isSelected ? 'border-2 border-gold' : 'border border-transparent'
+                      }`}
+                    >
+                      <View
+                        className="w-7 h-7 rounded-full border overflow-hidden"
+                        style={{
+                          backgroundColor: option.hex,
+                          borderColor: option.borderHex ?? 'rgba(255,255,255,0.28)',
+                        }}
+                      >
+                        <View
+                          style={{
+                            position: 'absolute',
+                            top: 2,
+                            left: 4,
+                            width: 10,
+                            height: 5,
+                            borderRadius: 99,
+                            backgroundColor: 'rgba(255,255,255,0.28)',
+                          }}
+                        />
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Tira simétrica de 3 datos clave (Patente · Año · Chasis) sincronizados desde el Título */}
+            <View className="flex-row border-t border-charcoal/80 pt-3">
+              <View className="flex-1 pr-2 border-r border-charcoal/70">
+                <Text className="text-ash font-montserrat-semibold text-[10px] uppercase tracking-[1px]">
+                  Patente
+                </Text>
+                <Text
+                  className={`font-montserrat-bold text-xs mt-0.5 ${
+                    plate.trim() ? 'text-platinum' : 'text-ash/60'
+                  }`}
+                  style={{ fontVariant: ['tabular-nums'] }}
+                  numberOfLines={1}
+                >
+                  {plate.trim() || 'Desde título'}
+                </Text>
+              </View>
+
+              <View className="flex-1 px-3 border-r border-charcoal/70">
+                <Text className="text-ash font-montserrat-semibold text-[10px] uppercase tracking-[1px]">
+                  Año
+                </Text>
+                <Text
+                  className={`font-montserrat-bold text-xs mt-0.5 ${
+                    year && year >= 2011 ? 'text-platinum' : 'text-ash/60'
+                  }`}
+                  style={{ fontVariant: ['tabular-nums'] }}
+                  numberOfLines={1}
+                >
+                  {year && year >= 2011 ? String(year) : 'Desde título'}
+                </Text>
+              </View>
+
+              <View className="flex-1 pl-3">
+                <Text className="text-ash font-montserrat-semibold text-[10px] uppercase tracking-[1px]">
+                  Chasis / Motor
+                </Text>
+                <Text
+                  className={`font-montserrat-bold text-xs mt-0.5 ${
+                    vehicleData?.chassisNumber && vehicleData?.engineNumber
+                      ? 'text-success'
+                      : 'text-ash/60'
+                  }`}
+                  numberOfLines={1}
+                >
+                  {vehicleData?.chassisNumber && vehicleData?.engineNumber
+                    ? 'Completos'
+                    : 'Desde título'}
+                </Text>
+              </View>
+            </View>
+          </MineralSurface>
 
           {/* Campos manuales solo si eligió "Mi modelo no está en la lista" */}
           {isManualModelEntry && (
@@ -357,74 +452,23 @@ export default function VehicleScreen() {
             </View>
           )}
 
-          {/* Color de carrocería con pills táctiles */}
-          <View className="mb-6">
-            <Text className="text-[11px] font-montserrat-semibold text-ash uppercase tracking-[1.3px] mb-3">
-              COLOR DE CARROCERÍA
-            </Text>
-            <View className="flex-row flex-wrap gap-2.5">
-              {colorOptions.map((option) => {
-                const isSelected =
-                  Boolean(color) && findVehicleColorOption(color).slug === option.slug;
-                return (
-                  <TouchableOpacity
-                    key={option.slug}
-                    activeOpacity={0.85}
-                    onPress={() => {
-                      void Haptics.selectionAsync();
-                      patchVehicleData({ color: option.value });
-                    }}
-                    style={TACTILE_PILL_SHADOW}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isSelected }}
-                    accessibilityLabel={`Color ${option.label}`}
-                    className={`flex-row items-center px-3.5 py-2.5 rounded-full border ${
-                      isSelected
-                        ? 'bg-[#1D1B25] border-gold/80'
-                        : 'bg-[#17161F] border-white/10'
-                    }`}
-                  >
-                    <View
-                      className="w-4 h-4 rounded-full mr-2 border"
-                      style={{
-                        backgroundColor: option.hex,
-                        borderColor: option.borderHex ?? 'rgba(255,255,255,0.28)',
-                      }}
-                    />
-                    <Text
-                      className={`text-xs ${
-                        isSelected
-                          ? 'text-gold font-montserrat-bold'
-                          : 'text-platinum font-montserrat-medium'
-                      }`}
-                    >
-                      {option.shortLabel}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-
-          {/* Documentación del Vehículo (Título autocompleta patente, año, chasis y motor) */}
+          {/* Documentación del Vehículo con MineralSurface */}
           <View className="flex-row items-center justify-between mb-3">
             <Text className="text-[11px] font-montserrat-semibold text-ash uppercase tracking-[1.3px] flex-1 pr-2">
               DOCUMENTACIÓN DEL VEHÍCULO
             </Text>
-            <View
-              style={TACTILE_PILL_SHADOW}
-              className="flex-row items-center px-3 py-1 rounded-full bg-[#1F1C14] border border-gold/45"
-            >
+            <View className="flex-row items-center">
               <GeminiSparkIcon size={13} tone="gold" />
-              <Text className="text-gold font-montserrat-bold text-[11px] ml-1.5">
-                Autocompleta con IA
+              <Text className="text-gold font-montserrat-semibold text-[11px] ml-1.5">
+                Autocompleta con Gemini
               </Text>
             </View>
           </View>
 
-          <View
-            style={ELEVATED_SURFACE_SHADOW}
-            className="rounded-[24px] bg-[#16151C] border border-white/10 overflow-hidden mb-4"
+          <MineralSurface
+            tone="surface"
+            accent="rhodium"
+            className="rounded-[24px] mb-2"
           >
             <DocumentItem
               type="vehicle_title"
@@ -433,32 +477,20 @@ export default function VehicleScreen() {
               isNextSuggested={documents.vehicle_title.uploadStatus !== 'uploaded'}
             />
             <DocumentItem type="itv" stepIndex={2} totalSteps={2} isLast />
-          </View>
+          </MineralSurface>
         </ScrollView>
 
-        {/* Sticky Footer */}
+        {/* Sticky Footer consistente con Paso 1 y Paso 3 */}
         <View
-          className="px-5 pt-3 border-t border-white/10 bg-[#08080A]"
+          className="px-5 pt-3 border-t border-charcoal/70 bg-obsidian"
           style={{ paddingBottom: Math.max(insets.bottom, 16) }}
         >
-          <TouchableOpacity
+          <Button
+            label="Continuar"
+            variant="primary"
             onPress={handleContinue}
-            activeOpacity={0.9}
-            style={{
-              shadowColor: THEME_COLORS.gold,
-              shadowOffset: { width: 0, height: 6 },
-              shadowOpacity: 0.28,
-              shadowRadius: 14,
-              elevation: 8,
-            }}
-            className="w-full h-14 rounded-full bg-[#DFBE73] items-center justify-center"
-            accessibilityRole="button"
             accessibilityLabel="Continuar al paso de documentación"
-          >
-            <Text className="text-[#08080A] font-montserrat-bold text-[15px]">
-              Continuar
-            </Text>
-          </TouchableOpacity>
+          />
         </View>
       </KeyboardAvoidingView>
 

@@ -57,6 +57,8 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
     Boolean(previewUri?.toLowerCase().endsWith('.pdf'));
   const isImage = !isPdf && Boolean(previewUri);
 
+  const stepNumberLabel = String(stepIndex).padStart(2, '0');
+
   const getStatusMeta = (): {
     subtitle: string;
     subtitleColor: string;
@@ -71,13 +73,13 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
         subtitleColor: 'text-gold',
         dotColor: 'bg-gold',
         buttonLabel: '...',
-        buttonStyle: 'bg-[#23222D] border-white/10',
+        buttonStyle: 'bg-field border-charcoal',
         buttonTextStyle: 'text-ash',
       };
     }
     if (hasError) {
       return {
-        subtitle: 'Error al subir · reintentá',
+        subtitle: 'Error al subir · tocá para reintentar',
         subtitleColor: 'text-danger',
         dotColor: 'bg-danger',
         buttonLabel: 'Reintentar',
@@ -92,7 +94,7 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
         subtitleColor: 'text-success',
         dotColor: 'bg-success',
         buttonLabel: 'Cambiar',
-        buttonStyle: 'bg-[#24232E] border-white/10',
+        buttonStyle: 'bg-field border-charcoal',
         buttonTextStyle: 'text-platinum',
       };
     }
@@ -109,13 +111,16 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
       };
     }
     return {
-      subtitle: `Pendiente · ${catalog.shortHint.charAt(0).toLowerCase()}${catalog.shortHint.slice(1)}`,
+      subtitle:
+        type === 'vehicle_title'
+          ? 'Completa patente, año, chasis y motor'
+          : catalog.shortHint,
       subtitleColor: 'text-ash',
-      dotColor: isNextSuggested ? 'bg-gold' : 'bg-white/30',
+      dotColor: isNextSuggested ? 'bg-gold' : 'bg-white/25',
       buttonLabel: 'Subir',
       buttonStyle: isNextSuggested
-        ? 'bg-[#1F1C14] border-gold/55'
-        : 'bg-[#24232E] border-white/10',
+        ? 'bg-gold/15 border-gold/55'
+        : 'bg-field border-charcoal',
       buttonTextStyle: isNextSuggested ? 'text-gold' : 'text-platinum',
     };
   };
@@ -128,61 +133,59 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
         activeOpacity={0.78}
         onPress={() => setIsModalOpen(true)}
         className={`flex-row items-center px-4 py-4 ${
-          isLast ? '' : 'border-b border-white/10'
+          isLast ? '' : 'border-b border-charcoal/80'
         }`}
         accessibilityRole="button"
         accessibilityLabel={`${catalog.label}, ${statusMeta.subtitle}`}
       >
-        {/* Ícono cuadrado redondeado con profundidad o thumbnail */}
-        <View
-          style={{
-            shadowColor: '#000000',
-            shadowOffset: { width: 0, height: 3 },
-            shadowOpacity: 0.32,
-            shadowRadius: 6,
-            elevation: 3,
-          }}
-          className="w-11 h-11 rounded-2xl overflow-hidden items-center justify-center mr-3.5 bg-[#201F29] border border-white/10"
-        >
-          {isUploading ? (
+        {/* Indicador editorial: thumbnail real si subió imagen, PDF badge, o número minimalista (sin íconos NPC) */}
+        {isUploading ? (
+          <View className="w-10 h-10 items-center justify-center mr-3">
             <ActivityIndicator size="small" color={THEME_COLORS.gold} />
-          ) : isImage && previewUri ? (
+          </View>
+        ) : isImage && previewUri ? (
+          <View className="w-11 h-11 rounded-xl overflow-hidden mr-3.5 border border-charcoal bg-obsidian">
             <Image
               source={{ uri: previewUri }}
               style={{ width: '100%', height: '100%' }}
               contentFit="cover"
               transition={200}
             />
-          ) : isPdf && isUploaded ? (
-            <Ionicons name="document-text" size={20} color={THEME_COLORS.gold} />
-          ) : (
-            <Ionicons
-              name={catalog.icon}
-              size={20}
-              color={
-                isComplete
-                  ? THEME_COLORS.success
-                  : isNextSuggested
-                    ? THEME_COLORS.gold
-                    : THEME_COLORS.ash
-              }
-            />
-          )}
-        </View>
+          </View>
+        ) : isPdf && isUploaded ? (
+          <View className="w-10 h-10 rounded-xl items-center justify-center mr-3.5 bg-gold/10 border border-gold/30">
+            <Text className="text-gold font-montserrat-bold text-[11px] tracking-wider">PDF</Text>
+          </View>
+        ) : isComplete ? (
+          <View className="w-9 h-9 items-center justify-center mr-3">
+            <Ionicons name="checkmark-circle" size={22} color={THEME_COLORS.success} />
+          </View>
+        ) : (
+          <View className="w-9 h-9 items-center justify-center mr-3">
+            <Text
+              className={`font-display text-[15px] ${
+                isNextSuggested ? 'text-gold' : 'text-ash/70'
+              }`}
+              style={{ fontVariant: ['tabular-nums'] }}
+            >
+              {stepNumberLabel}
+            </Text>
+          </View>
+        )}
 
         {/* Título + estado con punto */}
         <View className="flex-1 pr-3">
           <Text
-            className="text-platinum font-montserrat-bold text-[15px] leading-5"
+            className="text-platinum font-montserrat-bold text-[14px] leading-5"
             numberOfLines={1}
           >
             {catalog.label}
           </Text>
-          <View className="flex-row items-center mt-1">
-            <View className={`w-1.5 h-1.5 rounded-full mr-2 ${statusMeta.dotColor}`} />
+          <View className="flex-row items-center mt-0.5">
+            <View className={`w-1.5 h-1.5 rounded-full mr-1.5 ${statusMeta.dotColor}`} />
             <Text
               className={`${statusMeta.subtitleColor} font-montserrat text-[12px] flex-1 leading-4`}
-              numberOfLines={2}
+              numberOfLines={1}
               style={{ fontVariant: ['tabular-nums'] }}
             >
               {statusMeta.subtitle}
@@ -190,8 +193,8 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
           </View>
         </View>
 
-        {/* Botón pill limpio a la derecha (Subir / Cambiar) */}
-        <View className={`px-4 py-2 rounded-full border ${statusMeta.buttonStyle}`}>
+        {/* Acción pill limpia */}
+        <View className={`px-3.5 py-1.5 rounded-full border ${statusMeta.buttonStyle}`}>
           <Text className={`${statusMeta.buttonTextStyle} font-montserrat-semibold text-xs`}>
             {statusMeta.buttonLabel}
           </Text>

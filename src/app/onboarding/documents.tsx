@@ -14,6 +14,7 @@ import { documentMetadataSchema } from '../../presentation/onboarding/schemas/on
 import { AmbientGlow } from '../../presentation/components/ui/AmbientGlow';
 import { Button } from '../../presentation/components/ui/Button';
 import { CircleIconButton } from '../../presentation/components/ui/CircleIconButton';
+import { MineralSurface } from '../../presentation/components/ui/MineralSurface';
 import { showBannerNotification } from '../../presentation/notifications/store/useBannerNotificationStore';
 import { THEME_COLORS } from '../../core/constants/theme';
 
@@ -298,7 +299,7 @@ export default function DocumentsScreen() {
           DOCUMENTOS REQUERIDOS
         </Text>
 
-        <View className="rounded-[24px] bg-[#141319] border border-white/10 overflow-hidden mb-4">
+        <MineralSurface tone="surface" accent="rhodium" className="rounded-[24px] mb-4">
           {personalDocumentTypes.map((type, index) => (
             <DocumentItem
               key={type}
@@ -309,7 +310,7 @@ export default function DocumentsScreen() {
               isLast={index === personalDocumentTypes.length - 1}
             />
           ))}
-        </View>
+        </MineralSurface>
       </ScrollView>
 
       {/* Sticky Footer */}
