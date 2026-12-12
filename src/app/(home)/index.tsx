@@ -29,6 +29,7 @@ import { ActiveTripOverlay } from '../../presentation/components/trip/ActiveTrip
 import { TripReceiptModal } from '../../presentation/components/trip/TripReceiptModal';
 import { SosConfirmationModal } from '../../presentation/components/safety/SosConfirmationModal';
 import { useWalletStore } from '../../presentation/wallet/store/useWalletStore';
+import { useActivityFeedStore } from '../../presentation/notifications/store/useActivityFeedStore';
 import { pushNotificationService } from '../../core/push/services/pushNotificationService';
 import { DispatchSuspensionBanner } from '../../presentation/components/dashboard/DispatchSuspensionBanner';
 import { ComplianceRenewalBanner } from '../../presentation/components/compliance/ComplianceRenewalBanner';
@@ -104,6 +105,13 @@ export default function DriverDashboardScreen() {
   const { location, errorMsg } = useDriverLocation(isAvailable || hasActiveTrip || hasActivePeerAlert);
   const { stats, refetch: refetchStats } = useDashboardStats(isAvailable);
   const { summary, fetchSummary } = useWalletStore();
+  const activityUnreadCount = useActivityFeedStore((state) => state.unreadCount);
+  const hydrateActivity = useActivityFeedStore((state) => state.hydrate);
+  const syncActivity = useActivityFeedStore((state) => state.syncFromBackend);
+
+  useEffect(() => {
+    void hydrateActivity().then(() => syncActivity());
+  }, [hydrateActivity, syncActivity]);
   const { refreshAvatarUrl } = useProfileAvatar();
 
   useFocusEffect(
@@ -433,10 +441,31 @@ export default function DriverDashboardScreen() {
                     }}
                     accessibilityRole="button"
                     accessibilityLabel="Ver mis reservas programadas"
-                    hitSlop={{ top: 8, bottom: 8, left: 4, right: 6 }}
-                    className="w-8 h-8 rounded-full bg-field items-center justify-center active:scale-95"
+                    hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+                    className="w-8 h-8 rounded-full bg-field items-center justify-center active:scale-95 mr-1"
                   >
                     <Ionicons name="calendar-outline" size={15} color={THEME_COLORS.ash} />
+                  </TouchableOpacity>
+
+                  {/* Centro de Actividad (Notificaciones) */}
+                  <TouchableOpacity
+                    onPress={() => {
+                      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      safePush('/(home)/activity' as Href);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Ver centro de actividad y notificaciones"
+                    hitSlop={{ top: 8, bottom: 8, left: 4, right: 6 }}
+                    className="w-8 h-8 rounded-full bg-field items-center justify-center relative active:scale-95"
+                  >
+                    <Ionicons
+                      name="notifications-outline"
+                      size={15}
+                      color={activityUnreadCount > 0 ? THEME_COLORS.gold : THEME_COLORS.ash}
+                    />
+                    {activityUnreadCount > 0 && (
+                      <View className="w-2 h-2 rounded-full bg-gold absolute top-1 right-1 border border-surface" />
+                    )}
                   </TouchableOpacity>
                 </MineralSurface>
               );

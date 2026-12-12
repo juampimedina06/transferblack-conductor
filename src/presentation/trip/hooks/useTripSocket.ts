@@ -20,10 +20,14 @@ import { useDriverSettingsStore } from '../../settings/store/useDriverSettingsSt
 const isExpoGoOnAndroid =
   Platform.OS === 'android' && Constants.appOwnership === AppOwnership.Expo;
 
-const dismissAllNotificationsSafely = async () => {
+const dismissOfferNotificationSafely = async (offerOrTripId?: string | null) => {
   if (isExpoGoOnAndroid) return;
   try {
     const Notifications = await import('expo-notifications');
+    if (offerOrTripId && typeof Notifications.dismissNotificationAsync === 'function') {
+      await Notifications.dismissNotificationAsync(`offer_${offerOrTripId}`);
+      return;
+    }
     await Notifications.dismissAllNotificationsAsync();
   } catch {
     // No-op en Expo Go o entornos sin módulo nativo
@@ -39,8 +43,10 @@ const showBackgroundOfferNotificationSafely = async (offer: TripOfferPayload): P
     const destination = offer.dropoff?.address || 'Destino indicado en app';
 
     const settings = useDriverSettingsStore.getState();
+    const offerIdentifier = offer.offerId || offer.tripId;
 
     await Notifications.scheduleNotificationAsync({
+      ...(offerIdentifier ? { identifier: `offer_${offerIdentifier}` } : {}),
       content: {
         title: 'Nueva oferta de viaje disponible',
         body: `${origin} → ${destination}${fare > 0 ? ` ($${fare.toLocaleString('es-AR')})` : ''}`,
@@ -136,17 +142,20 @@ export const useTripSocket = () => {
 
       void offerAlarmService.stop();
       void driverOverlay.hideOfferOverlay();
-      void dismissAllNotificationsSafely();
+      void dismissOfferNotificationSafely(cancelKey);
 
-      if (AppState.currentState !== 'active' && isAvailable) {
-        void driverOverlay.showFloatingBubble('online');
+      if (AppState.currentState !== 'active') {
+        if (isAvailable) {
+          void driverOverlay.showFloatingBubble('online');
+        }
+        return;
       }
 
       showBannerNotification({
         type: 'info',
         title: 'Oferta ya no disponible',
         message: 'La solicitud expiró o fue aceptada por otro conductor.',
-        durationMs: 3200,
+        durationMs: 3000,
       });
     };
 

@@ -28,7 +28,10 @@ import { GeminiSparkIcon } from '../../components/ui/GeminiSparkIcon';
 import { MetallicDivider } from '../../components/ui/MetallicDivider';
 import { Select, SelectOption } from '../../components/ui/Select';
 import { TopNotificationBanner } from '../../components/ui/TopNotificationBanner';
-import { showBannerNotification } from '../../notifications/store/useBannerNotificationStore';
+import {
+  showBannerNotification,
+  showMicroToast,
+} from '../../notifications/store/useBannerNotificationStore';
 import {
   DOCUMENT_HELP_DATA,
   DocumentScannerModal,
@@ -472,7 +475,6 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
         });
         applyAiExtractedFields(res.aiAnalysis);
 
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         showBannerNotification({
           type: res.aiAnalysis?.discrepancies?.length ? 'warning' : 'success',
           title:
@@ -485,14 +487,13 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               : `${catalog.label} se cargó correctamente.`,
         });
       } catch {
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
         setUploadErrorText(
           'No se pudo subir el archivo. Revisá tu conexión e intentá nuevamente.'
         );
         showBannerNotification({
           type: 'error',
-          title: 'Error al subir',
-          message: `No se pudo subir ${catalog.label}. Reintentá.`,
+          title: 'No se pudo subir',
+          message: 'Revisá tu conexión e intentá nuevamente.',
         });
       } finally {
         setIsRenewalAnalyzing(false);
@@ -532,7 +533,6 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
           setUploadErrorText(null);
           setRetakeInfo(null);
           applyAiExtractedFields(res.aiAnalysis);
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 
           showBannerNotification({
             type: res.aiAnalysis?.discrepancies?.length ? 'warning' : 'success',
@@ -547,14 +547,13 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
           });
         },
         onError: () => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
           setUploadErrorText(
             'No se pudo subir el archivo. Revisá tu conexión e intentá nuevamente.'
           );
           showBannerNotification({
             type: 'error',
-            title: 'Error al subir',
-            message: `No se pudo subir ${catalog.label}. Reintentá.`,
+            title: 'No se pudo subir',
+            message: 'Revisá tu conexión e intentá nuevamente.',
           });
         },
       }
@@ -775,12 +774,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
     }
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     onClose();
-    showBannerNotification({
-      type: 'success',
-      title: 'Documento listo',
-      message: `${catalog.label} quedó guardado.`,
-      durationMs: 2800,
-    });
+    showMicroToast(`${catalog.label} guardado`);
   };
 
   const missingReason = getMissingReason();

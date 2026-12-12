@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { AppState, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { transferApi } from '@/core/api/transferApi';
 import { THEME_COLORS } from '@/core/constants/theme';
@@ -16,6 +16,7 @@ import {
 } from '@/presentation/onboarding/components/DocumentUploadModal';
 import { DocumentType } from '@/presentation/onboarding/store/useOnboardingStore';
 import { PendingApprovalSkeleton } from './PendingApprovalSkeleton';
+import { showBannerNotification } from '@/presentation/notifications/store/useBannerNotificationStore';
 
 const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   dni: 'DNI (Frente y Dorso)',
@@ -301,7 +302,11 @@ export default function PendingApprovalScreen() {
 
       setRetriedDocIds((prev) => new Set(prev).add(docId));
       setFixingDoc(null);
-      Alert.alert('Éxito', 'Documento actualizado correctamente y enviado a revisión.');
+      showBannerNotification({
+        type: 'success',
+        title: 'Documento enviado a revisión',
+        message: 'Tu corrección ya está en cola de validación.',
+      });
       await checkStatus();
     } catch (error: any) {
       console.error('Error al corregir documento:', error);

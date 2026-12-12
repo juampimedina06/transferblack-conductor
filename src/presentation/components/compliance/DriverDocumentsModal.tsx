@@ -5,10 +5,10 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { showBannerNotification } from '../../notifications/store/useBannerNotificationStore';
 import { useDriverStatusStore } from '../../driver/store/useDriverStatusStore';
 import { DriverDocumentItem } from '@/core/driver/interface/driverStatus.interface';
 import {
@@ -100,11 +100,11 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
       ...(payload.expiresAt ? { expiresAt: payload.expiresAt } : {}),
     });
 
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    Alert.alert(
-      'Documento enviado',
-      'El documento fue subido exitosamente y se encuentra en proceso de validación.'
-    );
+    showBannerNotification({
+      type: 'success',
+      title: 'Documento enviado a revisión',
+      message: 'Te avisaremos apenas sea validado.',
+    });
 
     await fetchDocuments();
     await fetchStatus();
