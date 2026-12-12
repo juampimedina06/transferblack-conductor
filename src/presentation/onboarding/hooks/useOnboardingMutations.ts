@@ -93,7 +93,7 @@ export const useOnboardingMutations = () => {
 
       const currentDoc = useOnboardingStore.getState().documents[variables.type];
       const extracted = data.aiAnalysis?.status === 'analyzed' ? data.aiAnalysis.extractedData : null;
-      const aiDates = extractAiDates(extracted);
+      const aiDates = extractAiDates(extracted, variables.type);
       const resolvedDocNumber =
         extracted?.documentNumber || currentDoc?.metadata?.documentNumber || null;
 

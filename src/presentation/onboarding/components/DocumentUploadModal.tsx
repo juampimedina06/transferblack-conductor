@@ -335,7 +335,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
 
     const extracted = analysis.extractedData;
     const raw = (extracted.raw ?? {}) as Record<string, unknown>;
-    const aiDates = extractAiDates(extracted);
+    const aiDates = extractAiDates(extracted, type);
     const nextDocNumber = extracted.documentNumber?.trim() || docNumber;
     const nextIssuedAt = aiDates.issuedAt || issuedAt;
     const nextExpiresAt = aiDates.expiresAt || expiresAt;

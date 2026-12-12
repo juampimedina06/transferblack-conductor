@@ -102,15 +102,24 @@ export const normalizeAiDateToYmd = (value: unknown): string | null => {
 };
 
 export const extractAiDates = (
-  extracted?: DocumentAiExtractedData | null
+  extracted?: DocumentAiExtractedData | null,
+  documentType?: string
 ): { issuedAt: string | null; expiresAt: string | null } => {
   if (!extracted) return { issuedAt: null, expiresAt: null };
   const raw = (extracted.raw ?? {}) as Record<string, unknown>;
+  const issuedAt =
+    normalizeAiDateToYmd(extracted.issuedAt) ??
+    normalizeAiDateToYmd(raw.issuedAt) ??
+    normalizeAiDateToYmd(raw.validFrom);
+
+  // Disp. DNRPA 29/2024: el Título / Cédula automotor no vence.
+  // Ignorar raw.expiresAt en vehicle_title para evitar falsos rechazos en cédulas anteriores a 2024.
+  if (documentType === 'vehicle_title') {
+    return { issuedAt, expiresAt: null };
+  }
+
   return {
-    issuedAt:
-      normalizeAiDateToYmd(extracted.issuedAt) ??
-      normalizeAiDateToYmd(raw.issuedAt) ??
-      normalizeAiDateToYmd(raw.validFrom),
+    issuedAt,
     expiresAt:
       normalizeAiDateToYmd(extracted.expiresAt) ??
       normalizeAiDateToYmd(raw.expiresAt) ??

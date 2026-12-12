@@ -275,7 +275,8 @@ export const OnboardingService = {
         filePath: state.filePath,
         documentNumber: state.metadata?.documentNumber || undefined,
         issuedAt: state.metadata?.issuedAt || undefined,
-        expiresAt: state.metadata?.expiresAt || undefined,
+        expiresAt:
+          type === 'vehicle_title' ? undefined : state.metadata?.expiresAt || undefined,
       };
 
       if (driverDocTypes.includes(type)) {
