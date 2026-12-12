@@ -21,7 +21,7 @@ interface GeminiScanningCardProps {
  * en paleta Gemini (#4285F4 → #9B72CB → #D96570), estrella animada y barrido shimmer en UI thread.
  */
 export const GeminiScanningCard: React.FC<GeminiScanningCardProps> = ({
-  title = 'Analizando con Gemini IA...',
+  title = 'Analizando con IA...',
   subtitle = 'Verificando nitidez y extrayendo los datos del documento.',
 }) => {
   const bgId = `gemini-scan-bg-${useId().replace(/[^\w-]/g, '-')}`;

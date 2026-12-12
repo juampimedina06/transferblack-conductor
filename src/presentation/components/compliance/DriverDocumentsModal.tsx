@@ -359,7 +359,7 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
                             <GeminiSparkIcon size={15} />
                             <Text className="text-gold font-montserrat-bold text-xs uppercase tracking-wider ml-2">
                               {doc.status === 'rejected'
-                                ? 'Reintentar con Gemini IA'
+                                ? 'Reintentar con IA'
                                 : 'Renovar ahora'}
                             </Text>
                           </TouchableOpacity>

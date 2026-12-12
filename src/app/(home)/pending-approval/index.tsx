@@ -706,7 +706,7 @@ export default function PendingApprovalScreen() {
                               <GeminiSparkIcon size={14} muted={isUploading} />
                             </View>
                             <Text className={`font-montserrat-semibold text-xs ${isUploading ? 'text-ash' : 'text-gold'}`}>
-                              Corregir / Reintentar con Gemini IA
+                              Corregir / Reintentar con IA
                             </Text>
                           </TouchableOpacity>
                         )}

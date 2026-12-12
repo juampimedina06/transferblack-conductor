@@ -295,7 +295,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
     if (isAnalyzingOrUploading) {
       return aiConsentDecision === 'declined'
         ? 'Esperá a que termine la subida del archivo...'
-        : 'Analizando el documento con Gemini IA...';
+        : 'Analizando el documento con IA...';
     }
     if (retakeInfo) {
       return 'Volvé a tomar la foto o elegí un archivo legible para continuar.';
@@ -948,7 +948,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                   </View>
                 ) : (
                   <GeminiScanningCard
-                    title="Analizando con Gemini IA..."
+                    title="Analizando con IA..."
                     subtitle="Verificando nitidez y extrayendo los datos del documento automáticamente."
                   />
                 )
@@ -1227,7 +1227,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                 <View className="flex-row items-center py-2 mb-3">
                   <GeminiSparkIcon size={16} tone="gemini" />
                   <Text className="text-[#8AB4F8] font-montserrat-semibold text-xs ml-2 flex-1 leading-4">
-                    Completado con Gemini IA — verificá que los datos sean correctos (podés editarlos).
+                    Completado con IA — verificá que los datos sean correctos (podés editarlos).
                   </Text>
                 </View>
               ) : (

@@ -70,7 +70,7 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({
   } => {
     if (isUploading) {
       return {
-        subtitle: 'Analizando con Gemini IA...',
+        subtitle: 'Analizando con IA...',
         subtitleColor: 'text-gold',
         dotColor: 'bg-gold',
         buttonLabel: '...',

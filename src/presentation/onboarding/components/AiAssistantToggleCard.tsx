@@ -63,7 +63,7 @@ export const AiAssistantToggleCard: React.FC<AiAssistantToggleCardProps> = ({
           : 'bg-[#17161E] border-white/10'
       } ${compact ? 'mb-4' : 'mb-5'}`}
       accessibilityRole="button"
-      accessibilityLabel="Configurar lectura de documentos con Gemini IA"
+      accessibilityLabel="Configurar lectura de documentos con inteligencia artificial"
     >
       {/* Degradé de fondo y bisel superior en paleta Gemini cuando está activo */}
       {isHighlighted && (
@@ -107,7 +107,7 @@ export const AiAssistantToggleCard: React.FC<AiAssistantToggleCardProps> = ({
           <GeminiSparkIcon size={17} muted={isDeclined} tone="gemini" />
         </View>
         <Text className="text-platinum font-montserrat-bold text-[13px]" numberOfLines={1}>
-          Gemini IA
+          Lectura con IA
         </Text>
         <View
           className={`w-1.5 h-1.5 rounded-full mx-2 ${

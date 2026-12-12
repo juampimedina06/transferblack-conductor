@@ -472,7 +472,7 @@ export default function VehicleScreen() {
             <View className="flex-row items-center px-2.5 py-1 rounded-full bg-[#151A2E] border border-[#4285F4]/45">
               <GeminiSparkIcon size={13} tone="gemini" />
               <Text className="text-[#8AB4F8] font-montserrat-bold text-[11px] ml-1.5">
-                Gemini IA
+                Lectura con IA
               </Text>
             </View>
           </View>
