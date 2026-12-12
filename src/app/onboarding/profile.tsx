@@ -1,8 +1,20 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, ScrollView, Alert, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Linking,
+  Platform,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { THEME_COLORS } from '../../core/constants/theme';
@@ -62,6 +74,7 @@ export default function ProfileScreen() {
   const addressRef = React.useRef<any>(null);
 
   const [isDniScannerOpen, setIsDniScannerOpen] = useState(false);
+  const [isLocatingAddress, setIsLocatingAddress] = useState(false);
 
   const { control, handleSubmit, reset, setValue, formState: { errors, isDirty } } = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
@@ -87,13 +100,13 @@ export default function ProfileScreen() {
       setValue('birth_date', dni.birthDate, { shouldValidate: true, shouldDirty: true });
       setValue('gender', dni.gender, { shouldValidate: true, shouldDirty: true });
 
-      // Pre-completar también el número en los documentos DNI y Licencia D1 para no volver a pedirlo
+      // Pre-completar también el número y la fecha de emisión en los documentos del Paso 3
       const currentDocs = useOnboardingStore.getState().documents;
-      if (!currentDocs.dni?.metadata?.documentNumber) {
+      if (!currentDocs.dni?.metadata?.documentNumber || (!currentDocs.dni?.metadata?.issuedAt && dni.issuedAt)) {
         setDocumentState('dni', {
           metadata: {
-            documentNumber: dni.documentNumber,
-            issuedAt: currentDocs.dni?.metadata?.issuedAt || null,
+            documentNumber: currentDocs.dni?.metadata?.documentNumber || dni.documentNumber,
+            issuedAt: currentDocs.dni?.metadata?.issuedAt || dni.issuedAt || null,
             expiresAt: currentDocs.dni?.metadata?.expiresAt || null,
           },
         });
@@ -117,6 +130,93 @@ export default function ProfileScreen() {
     },
     [setValue, setDocumentState]
   );
+
+  const handleUseCurrentLocation = useCallback(async () => {
+    if (isLocatingAddress) return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+    try {
+      setIsLocatingAddress(true);
+      const { status: existingStatus, canAskAgain } =
+        await Location.getForegroundPermissionsAsync();
+
+      let granted = existingStatus === 'granted';
+      if (!granted) {
+        if (!canAskAgain) {
+          Alert.alert(
+            'Permiso de ubicación requerido',
+            'Para completar tu domicilio automáticamente, habilitá el acceso a ubicación en los Ajustes del sistema.',
+            [
+              { text: 'Cancelar', style: 'cancel' },
+              { text: 'Abrir Ajustes', onPress: () => void Linking.openSettings() },
+            ]
+          );
+          return;
+        }
+        const permission = await Location.requestForegroundPermissionsAsync();
+        granted = permission.granted;
+      }
+
+      if (!granted) {
+        showBannerNotification({
+          type: 'warning',
+          title: 'Ubicación no autorizada',
+          message: 'Podés escribir tu domicilio manualmente o habilitar el permiso en Ajustes.',
+        });
+        return;
+      }
+
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+      const placemarks = await Location.reverseGeocodeAsync({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      });
+
+      const place = placemarks[0];
+      if (!place) {
+        showBannerNotification({
+          type: 'warning',
+          title: 'No pudimos detectar la calle',
+          message: 'Ingresá tu domicilio manualmente para continuar.',
+        });
+        return;
+      }
+
+      const streetLine = [place.street, place.streetNumber].filter(Boolean).join(' ').trim();
+      const city = place.city || place.subregion || place.region || '';
+      const formattedAddress = [streetLine || place.name, city].filter(Boolean).join(', ').trim();
+
+      if (!formattedAddress) {
+        showBannerNotification({
+          type: 'warning',
+          title: 'Dirección incompleta',
+          message: 'Ingresá tu calle, número y ciudad manualmente.',
+        });
+        return;
+      }
+
+      setValue('address_text', formattedAddress, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      showBannerNotification({
+        type: 'success',
+        title: 'Domicilio detectado',
+        message: 'Verificá que la calle y altura sean correctas (podés editarlo).',
+      });
+    } catch {
+      showBannerNotification({
+        type: 'error',
+        title: 'No se pudo obtener tu ubicación',
+        message: 'Revisá que el GPS esté activado o escribí tu domicilio manualmente.',
+      });
+    } finally {
+      setIsLocatingAddress(false);
+    }
+  }, [isLocatingAddress, setValue]);
 
   React.useEffect(() => {
     if (isHydrated && profileData && !isDirty) {
@@ -347,22 +447,43 @@ export default function ProfileScreen() {
             control={control}
             name="address_text"
             render={({ field: { onChange, onBlur, value } }) => (
-              <Input
-                ref={addressRef}
-                label="Domicilio actual"
-                placeholder="Calle, número, ciudad"
-                autoCapitalize="words"
-                autoComplete="street-address"
-                textContentType="fullStreetAddress"
-                returnKeyType="done"
-                onSubmitEditing={() => {
-                  void handleSubmit(onSubmit)();
-                }}
-                onBlur={onBlur}
-                onChangeText={onChange}
-                value={value}
-                error={errors.address_text?.message}
-              />
+              <View>
+                <Input
+                  ref={addressRef}
+                  label="Domicilio actual"
+                  placeholder="Calle, número, ciudad"
+                  autoCapitalize="words"
+                  autoComplete="street-address"
+                  textContentType="fullStreetAddress"
+                  returnKeyType="done"
+                  onSubmitEditing={() => {
+                    void handleSubmit(onSubmit)();
+                  }}
+                  onBlur={onBlur}
+                  onChangeText={onChange}
+                  value={value}
+                  error={errors.address_text?.message}
+                />
+                <TouchableOpacity
+                  onPress={() => void handleUseCurrentLocation()}
+                  disabled={isLocatingAddress}
+                  activeOpacity={0.75}
+                  className="flex-row items-center self-start -mt-2 mb-4 py-1.5 px-1"
+                  accessibilityRole="button"
+                  accessibilityLabel="Usar mi ubicación actual para completar el domicilio"
+                >
+                  {isLocatingAddress ? (
+                    <ActivityIndicator size="small" color={THEME_COLORS.gold} />
+                  ) : (
+                    <Ionicons name="locate-outline" size={16} color={THEME_COLORS.gold} />
+                  )}
+                  <Text className="text-gold font-montserrat-semibold text-xs ml-1.5">
+                    {isLocatingAddress
+                      ? 'Detectando tu dirección...'
+                      : 'Usar mi ubicación actual'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
             )}
           />
         </ScrollView>
