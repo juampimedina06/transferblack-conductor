@@ -248,6 +248,16 @@ export default function VehicleScreen() {
             </View>
           </View>
 
+          {/* Header Title consistente con Paso 1 y Paso 3 */}
+          <View className="mb-5">
+            <Text className="text-3xl font-display text-platinum mb-1.5">
+              Tu vehículo
+            </Text>
+            <Text className="text-ash font-montserrat text-sm leading-5">
+              Elegí tu modelo, color y subí la documentación de la unidad.
+            </Text>
+          </View>
+
           {/* Configurador del vehículo con MineralSurface (bisel metálico + gradiente mineral) */}
           <MineralSurface
             tone="surface"
