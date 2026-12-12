@@ -18,7 +18,10 @@ import {
   useDriverPreferences,
   useUpdateDriverPreferences,
 } from '@/presentation/driver/hooks/useDriverPreferences';
-import { showBannerNotification } from '@/presentation/notifications/store/useBannerNotificationStore';
+import {
+  showBannerNotification,
+  showMicroToast,
+} from '@/presentation/notifications/store/useBannerNotificationStore';
 import { CircleIconButton } from '@/presentation/components/ui/CircleIconButton';
 import { MetallicDivider } from '@/presentation/components/ui/MetallicDivider';
 import { MineralSurface } from '@/presentation/components/ui/MineralSurface';
@@ -75,19 +78,9 @@ export default function DriverPreferencesScreen(): React.JSX.Element {
 
     updateMutation.mutate(nextValue, {
       onSuccess: () => {
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        showBannerNotification({
-          type: 'success',
-          title: 'Preferencia actualizada',
-          message:
-            nextValue === null
-              ? 'Ahora recibirás ofertas de todos los pasajeros.'
-              : 'El servidor solo te enviará ofertas que cumplan tu preferencia.',
-          durationMs: 3200,
-        });
+        showMicroToast('Preferencia guardada');
       },
       onError: (err: Error) => {
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         showBannerNotification({
           type: 'error',
           title: 'No se pudo guardar',

@@ -5,26 +5,27 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { showBannerNotification } from '../../notifications/store/useBannerNotificationStore';
 import { useDriverStatusStore } from '../../driver/store/useDriverStatusStore';
 import { DriverDocumentItem } from '@/core/driver/interface/driverStatus.interface';
 import {
   formatShortArDate,
   isGracePeriodActive,
 } from '@/core/driver/utils/documentCompliance.utils';
-import { DocumentScannerModal } from '../ui/DocumentScannerModal';
 import { SkeletonBox } from '../ui/SkeletonBox';
-import { DatePickerInput } from '../ui/DatePickerInput';
 import { Button } from '../ui/Button';
 import { CircleIconButton } from '../ui/CircleIconButton';
+import { GeminiSparkIcon } from '../ui/GeminiSparkIcon';
 import { MineralSurface } from '../ui/MineralSurface';
 import { StatusPill } from '../ui/StatusPill';
 import { DocumentType } from '../../onboarding/store/useOnboardingStore';
-import { OnboardingService } from '../../onboarding/services/onboarding.service';
+import {
+  DocumentUploadModal,
+  RenewalDocumentConfirmPayload,
+} from '../../onboarding/components/DocumentUploadModal';
 import { transferApi } from '@/core/api/transferApi';
 import { THEME_COLORS } from '@/core/constants/theme';
 
@@ -51,6 +52,21 @@ const toYyyyMmDd = (dateStr?: string | null): string => {
   return dateStr.includes('T') ? dateStr.split('T')[0] : dateStr;
 };
 
+const normalizeDocumentType = (rawType: string): DocumentType => {
+  if (rawType === 'driver_license') return 'license_d1';
+  const validTypes: DocumentType[] = [
+    'dni',
+    'license_d1',
+    'insurance_policy',
+    'criminal_record_national',
+    'criminal_record_provincial',
+    'sex_offenses_registry',
+    'vehicle_title',
+    'itv',
+  ];
+  return validTypes.includes(rawType as DocumentType) ? (rawType as DocumentType) : 'dni';
+};
+
 export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
   visible,
   onClose,
@@ -62,11 +78,6 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
   const fetchStatus = useDriverStatusStore((state) => state.fetchStatus);
 
   const [selectedDoc, setSelectedDoc] = useState<DriverDocumentItem | null>(null);
-  const [isScannerOpen, setIsScannerOpen] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
-  const [renewalDates, setRenewalDates] = useState<
-    Record<string, { issuedAt: string; expiresAt: string }>
-  >({});
 
   useEffect(() => {
     if (visible) {
@@ -75,67 +86,28 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
   }, [visible, fetchDocuments]);
 
   const handleStartRenewal = (doc: DriverDocumentItem) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const dates = renewalDates[doc.id] || {
-      issuedAt: toYyyyMmDd(doc.issuedAt),
-      expiresAt: toYyyyMmDd(doc.expiresAt),
-    };
-    setRenewalDates((prev) => ({ ...prev, [doc.id]: dates }));
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setSelectedDoc(doc);
-    setIsScannerOpen(true);
   };
 
-  const handlePhotoCaptured = async (uri: string, mimeType: string) => {
+  const handleRenewalConfirm = async (payload: RenewalDocumentConfirmPayload) => {
     if (!selectedDoc) return;
-    setIsScannerOpen(false);
-    setIsUploading(true);
 
-    try {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      // Subir archivo al backend
-      const uploadRes = await OnboardingService.uploadDocument(
-        uri,
-        mimeType,
-        selectedDoc.documentType as DocumentType
-      );
+    await transferApi.patch(`/driver/documents/${selectedDoc.id}/retry`, {
+      filePath: payload.filePath,
+      ...(payload.documentNumber ? { documentNumber: payload.documentNumber } : {}),
+      ...(payload.issuedAt ? { issuedAt: payload.issuedAt } : {}),
+      ...(payload.expiresAt ? { expiresAt: payload.expiresAt } : {}),
+    });
 
-      const dates = renewalDates[selectedDoc.id];
-      const issuedAt = toYyyyMmDd(dates?.issuedAt || selectedDoc.issuedAt) || undefined;
-      const expiresAt = toYyyyMmDd(dates?.expiresAt || selectedDoc.expiresAt) || undefined;
+    showBannerNotification({
+      type: 'success',
+      title: 'Documento enviado a revisión',
+      message: 'Te avisaremos apenas sea validado.',
+    });
 
-      // Actualizar documento para revisión
-      try {
-        await transferApi.patch(`/driver/documents/${selectedDoc.id}/retry`, {
-          filePath: uploadRes.filePath,
-          ...(issuedAt ? { issuedAt } : {}),
-          ...(expiresAt ? { expiresAt } : {}),
-        });
-      } catch {
-        // Fallback a POST /driver/documents
-        await transferApi.post('/driver/documents', {
-          id: selectedDoc.id,
-          documentType: selectedDoc.documentType,
-          filePath: uploadRes.filePath,
-          ...(issuedAt ? { issuedAt } : {}),
-          ...(expiresAt ? { expiresAt } : {}),
-        });
-      }
-
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert(
-        'Documento enviado',
-        'El documento fue subido exitosamente y se encuentra en proceso de validación.'
-      );
-
-      await fetchDocuments();
-      await fetchStatus();
-    } catch (error: any) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      Alert.alert('Error al subir', error?.message || 'No se pudo subir el archivo.');
-    } finally {
-      setIsUploading(false);
-      setSelectedDoc(null);
-    }
+    await fetchDocuments();
+    await fetchStatus();
   };
 
   const renderStatusBadge = (status: DriverDocumentItem['status'], days?: number | null) => {
@@ -240,7 +212,6 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
               </View>
               <CircleIconButton
                 icon="close"
-                disabled={isUploading}
                 accessibilityLabel="Cerrar documentación"
                 onPress={onClose}
               />
@@ -380,73 +351,18 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
                         )}
 
                         {canRenew && (
-                          <>
-                            <View className="mt-3 mb-2.5 p-3 rounded-2xl border border-charcoal bg-field">
-                              <Text className="text-ash font-montserrat text-[11px] mb-2">
-                                Fechas del documento (opcional):
-                              </Text>
-                              <View className="flex-row gap-2">
-                                <View className="flex-1">
-                                  <DatePickerInput
-                                    value={
-                                      renewalDates[doc.id]?.issuedAt ?? toYyyyMmDd(doc.issuedAt)
-                                    }
-                                    onChangeDate={(d) =>
-                                      setRenewalDates((prev) => ({
-                                        ...prev,
-                                        [doc.id]: {
-                                          issuedAt: d,
-                                          expiresAt:
-                                            prev[doc.id]?.expiresAt ?? toYyyyMmDd(doc.expiresAt),
-                                        },
-                                      }))
-                                    }
-                                    placeholder="Emisión"
-                                    title="Fecha de Emisión"
-                                    minYear={2015}
-                                    maxYear={new Date().getFullYear()}
-                                    containerClassName="mb-0"
-                                  />
-                                </View>
-                                <View className="flex-1">
-                                  <DatePickerInput
-                                    value={
-                                      renewalDates[doc.id]?.expiresAt ?? toYyyyMmDd(doc.expiresAt)
-                                    }
-                                    onChangeDate={(d) =>
-                                      setRenewalDates((prev) => ({
-                                        ...prev,
-                                        [doc.id]: {
-                                          issuedAt:
-                                            prev[doc.id]?.issuedAt ?? toYyyyMmDd(doc.issuedAt),
-                                          expiresAt: d,
-                                        },
-                                      }))
-                                    }
-                                    placeholder="Vencimiento"
-                                    title="Fecha de Vencimiento"
-                                    minYear={new Date().getFullYear()}
-                                    maxYear={new Date().getFullYear() + 15}
-                                    containerClassName="mb-0"
-                                  />
-                                </View>
-                              </View>
-                            </View>
-
-                            <TouchableOpacity
-                              activeOpacity={0.8}
-                              onPress={() => handleStartRenewal(doc)}
-                              disabled={isUploading}
-                              className="h-11 bg-warning-surface border border-gold/50 rounded-full items-center justify-center flex-row"
-                            >
-                              <Ionicons name="camera-outline" size={16} color={THEME_COLORS.gold} />
-                              <Text className="text-gold font-montserrat-bold text-xs uppercase tracking-wider ml-2">
-                                {doc.status === 'rejected'
-                                  ? 'Reintentar documento'
-                                  : 'Renovar ahora'}
-                              </Text>
-                            </TouchableOpacity>
-                          </>
+                          <TouchableOpacity
+                            activeOpacity={0.8}
+                            onPress={() => handleStartRenewal(doc)}
+                            className="h-11 mt-3 bg-warning-surface border border-gold/50 rounded-full items-center justify-center flex-row"
+                          >
+                            <GeminiSparkIcon size={15} />
+                            <Text className="text-gold font-montserrat-bold text-xs uppercase tracking-wider ml-2">
+                              {doc.status === 'rejected'
+                                ? 'Reintentar con IA'
+                                : 'Renovar ahora'}
+                            </Text>
+                          </TouchableOpacity>
                         )}
                       </MineralSurface>
                     );
@@ -455,36 +371,30 @@ export const DriverDocumentsModal: React.FC<DriverDocumentsModalProps> = ({
               </ScrollView>
             )}
 
-            {/* Upload indicator */}
-            {isUploading && (
-              <View className="py-2 flex-row items-center justify-center mb-2">
-                <ActivityIndicator color={THEME_COLORS.gold} size="small" />
-                <Text className="text-gold font-montserrat-medium text-xs ml-2">
-                  Subiendo y procesando nuevo documento...
-                </Text>
-              </View>
-            )}
-
             {/* Footer close */}
             <View className="pt-1">
-              <Button label="Cerrar" onPress={onClose} disabled={isUploading} />
+              <Button label="Cerrar" onPress={onClose} />
             </View>
           </MineralSurface>
         </View>
       </Modal>
 
-      {/* Escáner nativo de documentos */}
+      {/* Modal unificado de carga y análisis con IA para renovación */}
       {selectedDoc && (
-        <DocumentScannerModal
-          visible={isScannerOpen}
-          docType={selectedDoc.documentType as DocumentType}
+        <DocumentUploadModal
+          key={selectedDoc.id}
+          visible={true}
+          mode="renewal"
+          type={normalizeDocumentType(selectedDoc.documentType)}
           stepIndex={1}
           totalSteps={1}
-          onClose={() => {
-            setIsScannerOpen(false);
-            setSelectedDoc(null);
+          initialRenewalMetadata={{
+            issuedAt: toYyyyMmDd(selectedDoc.issuedAt) || null,
+            expiresAt: toYyyyMmDd(selectedDoc.expiresAt) || null,
+            rejectionReason: selectedDoc.rejectionReason ?? null,
           }}
-          onPhotoCaptured={handlePhotoCaptured}
+          onClose={() => setSelectedDoc(null)}
+          onRenewalConfirm={handleRenewalConfirm}
         />
       )}
     </>

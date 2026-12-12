@@ -478,6 +478,7 @@ describe('driverOverlay bridge, pushOfferParser & background push processing', (
         })
       );
       expect(mockScheduleNotificationAsync).toHaveBeenCalledWith({
+        identifier: 'offer_offer-bg-1',
         content: expect.objectContaining({
           data: rawOfferPayload,
           categoryIdentifier: 'trip-offer',

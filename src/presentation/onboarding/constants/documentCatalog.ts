@@ -7,6 +7,7 @@ export interface DocumentCatalogEntry {
   shortHint: string;
   icon: keyof typeof Ionicons.glyphMap;
   requiresDocumentNumber: boolean;
+  requiresDates: boolean;
   docNumberLabel: string;
   docNumberPlaceholder: string;
   acceptsPdfRecommended: boolean;
@@ -19,6 +20,7 @@ export const DOCUMENT_CATALOG: Record<DocumentType, DocumentCatalogEntry> = {
     shortHint: 'Foto nítida con número y vencimiento legibles',
     icon: 'card-outline',
     requiresDocumentNumber: false,
+    requiresDates: true,
     docNumberLabel: 'N° de trámite / DNI (opcional)',
     docNumberPlaceholder: 'Ej: 35123456',
     acceptsPdfRecommended: false,
@@ -29,6 +31,7 @@ export const DOCUMENT_CATALOG: Record<DocumentType, DocumentCatalogEntry> = {
     shortHint: 'Categoría profesional D1 vigente',
     icon: 'id-card-outline',
     requiresDocumentNumber: false,
+    requiresDates: true,
     docNumberLabel: 'N° de licencia (opcional)',
     docNumberPlaceholder: 'Ej: 35123456',
     acceptsPdfRecommended: false,
@@ -39,6 +42,7 @@ export const DOCUMENT_CATALOG: Record<DocumentType, DocumentCatalogEntry> = {
     shortHint: 'Cobertura vigente con patente visible (foto o PDF)',
     icon: 'shield-checkmark-outline',
     requiresDocumentNumber: false,
+    requiresDates: true,
     docNumberLabel: 'N° de póliza (opcional)',
     docNumberPlaceholder: 'Ej: 0004-12345678',
     acceptsPdfRecommended: true,
@@ -49,6 +53,7 @@ export const DOCUMENT_CATALOG: Record<DocumentType, DocumentCatalogEntry> = {
     shortHint: 'Certificado RNR vigente (menor a 60 días)',
     icon: 'document-text-outline',
     requiresDocumentNumber: false,
+    requiresDates: true,
     docNumberLabel: 'N° de trámite / código (opcional)',
     docNumberPlaceholder: 'Ej: RNR-2026-0001',
     acceptsPdfRecommended: true,
@@ -59,6 +64,7 @@ export const DOCUMENT_CATALOG: Record<DocumentType, DocumentCatalogEntry> = {
     shortHint: 'Certificado policial de buena conducta vigente',
     icon: 'document-attach-outline',
     requiresDocumentNumber: false,
+    requiresDates: true,
     docNumberLabel: 'N° de certificado (opcional)',
     docNumberPlaceholder: 'Ej: 12345/2026',
     acceptsPdfRecommended: true,
@@ -69,6 +75,7 @@ export const DOCUMENT_CATALOG: Record<DocumentType, DocumentCatalogEntry> = {
     shortHint: 'Constancia provincial de no inscripción',
     icon: 'ribbon-outline',
     requiresDocumentNumber: false,
+    requiresDates: true,
     docNumberLabel: 'N° de constancia (opcional)',
     docNumberPlaceholder: 'Ej: 00012345',
     acceptsPdfRecommended: true,
@@ -79,6 +86,7 @@ export const DOCUMENT_CATALOG: Record<DocumentType, DocumentCatalogEntry> = {
     shortHint: 'Título digital (CAT) con patente y chasis',
     icon: 'car-sport-outline',
     requiresDocumentNumber: true,
+    requiresDates: false,
     docNumberLabel: 'N° de trámite / título',
     docNumberPlaceholder: 'Ej: 00123456',
     acceptsPdfRecommended: true,
@@ -89,6 +97,7 @@ export const DOCUMENT_CATALOG: Record<DocumentType, DocumentCatalogEntry> = {
     shortHint: 'Certificado APTO con fecha de vencimiento',
     icon: 'construct-outline',
     requiresDocumentNumber: true,
+    requiresDates: true,
     docNumberLabel: 'N° de certificado / oblea',
     docNumberPlaceholder: 'Ej: ITV-987654',
     acceptsPdfRecommended: false,

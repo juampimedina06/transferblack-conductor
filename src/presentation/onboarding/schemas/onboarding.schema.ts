@@ -11,13 +11,17 @@ export const profileSchema = z.object({
   gender: z.enum(['MASCULINO', 'FEMENINO', 'OTRO'], {
     message: 'El género es obligatorio',
   }),
-  document_type: z.enum(['DNI', 'CUIL'], {
-    message: 'El tipo debe ser DNI o CUIL',
-  }),
+  document_type: z
+    .enum(['DNI', 'CUIL'], {
+      message: 'El tipo debe ser DNI o CUIL',
+    })
+    .optional(),
   document_number: z
     .string()
     .trim()
-    .regex(/^\d{7,11}$/, 'Debe contener entre 7 y 11 dígitos sin puntos'),
+    .regex(/^\d{7,11}$/, 'Debe contener entre 7 y 11 dígitos sin puntos')
+    .or(z.literal(''))
+    .optional(),
   address_text: z.string().trim().min(1, 'La dirección es obligatoria').max(300),
 });
 

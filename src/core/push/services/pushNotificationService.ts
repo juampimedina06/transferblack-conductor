@@ -15,8 +15,48 @@ import { useDriverTripStore } from '../../../presentation/trip/store/useDriverTr
 import { useDriverStatusStore } from '../../../presentation/driver/store/useDriverStatusStore';
 import { useDriverSettingsStore } from '../../../presentation/settings/store/useDriverSettingsStore';
 
+import {
+  ensureDefaultNotificationChannels,
+  NOTIFICATION_CHANNELS,
+} from '../../notifications/notification-channel';
+
 export const BACKGROUND_NOTIFICATION_TASK = 'BACKGROUND_TRIP_OFFER_TASK';
-export const TRIP_OFFERS_CHANNEL_ID = 'trip-offers';
+export const TRIP_OFFERS_CHANNEL_ID = NOTIFICATION_CHANNELS.tripOffers;
+
+const FOREGROUND_SOCKET_HANDLED_TYPES = new Set([
+  'trip:offer',
+  'NEW_TRIP_OFFER',
+  'trip:offer:cancel',
+  'TRIP_OFFER_CANCELLED',
+  'docs:expiring',
+  'docs:expired',
+  'document_expiring',
+  'document_expired',
+  'safety:peer_alert:incoming',
+  'driver:fatigue_lock',
+  'trip_assigned',
+  'trip_cancelled',
+  'scheduled_trip_reminder',
+]);
+
+const getOfferNotificationIdentifier = (offerOrTripId: unknown): string | null => {
+  if (typeof offerOrTripId !== 'string' && typeof offerOrTripId !== 'number') return null;
+  const trimmed = String(offerOrTripId).trim();
+  return trimmed.length > 0 ? `offer_${trimmed}` : null;
+};
+
+const dismissOfferNotificationQuietly = async (
+  notifModule: typeof ExpoNotifications | null,
+  offerOrTripId?: unknown
+): Promise<void> => {
+  if (!notifModule) return;
+  const identifier = getOfferNotificationIdentifier(offerOrTripId);
+  if (identifier && typeof notifModule.dismissNotificationAsync === 'function') {
+    await notifModule.dismissNotificationAsync(identifier).catch(() => {});
+    return;
+  }
+  await notifModule.dismissAllNotificationsAsync?.().catch(() => {});
+};
 
 type ExtendedIosNotificationPermissionsRequest =
   ExpoNotifications.IosNotificationPermissionsRequest & {
@@ -50,17 +90,43 @@ if (!isExpoGoOnAndroid) {
   }
 }
 
-// Handler global para notificaciones en foreground
+// Handler global para notificaciones en foreground: suprime duplicados que ya llegan por Socket.IO
 if (Notifications?.setNotificationHandler) {
   try {
     Notifications.setNotificationHandler({
-      handleNotification: async () => {
+      handleNotification: async (notification) => {
+        const rawData = notification?.request?.content?.data as Record<string, unknown> | undefined;
+        const rawType =
+          typeof rawData?.type === 'string'
+            ? rawData.type
+            : typeof rawData?.eventType === 'string'
+              ? rawData.eventType
+              : '';
+
+        if (rawData && isPushTripCancel(rawData)) {
+          return {
+            shouldPlaySound: false,
+            shouldSetBadge: false,
+            shouldShowBanner: false,
+            shouldShowList: false,
+          };
+        }
+
+        if (AppState.currentState === 'active' && FOREGROUND_SOCKET_HANDLED_TYPES.has(rawType)) {
+          return {
+            shouldPlaySound: false,
+            shouldSetBadge: false,
+            shouldShowBanner: false,
+            shouldShowList: false,
+          };
+        }
+
         return {
           shouldPlaySound: true,
           shouldSetBadge: true,
           shouldShowBanner: true,
           shouldShowList: true,
-          priority: Notifications?.AndroidNotificationPriority?.MAX,
+          priority: Notifications?.AndroidNotificationPriority?.HIGH,
         };
       },
     });
@@ -126,7 +192,7 @@ export async function processBackgroundNotificationPayload(
   if (isPushTripCancel(rawData)) {
     await driverOverlay.hideOfferOverlay();
     await offerAlarmService.stop();
-    await Notifications?.dismissAllNotificationsAsync().catch(() => {});
+    await dismissOfferNotificationQuietly(Notifications, rawData.offerId || rawData.tripId);
     useDriverTripStore.getState().cancelOffer(rawData.offerId || rawData.tripId);
     return;
   }
@@ -179,7 +245,9 @@ export async function processBackgroundNotificationPayload(
 
     // Presentar notificación local visible de máxima prioridad para despertar la pantalla
     if (Notifications?.scheduleNotificationAsync) {
+      const offerIdentifier = getOfferNotificationIdentifier(offer.offerId || offer.tripId);
       await Notifications.scheduleNotificationAsync({
+        ...(offerIdentifier ? { identifier: offerIdentifier } : {}),
         content: {
           title: 'Nueva Oferta de Viaje Disponible',
           body: `${offer.pickup.address} → ${offer.dropoff.address} ($${offer.fare.totalFare})`,
@@ -242,21 +310,8 @@ class PushNotificationService {
     const notif = Notifications;
 
     try {
-      // 1. Configurar canal de notificación prioritario en Android
-      if (Platform.OS === 'android') {
-        await notif.setNotificationChannelAsync(TRIP_OFFERS_CHANNEL_ID, {
-          name: 'Ofertas de viaje',
-          description: 'Notificaciones de alta prioridad para asignación de viajes',
-          importance: notif.AndroidImportance.MAX,
-          vibrationPattern: [0, 500, 200, 500],
-          lightColor: '#D4AF37',
-          lockscreenVisibility: notif.AndroidNotificationVisibility.PUBLIC,
-          bypassDnd: true,
-          enableLights: true,
-          enableVibrate: true,
-          showBadge: true,
-        });
-      }
+      // 1. Asegurar todos los canales semánticos en Android
+      await ensureDefaultNotificationChannels();
 
       // 2. Solicitar permisos de notificación
       const permissions = await notif.getPermissionsAsync();
@@ -372,7 +427,7 @@ class PushNotificationService {
           if (isPushTripCancel(rawData)) {
             void driverOverlay.hideOfferOverlay();
             await offerAlarmService.stop();
-            await notif.dismissAllNotificationsAsync().catch(() => {});
+            await dismissOfferNotificationQuietly(notif, rawData.offerId || rawData.tripId);
             useDriverTripStore.getState().cancelOffer(rawData.offerId || rawData.tripId);
             return;
           }

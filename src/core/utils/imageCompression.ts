@@ -1,7 +1,7 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 const MAX_UPLOAD_IMAGE_WIDTH = 1600;
-const UPLOAD_JPEG_QUALITY = 0.72;
+const UPLOAD_JPEG_QUALITY = 0.82;
 
 export interface CompressedUploadFile {
   uri: string;

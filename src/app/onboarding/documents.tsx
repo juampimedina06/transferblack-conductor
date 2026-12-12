@@ -1,16 +1,20 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DocumentType, useOnboardingStore } from '../../presentation/onboarding/store/useOnboardingStore';
 import { useOnboardingMutations, useDraftDocuments } from '../../presentation/onboarding/hooks/useOnboardingMutations';
+import { useAiDocumentConsent } from '../../presentation/onboarding/hooks/useAiDocumentConsent';
 import { DocumentItem } from '../../presentation/onboarding/components/DocumentItem';
+import { AiAssistantToggleCard } from '../../presentation/onboarding/components/AiAssistantToggleCard';
+import { AiDocumentConsentModal } from '../../presentation/onboarding/components/AiDocumentConsentModal';
 import { DOCUMENT_CATALOG } from '../../presentation/onboarding/constants/documentCatalog';
 import { documentMetadataSchema } from '../../presentation/onboarding/schemas/onboarding.schema';
 import { AmbientGlow } from '../../presentation/components/ui/AmbientGlow';
 import { Button } from '../../presentation/components/ui/Button';
 import { CircleIconButton } from '../../presentation/components/ui/CircleIconButton';
+import { MineralSurface } from '../../presentation/components/ui/MineralSurface';
 import { showBannerNotification } from '../../presentation/notifications/store/useBannerNotificationStore';
 import { THEME_COLORS } from '../../core/constants/theme';
 
@@ -33,6 +37,13 @@ export default function DocumentsScreen() {
   const { documents, vehicleData, resetOnboarding } = useOnboardingStore();
   const { submitApplication } = useOnboardingMutations();
   const { isFetching: isFetchingDrafts, refetch: refetchDrafts } = useDraftDocuments();
+  const {
+    decision: aiConsentDecision,
+    isSaving: isSavingAiConsent,
+    acceptAiConsent,
+    declineAiConsent,
+  } = useAiDocumentConsent();
+  const [isAiConsentOpen, setIsAiConsentOpen] = useState(false);
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -50,7 +61,8 @@ export default function DocumentsScreen() {
       return catalog.label;
     }
 
-    const hasDates = Boolean(state.metadata?.issuedAt) && Boolean(state.metadata?.expiresAt);
+    const hasDates =
+      !catalog.requiresDates || (Boolean(state.metadata?.issuedAt) && Boolean(state.metadata?.expiresAt));
     if (!hasDates) {
       return `${catalog.label} (fechas de vigencia)`;
     }
@@ -62,7 +74,7 @@ export default function DocumentsScreen() {
       return `${catalog.label} (número de trámite obligatorio)`;
     }
 
-    const parsedMetadata = documentMetadataSchema.safeParse(state.metadata);
+    const parsedMetadata = documentMetadataSchema.safeParse(state.metadata ?? {});
     if (!parsedMetadata.success) {
       return `${catalog.label} (revisá las fechas ingresadas)`;
     }
@@ -230,32 +242,24 @@ export default function DocumentsScreen() {
           </Text>
         </View>
 
-        {/* Image slot: banner / ilustración de verificación de documentación (reemplazar con asset) */}
-        <View className="rounded-3xl bg-surface border border-charcoal p-5 mb-5 flex-row items-center overflow-hidden">
-          <View className="h-14 w-14 rounded-2xl bg-field border border-gold/30 items-center justify-center mr-4">
-            <Ionicons name="shield-checkmark-outline" size={28} color={THEME_COLORS.gold} />
-          </View>
-          <View className="flex-1">
-            <Text className="text-gold font-montserrat-semibold text-[11px] uppercase tracking-widest mb-1">
-              Certificación Transfer Black
-            </Text>
-            <Text className="text-platinum font-montserrat-semibold text-sm leading-5">
-              Verificación segura de tu legajo profesional
-            </Text>
-          </View>
-        </View>
+        {/* Gatillo compacto para configurar Gemini IA en su modal dedicado */}
+        <AiAssistantToggleCard
+          decision={aiConsentDecision}
+          isSaving={isSavingAiConsent}
+          onPressDetails={() => setIsAiConsentOpen(true)}
+        />
 
-        {/* Progress Card */}
-        <View className="rounded-3xl p-4 mb-5 bg-surface border border-charcoal">
-          <View className="flex-row items-center justify-between mb-2.5">
-            <Text className="text-platinum font-montserrat-semibold text-xs">
+        {/* Progreso plano sin caja */}
+        <View className="mb-5">
+          <View className="flex-row items-center justify-between mb-2">
+            <Text className="text-ash font-montserrat-semibold text-xs uppercase tracking-widest">
               Progreso del legajo
             </Text>
             <Text className="text-gold font-montserrat-bold text-xs">
               {personalCompletedCount} de {personalDocumentTypes.length} listos
             </Text>
           </View>
-          <View className="h-1.5 w-full rounded-full bg-charcoal overflow-hidden">
+          <View className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
             <View
               className={`h-full rounded-full ${
                 personalCompletedCount === personalDocumentTypes.length
@@ -291,20 +295,23 @@ export default function DocumentsScreen() {
           </TouchableOpacity>
         )}
 
-        {/* Checklist de documentos */}
+        {/* Lista unificada de documentos (una sola superficie limpia) */}
         <Text className="text-ash font-montserrat-semibold text-xs uppercase tracking-widest mb-3">
           DOCUMENTOS REQUERIDOS
         </Text>
 
-        {personalDocumentTypes.map((type, index) => (
-          <DocumentItem
-            key={type}
-            type={type}
-            stepIndex={index + 1}
-            totalSteps={personalDocumentTypes.length}
-            isNextSuggested={type === firstPendingType}
-          />
-        ))}
+        <MineralSurface tone="surface" accent="rhodium" className="rounded-[24px] mb-4">
+          {personalDocumentTypes.map((type, index) => (
+            <DocumentItem
+              key={type}
+              type={type}
+              stepIndex={index + 1}
+              totalSteps={personalDocumentTypes.length}
+              isNextSuggested={type === firstPendingType}
+              isLast={index === personalDocumentTypes.length - 1}
+            />
+          ))}
+        </MineralSurface>
       </ScrollView>
 
       {/* Sticky Footer */}
@@ -335,6 +342,20 @@ export default function DocumentsScreen() {
           onPress={handleSubmit}
         />
       </View>
+
+      <AiDocumentConsentModal
+        visible={isAiConsentOpen}
+        isSaving={isSavingAiConsent}
+        onClose={() => setIsAiConsentOpen(false)}
+        onAccept={async () => {
+          await acceptAiConsent();
+          setIsAiConsentOpen(false);
+        }}
+        onDecline={async () => {
+          await declineAiConsent();
+          setIsAiConsentOpen(false);
+        }}
+      />
     </SafeAreaView>
   );
 }

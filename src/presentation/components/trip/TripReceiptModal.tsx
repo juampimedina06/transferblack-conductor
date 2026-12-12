@@ -25,6 +25,8 @@ import { THEME_COLORS } from '../../../core/constants/theme';
 import { useDriverTripStore } from '../../trip/store/useDriverTripStore';
 import { useWalletStore } from '../../wallet/store/useWalletStore';
 import { useSafetyStore } from '../../safety/store/useSafetyStore';
+import { useActivityFeedStore } from '../../notifications/store/useActivityFeedStore';
+import { showBannerNotification } from '../../notifications/store/useBannerNotificationStore';
 import { ratePassenger } from '../../../core/trip/actions/trip.actions';
 import { ProfileAvatarImage } from '../profile/ProfileAvatarImage';
 import { MetallicDivider } from '../ui/MetallicDivider';
@@ -236,6 +238,30 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
     : paymentTheme.defaultHelperText;
 
   const finishAndClose = () => {
+    if (trip?.id && netEarnings > 0) {
+      useActivityFeedStore.getState().pushLocalActivity({
+        id: `local-payment-${trip.id}`,
+        category: 'payments',
+        type: 'payment_credited',
+        title: `$${Math.round(netEarnings).toLocaleString('es-AR')}`,
+        body: isCash
+          ? `Viaje cobrado en efectivo · ${passengerName}`
+          : `Ya está en tu saldo · ${passengerName}`,
+        metadata: {
+          tripId: trip.id,
+          amount: Math.round(netEarnings),
+          currency: 'ARS',
+        },
+      });
+      if (!isCash) {
+        showBannerNotification({
+          type: 'payment',
+          title: `$${Math.round(netEarnings).toLocaleString('es-AR')}`,
+          message: 'acreditados en tu saldo',
+          durationMs: 3600,
+        });
+      }
+    }
     useWalletStore.getState().fetchSummary().catch(() => {});
     useDriverTripStore.getState().clearTripExtras();
     useDriverTripStore.getState().setActiveTrip(null);
