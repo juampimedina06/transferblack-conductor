@@ -84,6 +84,40 @@ export const QUALITY_ISSUE_LABELS: Record<DocumentQualityIssue, string> = {
   unreadable_text: 'Texto ilegible',
 };
 
+export const normalizeAiDateToYmd = (value: unknown): string | null => {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  const isoMatch = /^(\d{4}-\d{2}-\d{2})/.exec(trimmed);
+  if (isoMatch) return isoMatch[1];
+
+  const arMatch = /^(\d{2})[/-](\d{2})[/-](\d{4})$/.exec(trimmed);
+  if (arMatch) {
+    const [, dd, mm, yyyy] = arMatch;
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  return null;
+};
+
+export const extractAiDates = (
+  extracted?: DocumentAiExtractedData | null
+): { issuedAt: string | null; expiresAt: string | null } => {
+  if (!extracted) return { issuedAt: null, expiresAt: null };
+  const raw = (extracted.raw ?? {}) as Record<string, unknown>;
+  return {
+    issuedAt:
+      normalizeAiDateToYmd(extracted.issuedAt) ??
+      normalizeAiDateToYmd(raw.issuedAt) ??
+      normalizeAiDateToYmd(raw.validFrom),
+    expiresAt:
+      normalizeAiDateToYmd(extracted.expiresAt) ??
+      normalizeAiDateToYmd(raw.expiresAt) ??
+      normalizeAiDateToYmd(raw.validUntil),
+  };
+};
+
 export const createAiUnavailableFallbackAnalysis = (
   feedback = 'No pudimos analizar el documento automáticamente en este momento. Tu archivo se subió bien: completá los datos manualmente.'
 ): DocumentAiAnalysis => ({

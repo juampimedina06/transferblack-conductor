@@ -44,6 +44,7 @@ import {
 import {
   DocumentAiAnalysis,
   DocumentRetakeRequiredResponse,
+  extractAiDates,
   isRetakeRequiredResponse,
   QUALITY_ISSUE_LABELS,
 } from '../types/documentAi.types';
@@ -331,11 +332,12 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
 
     const extracted = analysis.extractedData;
     const raw = (extracted.raw ?? {}) as Record<string, unknown>;
+    const aiDates = extractAiDates(extracted);
     const nextDocNumber = extracted.documentNumber?.trim() || docNumber;
-    const nextIssuedAt = extracted.issuedAt?.trim() || issuedAt;
-    const nextExpiresAt = extracted.expiresAt?.trim() || expiresAt;
+    const nextIssuedAt = aiDates.issuedAt || issuedAt;
+    const nextExpiresAt = aiDates.expiresAt || expiresAt;
     let didFillAny = Boolean(
-      extracted.documentNumber || extracted.issuedAt || extracted.expiresAt
+      extracted.documentNumber || aiDates.issuedAt || aiDates.expiresAt
     );
 
     if (isVehicleTitleOnboarding) {

@@ -4,6 +4,7 @@ import { ProfileFormData, VehicleFormData } from '../schemas/onboarding.schema';
 import { DocumentState, DocumentType, useOnboardingStore } from '../store/useOnboardingStore';
 import {
   DocumentAnalyzeUploadResponse,
+  extractAiDates,
   isRetakeRequiredResponse,
 } from '../types/documentAi.types';
 
@@ -92,6 +93,7 @@ export const useOnboardingMutations = () => {
 
       const currentDoc = useOnboardingStore.getState().documents[variables.type];
       const extracted = data.aiAnalysis?.status === 'analyzed' ? data.aiAnalysis.extractedData : null;
+      const aiDates = extractAiDates(extracted);
       const resolvedDocNumber =
         extracted?.documentNumber || currentDoc?.metadata?.documentNumber || null;
 
@@ -103,8 +105,8 @@ export const useOnboardingMutations = () => {
         aiAnalysis: data.aiAnalysis ?? null,
         metadata: {
           documentNumber: resolvedDocNumber,
-          issuedAt: extracted?.issuedAt || currentDoc?.metadata?.issuedAt || null,
-          expiresAt: extracted?.expiresAt || currentDoc?.metadata?.expiresAt || null,
+          issuedAt: aiDates.issuedAt || currentDoc?.metadata?.issuedAt || null,
+          expiresAt: aiDates.expiresAt || currentDoc?.metadata?.expiresAt || null,
         },
       });
 
