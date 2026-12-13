@@ -242,10 +242,17 @@ export default function DocumentsScreen() {
           </Text>
         </View>
 
-        {/* Gatillo compacto para configurar Gemini IA en su modal dedicado */}
+        {/* Switch simple de Lectura con IA (desactivada por defecto) */}
         <AiAssistantToggleCard
           decision={aiConsentDecision}
           isSaving={isSavingAiConsent}
+          onToggle={(nextEnabled) => {
+            if (nextEnabled) {
+              setIsAiConsentOpen(true);
+            } else {
+              void declineAiConsent();
+            }
+          }}
           onPressDetails={() => setIsAiConsentOpen(true)}
         />
 

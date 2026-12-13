@@ -153,11 +153,11 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
   const isVehicleTitleOnboarding = !isRenewal && type === 'vehicle_title';
   const {
     decision: aiConsentDecision,
-    isLoaded: isAiConsentLoaded,
     isSaving: isSavingAiConsent,
     acceptAiConsent,
     declineAiConsent,
   } = useAiDocumentConsent();
+  const isAiEnabled = aiConsentDecision === 'accepted';
 
   const catalog = DOCUMENT_CATALOG[type];
   const helpInfo = DOCUMENT_HELP_DATA[type];
@@ -209,7 +209,6 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
   const [retakeInfo, setRetakeInfo] = useState<DocumentRetakeRequiredResponse | null>(null);
   const [wasAutoFilledByAi, setWasAutoFilledByAi] = useState(false);
   const [isAiConsentOpen, setIsAiConsentOpen] = useState(false);
-  const [pendingSourceAction, setPendingSourceAction] = useState<PendingSourceAction | null>(null);
 
   // Sincroniza campos en modo onboarding al rehidratar borradores o tras autocompletado IA
   if (!isRenewal) {
@@ -296,9 +295,9 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
 
   const getMissingReason = (): string | null => {
     if (isAnalyzingOrUploading) {
-      return aiConsentDecision === 'declined'
-        ? 'Esperá a que termine la subida del archivo...'
-        : 'Analizando el documento con IA...';
+      return isAiEnabled
+        ? 'Analizando el documento con IA...'
+        : 'Esperá a que termine la subida del archivo...';
     }
     if (retakeInfo) {
       return 'Volvé a tomar la foto o elegí un archivo legible para continuar.';
@@ -412,7 +411,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
     }
   };
 
-  const runSourceAction = (action: PendingSourceAction) => {
+  const triggerSourceAction = (action: PendingSourceAction) => {
     if (action === 'camera') {
       setIsScannerOpen(true);
     } else if (action === 'gallery') {
@@ -422,19 +421,10 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
     }
   };
 
-  const triggerSourceWithAiConsent = (action: PendingSourceAction) => {
-    if (isAiConsentLoaded && aiConsentDecision === 'pending') {
-      setPendingSourceAction(action);
-      setIsAiConsentOpen(true);
-      return;
-    }
-    runSourceAction(action);
-  };
-
   const handleUpload = async (uri: string, mimeType: string, overrideUseAi?: boolean) => {
     setUploadErrorText(null);
     setRetakeInfo(null);
-    const useAi = overrideUseAi ?? aiConsentDecision !== 'declined';
+    const useAi = overrideUseAi ?? isAiEnabled;
     const resolvedExpectedPlate = expectedPlate ?? onboardingPlate ?? null;
 
     if (isRenewal) {
@@ -566,7 +556,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
       (isRenewal ? renewalFile.mimeType : onboardingDocState.mimeType) || 'image/jpeg';
 
     if (!uriToRetry) {
-      triggerSourceWithAiConsent('camera');
+      triggerSourceAction('camera');
       return;
     }
     void handleUpload(uriToRetry, mimeToRetry);
@@ -863,15 +853,19 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               </View>
             ) : null}
 
-            {/* Gatillo compacto de 1 línea para configurar Gemini IA en su modal */}
+            {/* Switch simple de Lectura con IA (desactivada por defecto) */}
             <AiAssistantToggleCard
               compact
               decision={aiConsentDecision}
               isSaving={isSavingAiConsent}
-              onPressDetails={() => {
-                setPendingSourceAction(null);
-                setIsAiConsentOpen(true);
+              onToggle={(nextEnabled) => {
+                if (nextEnabled) {
+                  setIsAiConsentOpen(true);
+                } else {
+                  void declineAiConsent();
+                }
               }}
+              onPressDetails={() => setIsAiConsentOpen(true)}
             />
 
             {/* Bloque elevado: Cómo sacar una buena foto */}
@@ -927,7 +921,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               </View>
 
               {isAnalyzingOrUploading ? (
-                aiConsentDecision === 'declined' ? (
+                !isAiEnabled ? (
                   <View
                     style={ELEVATED_CARD_SHADOW}
                     className="rounded-[24px] p-6 bg-[#100F16] border border-white/10 items-center justify-center"
@@ -987,7 +981,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
 
                   <View className="flex-row items-center justify-between px-3.5 py-2.5 border-t border-charcoal">
                     <TouchableOpacity
-                      onPress={() => triggerSourceWithAiConsent('camera')}
+                      onPress={() => triggerSourceAction('camera')}
                       activeOpacity={0.75}
                       className="flex-row items-center py-2 px-3 rounded-xl bg-field border border-charcoal"
                       accessibilityRole="button"
@@ -1001,7 +995,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
 
                     <View className="flex-row items-center gap-2">
                       <TouchableOpacity
-                        onPress={() => triggerSourceWithAiConsent('pdf')}
+                        onPress={() => triggerSourceAction('pdf')}
                         activeOpacity={0.75}
                         className="flex-row items-center py-2 px-3 rounded-xl bg-field border border-charcoal"
                         accessibilityRole="button"
@@ -1036,7 +1030,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                   className="rounded-[24px] p-4 bg-[#100F16] border border-white/10"
                 >
                   <TouchableOpacity
-                    onPress={() => triggerSourceWithAiConsent('camera')}
+                    onPress={() => triggerSourceAction('camera')}
                     activeOpacity={0.9}
                     style={PILL_BUTTON_SHADOW}
                     className="w-full h-14 rounded-full bg-[#DFBE73] items-center justify-center"
@@ -1050,7 +1044,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
 
                   <View className="flex-row gap-2.5 mt-3">
                     <TouchableOpacity
-                      onPress={() => triggerSourceWithAiConsent('gallery')}
+                      onPress={() => triggerSourceAction('gallery')}
                       activeOpacity={0.8}
                       style={PILL_BUTTON_SHADOW}
                       className="flex-1 h-12 rounded-full bg-[#21202B] border border-white/10 items-center justify-center"
@@ -1063,7 +1057,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      onPress={() => triggerSourceWithAiConsent('pdf')}
+                      onPress={() => triggerSourceAction('pdf')}
                       activeOpacity={0.8}
                       style={PILL_BUTTON_SHADOW}
                       className="flex-1 h-12 rounded-full bg-[#21202B] border border-white/10 items-center justify-center"
@@ -1454,23 +1448,14 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
       <AiDocumentConsentModal
         visible={isAiConsentOpen}
         isSaving={isSavingAiConsent}
-        onClose={() => {
-          setIsAiConsentOpen(false);
-          setPendingSourceAction(null);
-        }}
+        onClose={() => setIsAiConsentOpen(false)}
         onAccept={async () => {
           await acceptAiConsent();
           setIsAiConsentOpen(false);
-          const nextAction = pendingSourceAction;
-          setPendingSourceAction(null);
-          if (nextAction) runSourceAction(nextAction);
         }}
         onDecline={async () => {
           await declineAiConsent();
           setIsAiConsentOpen(false);
-          const nextAction = pendingSourceAction;
-          setPendingSourceAction(null);
-          if (nextAction) runSourceAction(nextAction);
         }}
       />
 
