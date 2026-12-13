@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   RefreshControl,
   ScrollView,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -15,6 +17,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { THEME_COLORS } from '@/core/constants/theme';
 import type {
+  BenefitSortOption,
   CatalogPromotionItem,
   IssuedVoucherData,
   VoucherRedeemedSocketPayload,
@@ -22,6 +25,7 @@ import type {
 import {
   driverBenefitsQueryKeys,
   useDriverBenefitsCatalog,
+  useDriverBenefitsCategories,
   useMyVouchers,
 } from '@/presentation/benefits/hooks/useDriverBenefits';
 import { useVoucherRealtimeStatus } from '@/presentation/benefits/hooks/useVoucherRealtimeStatus';
@@ -38,6 +42,12 @@ import { CircleIconButton } from '@/presentation/components/ui/CircleIconButton'
 import { MineralSurface } from '@/presentation/components/ui/MineralSurface';
 
 const ALL_CATEGORY = 'ALL';
+const SEARCH_DEBOUNCE_MS = 350;
+
+const EXPIRY_FILTER_OPTIONS: { days: number; label: string }[] = [
+  { days: 7, label: 'Vencen en 7d' },
+  { days: 30, label: 'En 30d' },
+];
 
 export default function DriverBenefitsScreen() {
   const queryClient = useQueryClient();
@@ -51,20 +61,47 @@ export default function DriverBenefitsScreen() {
   const syncVouchersFromServer = useIssuedVouchersStore((state) => state.syncVouchersFromServer);
 
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [searchInput, setSearchInput] = useState<string>('');
+  const [debouncedQuery, setDebouncedQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>(ALL_CATEGORY);
+  const [expiresWithinDays, setExpiresWithinDays] = useState<number | undefined>(undefined);
+  const [sortBy, setSortBy] = useState<BenefitSortOption>('recent');
   const [selectedPromotion, setSelectedPromotion] = useState<CatalogPromotionItem | null>(null);
   const [issuedVoucherState, setIssuedVoucherState] = useState<{
     voucher: IssuedVoucherData;
     promotion: CatalogPromotionItem;
   } | null>(null);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchInput.trim());
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const catalogParams = useMemo(
+    () => ({
+      category: selectedCategory !== ALL_CATEGORY ? selectedCategory : undefined,
+      q: debouncedQuery || undefined,
+      expiresWithinDays,
+      sort: sortBy,
+    }),
+    [selectedCategory, debouncedQuery, expiresWithinDays, sortBy]
+  );
+
   const {
     data: promotions = [],
     isLoading,
+    isFetching,
     isRefetching,
     error,
     refetch,
-  } = useDriverBenefitsCatalog();
+  } = useDriverBenefitsCatalog(catalogParams);
+
+  const {
+    data: remoteCategories = [],
+    refetch: refetchCategories,
+  } = useDriverBenefitsCategories();
 
   const {
     data: myVouchers = [],
@@ -152,20 +189,31 @@ export default function DriverBenefitsScreen() {
   }, [myVouchers, vouchersByPromotionId, userId]);
 
   const categories = useMemo(() => {
+    if (remoteCategories.length > 0) {
+      return [ALL_CATEGORY, ...remoteCategories];
+    }
     const unique = new Set<string>();
     for (const promo of promotions) {
       const cat = promo.merchant.category?.trim();
       if (cat) unique.add(cat);
     }
     return [ALL_CATEGORY, ...Array.from(unique).sort((a, b) => a.localeCompare(b, 'es'))];
-  }, [promotions]);
+  }, [remoteCategories, promotions]);
 
-  const filteredPromotions = useMemo(() => {
-    if (selectedCategory === ALL_CATEGORY) return promotions;
-    return promotions.filter(
-      (promo) => (promo.merchant.category?.trim() || '') === selectedCategory
-    );
-  }, [promotions, selectedCategory]);
+  const hasActiveFilters =
+    selectedCategory !== ALL_CATEGORY ||
+    debouncedQuery.length > 0 ||
+    expiresWithinDays !== undefined ||
+    sortBy !== 'recent';
+
+  const handleResetFilters = (): void => {
+    void Haptics.selectionAsync();
+    setSearchInput('');
+    setDebouncedQuery('');
+    setSelectedCategory(ALL_CATEGORY);
+    setExpiresWithinDays(undefined);
+    setSortBy('recent');
+  };
 
   const handleVoucherIssued = (
     voucher: IssuedVoucherData,
@@ -206,6 +254,129 @@ export default function DriverBenefitsScreen() {
         </View>
       </View>
 
+      {/* Buscador + Filtros de orden y vencimiento */}
+      <View className="px-5 pb-2">
+        <View className="flex-row items-center h-11 px-3.5 rounded-2xl bg-field border border-charcoal mb-3">
+          <Ionicons name="search-outline" size={18} color={THEME_COLORS.ash} />
+          <TextInput
+            value={searchInput}
+            onChangeText={setSearchInput}
+            placeholder="Buscar comercio, rubro o beneficio..."
+            placeholderTextColor={THEME_COLORS.ash}
+            returnKeyType="search"
+            autoCorrect={false}
+            maxLength={80}
+            className="flex-1 ml-2.5 text-platinum font-montserrat text-sm"
+            style={{ paddingVertical: 0, textAlignVertical: 'center', includeFontPadding: false }}
+            accessibilityLabel="Buscar beneficios por comercio, rubro o título"
+          />
+          {isFetching && !isLoading ? (
+            <ActivityIndicator size="small" color={THEME_COLORS.gold} />
+          ) : searchInput.length > 0 ? (
+            <TouchableOpacity
+              onPress={() => {
+                setSearchInput('');
+                setDebouncedQuery('');
+              }}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel="Limpiar búsqueda"
+            >
+              <Ionicons name="close-circle" size={18} color={THEME_COLORS.ash} />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
+        {/* Controles compactos: Orden + Vencimiento */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8, paddingRight: 8 }}
+        >
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => {
+              void Haptics.selectionAsync();
+              setSortBy((prev) => (prev === 'recent' ? 'expiring' : 'recent'));
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Cambiar orden de beneficios"
+            className={`h-8 px-3 rounded-full border flex-row items-center ${
+              sortBy === 'expiring'
+                ? 'bg-gold/15 border-gold/55'
+                : 'bg-surface border-charcoal'
+            }`}
+          >
+            <Ionicons
+              name="swap-vertical-outline"
+              size={13}
+              color={sortBy === 'expiring' ? THEME_COLORS.gold : THEME_COLORS.ash}
+            />
+            <Text
+              className={`text-[11px] ml-1.5 ${
+                sortBy === 'expiring'
+                  ? 'text-gold font-montserrat-bold'
+                  : 'text-platinum font-montserrat-medium'
+              }`}
+            >
+              {sortBy === 'expiring' ? 'Vencen antes' : 'Más recientes'}
+            </Text>
+          </TouchableOpacity>
+
+          {EXPIRY_FILTER_OPTIONS.map((opt) => {
+            const isActive = expiresWithinDays === opt.days;
+            return (
+              <TouchableOpacity
+                key={opt.days}
+                activeOpacity={0.85}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setExpiresWithinDays((prev) => (prev === opt.days ? undefined : opt.days));
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isActive }}
+                accessibilityLabel={`Filtrar beneficios que ${opt.label}`}
+                className={`h-8 px-3 rounded-full border flex-row items-center ${
+                  isActive
+                    ? 'bg-warning/15 border-warning/55'
+                    : 'bg-surface border-charcoal'
+                }`}
+              >
+                <Ionicons
+                  name="time-outline"
+                  size={13}
+                  color={isActive ? THEME_COLORS.warning : THEME_COLORS.ash}
+                />
+                <Text
+                  className={`text-[11px] ml-1.5 ${
+                    isActive
+                      ? 'text-warning font-montserrat-bold'
+                      : 'text-platinum font-montserrat-medium'
+                  }`}
+                >
+                  {opt.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+
+          {hasActiveFilters && (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={handleResetFilters}
+              accessibilityRole="button"
+              accessibilityLabel="Limpiar todos los filtros"
+              className="h-8 px-3 rounded-full border border-white/15 bg-field flex-row items-center"
+            >
+              <Ionicons name="close" size={13} color={THEME_COLORS.ash} />
+              <Text className="text-ash font-montserrat-semibold text-[11px] ml-1">
+                Limpiar
+              </Text>
+            </TouchableOpacity>
+          )}
+        </ScrollView>
+      </View>
+
       {isLoading && promotions.length === 0 ? (
         <BenefitsSkeleton />
       ) : error && promotions.length === 0 ? (
@@ -234,8 +405,9 @@ export default function DriverBenefitsScreen() {
         </View>
       ) : (
         <FlatList
-          data={filteredPromotions}
+          data={promotions}
           keyExtractor={(item) => item.id}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 36 }}
           showsVerticalScrollIndicator={false}
           refreshControl={
@@ -243,7 +415,7 @@ export default function DriverBenefitsScreen() {
               refreshing={isRefetching || isRefetchingVouchers}
               onRefresh={() => {
                 setNowMs(Date.now());
-                void Promise.all([refetch(), refetchMyVouchers()]);
+                void Promise.all([refetch(), refetchCategories(), refetchMyVouchers()]);
               }}
               tintColor={THEME_COLORS.gold}
               colors={[THEME_COLORS.gold]}
@@ -318,23 +490,25 @@ export default function DriverBenefitsScreen() {
                 <Ionicons name="gift-outline" size={28} color={THEME_COLORS.gold} />
               </View>
               <Text className="text-platinum font-montserrat-bold text-base text-center">
-                {selectedCategory === ALL_CATEGORY
-                  ? 'Todavía no hay beneficios activos'
-                  : 'Sin beneficios en este rubro'}
+                {hasActiveFilters
+                  ? 'No encontramos beneficios con esos filtros'
+                  : 'Todavía no hay beneficios activos'}
               </Text>
               <Text className="text-ash font-montserrat text-xs text-center mt-1.5 leading-5">
-                {selectedCategory === ALL_CATEGORY
-                  ? 'Cuando se habiliten promociones para conductores aparecerán acá.'
-                  : 'Probá eligiendo otro rubro o volvé a ver todos los beneficios disponibles.'}
+                {hasActiveFilters
+                  ? 'Probá con otra búsqueda, otro rubro o ampliá el plazo de vencimiento.'
+                  : 'Cuando se habiliten promociones para conductores aparecerán acá.'}
               </Text>
-              {selectedCategory !== ALL_CATEGORY && (
+              {hasActiveFilters && (
                 <TouchableOpacity
-                  onPress={() => setSelectedCategory(ALL_CATEGORY)}
+                  onPress={handleResetFilters}
                   accessibilityRole="button"
-                  accessibilityLabel="Ver todos los rubros"
+                  accessibilityLabel="Limpiar filtros de beneficios"
                   className="mt-4 px-5 py-2.5 rounded-full bg-gold"
                 >
-                  <Text className="text-obsidian font-montserrat-bold text-xs">Ver todos</Text>
+                  <Text className="text-obsidian font-montserrat-bold text-xs">
+                    Limpiar filtros
+                  </Text>
                 </TouchableOpacity>
               )}
             </MineralSurface>

@@ -2,7 +2,15 @@ export type PromotionTargetAudience = 'PASSENGER' | 'DRIVER' | 'BOTH';
 
 export type PromotionDiscountType = 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_ITEM';
 
+export type BenefitSortOption = 'recent' | 'expiring';
+
 export type VoucherStatus = 'ISSUED' | 'REDEEMED' | 'EXPIRED' | 'CANCELLED';
+
+export interface PromotionCategoriesResponse {
+  data: {
+    categories: string[];
+  };
+}
 
 export interface CatalogMerchantSummary {
   id: string;

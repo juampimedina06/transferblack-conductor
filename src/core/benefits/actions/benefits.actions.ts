@@ -1,16 +1,21 @@
 import { isAxiosError } from 'axios';
 import { transferApi } from '../../api/transferApi';
 import type {
+  BenefitSortOption,
   CatalogPromotionItem,
   CatalogPromotionsResponse,
   IssuedVoucherData,
   ListMyVouchersParams,
+  PromotionCategoriesResponse,
   PromotionEligibilityData,
   UserVoucherItem,
 } from '../interface/benefits.interface';
 
 export interface ListDriverBenefitsParams {
   category?: string;
+  q?: string;
+  expiresWithinDays?: number;
+  sort?: BenefitSortOption;
   page?: number;
   limit?: number;
 }
@@ -32,13 +37,14 @@ const extractApiErrorMessage = (error: unknown, fallback: string): string => {
 };
 
 /**
- * Obtiene las promociones vigentes del catálogo filtradas para conductores (`DRIVER` o `BOTH`).
+ * Obtiene las promociones vigentes del catálogo para conductores con búsqueda, vencimiento, orden y rubro.
  */
 export const getDriverCatalogPromotions = async (
   params: ListDriverBenefitsParams = {}
 ): Promise<CatalogPromotionItem[]> => {
   try {
     const queryParams: Record<string, string | number> = {
+      audience: 'DRIVER',
       page: params.page ?? 1,
       limit: params.limit ?? 50,
     };
@@ -46,8 +52,22 @@ export const getDriverCatalogPromotions = async (
     if (params.category && params.category !== 'ALL') {
       queryParams.category = params.category;
     }
+    const trimmedQuery = params.q?.trim();
+    if (trimmedQuery) {
+      queryParams.q = trimmedQuery.slice(0, 80);
+    }
+    if (
+      typeof params.expiresWithinDays === 'number' &&
+      params.expiresWithinDays >= 1 &&
+      params.expiresWithinDays <= 365
+    ) {
+      queryParams.expiresWithinDays = Math.round(params.expiresWithinDays);
+    }
+    if (params.sort) {
+      queryParams.sort = params.sort;
+    }
 
-    const response = await transferApi.get<CatalogPromotionsResponse>('/catalog/promotions', {
+    const response = await transferApi.get<CatalogPromotionsResponse>('/promotions', {
       params: queryParams,
     });
 
@@ -60,6 +80,23 @@ export const getDriverCatalogPromotions = async (
   } catch (error) {
     throw new Error(
       extractApiErrorMessage(error, 'No se pudo cargar el catálogo de beneficios.')
+    );
+  }
+};
+
+/**
+ * Obtiene los rubros con promociones vigentes visibles para conductores, sin repetir y ordenados alfabéticamente.
+ */
+export const getDriverPromotionCategories = async (): Promise<string[]> => {
+  try {
+    const response = await transferApi.get<PromotionCategoriesResponse>('/promotions/categories', {
+      params: { audience: 'DRIVER' },
+    });
+    const categories = response.data?.data?.categories;
+    return Array.isArray(categories) ? categories : [];
+  } catch (error) {
+    throw new Error(
+      extractApiErrorMessage(error, 'No se pudieron cargar los rubros de beneficios.')
     );
   }
 };

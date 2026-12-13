@@ -1,16 +1,28 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getDriverCatalogPromotions,
+  getDriverPromotionCategories,
   getMyVoucherById,
   getMyVouchers,
   getPromotionEligibility,
   issueBenefitVoucher,
+  type ListDriverBenefitsParams,
 } from '@/core/benefits/actions/benefits.actions';
 import type { ListMyVouchersParams } from '@/core/benefits/interface/benefits.interface';
 
 export const driverBenefitsQueryKeys = {
   all: ['driver', 'benefits'] as const,
-  catalog: (category?: string) => ['driver', 'benefits', 'catalog', category ?? 'ALL'] as const,
+  categories: () => ['driver', 'benefits', 'categories'] as const,
+  catalog: (params?: ListDriverBenefitsParams) =>
+    [
+      'driver',
+      'benefits',
+      'catalog',
+      params?.category ?? 'ALL',
+      params?.q?.trim() ?? '',
+      params?.expiresWithinDays ?? 'ANY',
+      params?.sort ?? 'recent',
+    ] as const,
   eligibility: (promotionId: string) =>
     ['driver', 'benefits', 'eligibility', promotionId] as const,
   myVouchers: (params?: ListMyVouchersParams) =>
@@ -18,10 +30,19 @@ export const driverBenefitsQueryKeys = {
   voucherDetail: (voucherId: string) => ['driver', 'benefits', 'voucher', voucherId] as const,
 };
 
-export const useDriverBenefitsCatalog = (category?: string) => {
+export const useDriverBenefitsCategories = () => {
   return useQuery({
-    queryKey: driverBenefitsQueryKeys.catalog(category),
-    queryFn: () => getDriverCatalogPromotions({ category }),
+    queryKey: driverBenefitsQueryKeys.categories(),
+    queryFn: () => getDriverPromotionCategories(),
+    staleTime: 120_000,
+  });
+};
+
+export const useDriverBenefitsCatalog = (params?: ListDriverBenefitsParams) => {
+  return useQuery({
+    queryKey: driverBenefitsQueryKeys.catalog(params),
+    queryFn: () => getDriverCatalogPromotions(params),
+    placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
 };
