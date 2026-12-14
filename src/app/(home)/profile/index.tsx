@@ -21,6 +21,8 @@ import { THEME_COLORS } from '@/core/constants/theme';
 import { socket } from '@/core/socket/socket';
 import { useAuthStore } from '@/presentation/auth/store/useAuthStore';
 import { useDriverPreferences } from '@/presentation/driver/hooks/useDriverPreferences';
+import { getNavigationAppLabel } from '@/core/navigation/externalNavigation';
+import { useDriverSettingsStore } from '@/presentation/settings/store/useDriverSettingsStore';
 import { useDriverStatusStore } from '@/presentation/driver/store/useDriverStatusStore';
 import { getActiveGraceDocuments } from '@/core/driver/utils/documentCompliance.utils';
 import { useDriverTripStore } from '@/presentation/trip/store/useDriverTripStore';
@@ -255,6 +257,24 @@ export default function DriverProfileScreen() {
   const handleBenefitsPress = (): void => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push('/(home)/profile/benefits' as any);
+  };
+
+  const navigationApp = useDriverSettingsStore((s) => s.navigationApp);
+  const mapVisualType = useDriverSettingsStore((s) => s.mapVisualType);
+  const navigationBadgeLabel =
+    navigationApp === 'in_app'
+      ? 'INTEGRADO'
+      : getNavigationAppLabel(navigationApp).toUpperCase();
+  const mapVisualSummaryLabel =
+    mapVisualType === 'satellite'
+      ? 'Satélite'
+      : mapVisualType === 'hybrid'
+        ? 'Híbrido'
+        : 'Estándar';
+
+  const handleNavigationSettingsPress = (): void => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push('/(home)/profile/navigation' as any);
   };
 
   const handlePreferencesPress = (): void => {
@@ -501,6 +521,40 @@ export default function DriverProfileScreen() {
             <View className="mb-4">
               <VehicleCard vehicle={vehicle} />
             </View>
+
+            {/* Tarjeta Navegación y mapa */}
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={handleNavigationSettingsPress}
+              accessibilityRole="button"
+              accessibilityLabel="Configurar app de navegación y estilo del mapa"
+              className="mb-3"
+            >
+              <MineralSurface
+                tone="surface"
+                accent={navigationApp !== 'in_app' ? 'gold' : 'rhodium'}
+                className="rounded-3xl p-4"
+              >
+                <View className="flex-row items-center justify-between mb-2">
+                  <Ionicons
+                    name="navigate-outline"
+                    size={20}
+                    color={navigationApp !== 'in_app' ? THEME_COLORS.gold : THEME_COLORS.ash}
+                  />
+                  <StatusPill
+                    label={navigationBadgeLabel}
+                    variant={navigationApp !== 'in_app' ? 'amber' : 'rhodium'}
+                    className="px-2.5 py-0.5"
+                  />
+                </View>
+                <Text className="text-platinum font-montserrat-bold text-[15px]">
+                  Navegación y mapa
+                </Text>
+                <Text className="text-ash font-montserrat text-xs mt-0.5 leading-4">
+                  {getNavigationAppLabel(navigationApp)} · Vista {mapVisualSummaryLabel}
+                </Text>
+              </MineralSurface>
+            </TouchableOpacity>
 
             {/* Tarjeta Preferencias de seguridad y género de pasajeros */}
             <TouchableOpacity
