@@ -13,6 +13,7 @@ import type {
   AndroidStylingOptions,
   LatLng as NavLatLng,
   MapViewController,
+  MapViewType,
   NavigationViewController,
   iOSStylingOptions,
 } from '@googlemaps/react-native-navigation-sdk';
@@ -29,6 +30,7 @@ import { useLocationStore } from './store/useLocationStore';
 import { usePermissionsStore } from './store/usePermissionsStore';
 import { useDriverTripStore } from '../trip/store/useDriverTripStore';
 import { usePeerAlertStore } from '../safety/store/usePeerAlertStore';
+import { useDriverSettingsStore } from '../settings/store/useDriverSettingsStore';
 import { useActiveTripNavigation } from './hooks/useActiveTripNavigation';
 
 interface Props extends ViewProps {
@@ -187,9 +189,24 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
   const {
     NavigationView,
     MapColorScheme,
+    MapType,
     NavigationNightMode,
     NavigationUIEnabledPreference,
   } = sdk;
+
+  const mapVisualType = useDriverSettingsStore((state) => state.mapVisualType);
+  const mapTrafficEnabled = useDriverSettingsStore((state) => state.mapTrafficEnabled);
+
+  const resolvedNativeMapType = useMemo(() => {
+    switch (mapVisualType) {
+      case 'satellite':
+        return MapType.SATELLITE;
+      case 'hybrid':
+        return MapType.HYBRID;
+      default:
+        return MapType.NORMAL;
+    }
+  }, [MapType.HYBRID, MapType.NORMAL, MapType.SATELLITE, mapVisualType]);
 
   const [mapViewController, setMapViewController] = useState<MapViewController | null>(null);
   const [navigationViewController, setNavigationViewController] =
@@ -763,18 +780,20 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
           style={styles.map}
           initialCameraPosition={initialCameraPosition}
           mapColorScheme={MapColorScheme.DARK}
+          // Workaround: MapViewProps.mapType está tipado como MapViewType en el SDK aunque nativamente espera MapType (Int32)
+          mapType={resolvedNativeMapType as unknown as MapViewType}
           navigationNightMode={NavigationNightMode.FORCE_NIGHT}
           navigationUIEnabledPreference={NavigationUIEnabledPreference.DISABLED}
           androidStylingOptions={ANDROID_NAV_STYLING}
           iOSStylingOptions={IOS_NAV_STYLING}
-          mapStyle={UBER_CLEAN_DARK_STYLE_JSON}
+          mapStyle={mapVisualType === 'standard' ? UBER_CLEAN_DARK_STYLE_JSON : undefined}
           mapPadding={mapPadding}
           myLocationEnabled={showUserLocation && hasLocationPermission}
           myLocationButtonEnabled={false}
           compassEnabled={false}
           mapToolbarEnabled={false}
           buildingsEnabled={true}
-          trafficEnabled={false}
+          trafficEnabled={mapTrafficEnabled}
           trafficPromptsEnabled={false}
           trafficIncidentCardsEnabled={false}
           headerEnabled={isNavigating}

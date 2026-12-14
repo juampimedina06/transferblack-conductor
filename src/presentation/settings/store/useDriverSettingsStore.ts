@@ -1,6 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import {
+  type NavigationAppProvider,
+  normalizeNavigationAppProvider,
+} from '@/core/navigation/externalNavigation';
 
 export type VibrationIntensity = 'subtle' | 'normal' | 'strong';
 export type OfferSoundTone =
@@ -8,6 +12,20 @@ export type OfferSoundTone =
   | 'transfer_black_male'
   | 'chill';
 export type PeerAlertRadiusKm = 3 | 5 | 10;
+export type MapVisualType = 'standard' | 'satellite' | 'hybrid';
+
+const VALID_MAP_VISUAL_TYPES = new Set<MapVisualType>([
+  'standard',
+  'satellite',
+  'hybrid',
+]);
+
+export function normalizeMapVisualType(value: unknown): MapVisualType {
+  if (typeof value === 'string' && VALID_MAP_VISUAL_TYPES.has(value as MapVisualType)) {
+    return value as MapVisualType;
+  }
+  return 'standard';
+}
 
 const LEGACY_TONE_MAP: Record<string, OfferSoundTone> = {
   ringtone: 'transfer_black',
@@ -48,6 +66,10 @@ export interface DriverSettingsValues {
   offerOverlayEnabled: boolean;
 
   // Navegación y conducción
+  navigationApp: NavigationAppProvider;
+  autoLaunchExternalNavigation: boolean;
+  mapVisualType: MapVisualType;
+  mapTrafficEnabled: boolean;
   navigationVoiceEnabled: boolean;
   navigationBluetoothAudio: boolean;
   floatingBubbleEnabled: boolean;
@@ -73,6 +95,10 @@ export const DEFAULT_DRIVER_SETTINGS: DriverSettingsValues = {
   offerVibrationIntensity: 'normal',
   offerOverlayEnabled: true,
 
+  navigationApp: 'in_app',
+  autoLaunchExternalNavigation: false,
+  mapVisualType: 'standard',
+  mapTrafficEnabled: false,
   navigationVoiceEnabled: true,
   navigationBluetoothAudio: true,
   floatingBubbleEnabled: true,
@@ -104,6 +130,8 @@ export const useDriverSettingsStore = create<DriverSettingsState>()(
           ...currentState,
           ...persisted,
           offerSoundTone: normalizeOfferSoundTone(persisted.offerSoundTone),
+          navigationApp: normalizeNavigationAppProvider(persisted.navigationApp),
+          mapVisualType: normalizeMapVisualType(persisted.mapVisualType),
         };
       },
     }
