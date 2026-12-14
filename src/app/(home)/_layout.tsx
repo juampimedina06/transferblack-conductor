@@ -269,6 +269,9 @@ export default function HomeLayout() {
         <Stack.Screen name="chat/index" options={{ headerShown: false }} />
         <Stack.Screen name="profile/index" />
         <Stack.Screen name="profile/settings" />
+        <Stack.Screen name="profile/settings-alerts" />
+        <Stack.Screen name="profile/settings-safety" />
+        <Stack.Screen name="profile/settings-permissions" />
         <Stack.Screen name="profile/navigation" />
         <Stack.Screen name="profile/preferences" />
         <Stack.Screen name="profile/benefits" />

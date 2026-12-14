@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   AppState,
+  Platform,
   ScrollView,
   Switch,
   Text,
@@ -9,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -20,7 +22,11 @@ import {
   getNavigationAppOptions,
   type NavigationAppProvider,
 } from '@/core/navigation/externalNavigation';
-import { NavigationMapPreview } from '@/presentation/components/maps/NavigationMapPreview';
+import { driverOverlay } from '@/core/overlay/driverOverlay';
+import {
+  MAP_PREVIEW_IMAGES,
+  NavigationMapPreview,
+} from '@/presentation/components/maps/NavigationMapPreview';
 import { CircleIconButton } from '@/presentation/components/ui/CircleIconButton';
 import { MetallicDivider } from '@/presentation/components/ui/MetallicDivider';
 import { MineralSurface } from '@/presentation/components/ui/MineralSurface';
@@ -260,16 +266,25 @@ export default function DriverNavigationSettingsScreen(): React.JSX.Element {
                           settings.setSetting('mapVisualType', option.value);
                         }}
                         activeOpacity={0.8}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                        className={`flex-1 h-11 rounded-full items-center justify-center border ${
-                          selected
-                            ? 'bg-warning-surface border-gold'
-                            : 'bg-field border-charcoal'
-                        }`}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: selected }}
+                        accessibilityLabel={`Vista del mapa ${option.label}`}
+                        className="flex-1 items-center"
                       >
+                        <View
+                          className={`w-full aspect-[16/11] rounded-2xl overflow-hidden border-2 ${
+                            selected ? 'border-gold' : 'border-charcoal'
+                          }`}
+                        >
+                          <Image
+                            source={MAP_PREVIEW_IMAGES[option.value]}
+                            style={{ width: '100%', height: '100%' }}
+                            contentFit="cover"
+                            cachePolicy="memory-disk"
+                          />
+                        </View>
                         <Text
-                          className={`font-montserrat-semibold text-sm ${
+                          className={`font-montserrat-semibold text-xs mt-2 ${
                             selected ? 'text-gold' : 'text-platinum'
                           }`}
                         >
@@ -288,7 +303,22 @@ export default function DriverNavigationSettingsScreen(): React.JSX.Element {
                 subtitle="Muestra congestión y fluidez de calles en el mapa interno"
                 value={settings.mapTrafficEnabled}
                 onValueChange={(val) => settings.setSetting('mapTrafficEnabled', val)}
+                showDivider={Platform.OS === 'android'}
               />
+
+              {Platform.OS === 'android' && (
+                <NavToggleRow
+                  title="Esfera flotante al minimizar"
+                  subtitle="Acceso rápido con el logo mientras navegás en otra app"
+                  value={settings.floatingBubbleEnabled}
+                  onValueChange={(val) => {
+                    settings.setSetting('floatingBubbleEnabled', val);
+                    if (!val) {
+                      void driverOverlay.hideFloatingBubble();
+                    }
+                  }}
+                />
+              )}
             </MineralSurface>
           </View>
 
