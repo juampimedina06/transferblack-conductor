@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   AppState,
   PixelRatio,
   StyleSheet,
@@ -69,6 +68,9 @@ const UBER_ROUTE_PRIMARY = '#276EF1';
 const UBER_ROUTE_CASING = '#102A6B';
 const UBER_PEER_LINE = '#38BDF8';
 
+const GOOGLE_CLOUD_MAP_ID =
+  process.env.EXPO_PUBLIC_GOOGLE_MAP_ID?.trim() || undefined;
+
 // Paleta nocturna estilo Uber Driver con contraste arquitectónico real para edificios 3D y calles legibles
 const uberCleanDarkMapStyle = [
   { featureType: 'poi.business', stylers: [{ visibility: 'off' }] },
@@ -79,7 +81,6 @@ const uberCleanDarkMapStyle = [
   { featureType: 'poi.school', stylers: [{ visibility: 'off' }] },
   { featureType: 'poi.sports_complex', stylers: [{ visibility: 'off' }] },
   { featureType: 'transit', stylers: [{ visibility: 'off' }] },
-  { elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
   { elementType: 'labels.text.fill', stylers: [{ color: '#8E9BAE' }] },
   { elementType: 'labels.text.stroke', stylers: [{ color: '#0E131B' }] },
   { featureType: 'landscape.natural', elementType: 'geometry', stylers: [{ color: '#121722' }] },
@@ -930,6 +931,7 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
         <NavigationView
           style={styles.map}
           initialCameraPosition={initialCameraPosition}
+          mapId={mapVisualType === 'standard' ? GOOGLE_CLOUD_MAP_ID : undefined}
           mapColorScheme={MapColorScheme.DARK}
           // Workaround: MapViewProps.mapType está tipado como MapViewType en el SDK aunque nativamente espera MapType (Int32)
           mapType={resolvedNativeMapType as unknown as MapViewType}
@@ -937,19 +939,24 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
           navigationUIEnabledPreference={NavigationUIEnabledPreference.DISABLED}
           androidStylingOptions={ANDROID_NAV_STYLING}
           iOSStylingOptions={IOS_NAV_STYLING}
-          mapStyle={mapVisualType === 'standard' ? UBER_CLEAN_DARK_STYLE_JSON : undefined}
+          mapStyle={
+            mapVisualType === 'standard' && !GOOGLE_CLOUD_MAP_ID
+              ? UBER_CLEAN_DARK_STYLE_JSON
+              : undefined
+          }
           mapPadding={mapPadding}
           myLocationEnabled={showUserLocation && hasLocationPermission}
           myLocationButtonEnabled={false}
           compassEnabled={false}
           mapToolbarEnabled={false}
           buildingsEnabled={true}
-          trafficEnabled={mapTrafficEnabled}
-          trafficPromptsEnabled={false}
-          trafficIncidentCardsEnabled={false}
+          trafficEnabled={isNavigating || mapTrafficEnabled}
+          trafficPromptsEnabled={isNavigating}
+          trafficIncidentCardsEnabled={isNavigating}
           headerEnabled={isNavigating}
           footerEnabled={false}
-          tripProgressBarEnabled={false}
+          tripProgressBarEnabled={isNavigating}
+          speedometerEnabled={isNavigating}
           speedLimitIconEnabled={isNavigating}
           recenterButtonEnabled={isNavigating}
           reportIncidentButtonEnabled={false}
@@ -966,19 +973,6 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
           onCircleClick={handleRedZoneCircleClick}
         />
       </View>
-
-      {/* Indicador discreto mientras inicializa la ruta giro a giro */}
-      {isInitializing && (
-        <View
-          pointerEvents="none"
-          className="absolute top-28 self-center flex-row items-center px-4 py-2 rounded-full bg-[#111622]/95 border border-white/15"
-        >
-          <ActivityIndicator size="small" color={UBER_ROUTE_PRIMARY} />
-          <Text className="text-platinum font-montserrat-semibold text-xs ml-2">
-            Calculando ruta 3D...
-          </Text>
-        </View>
-      )}
 
       {/* Controles flotantes simplificados (2 botones) */}
       {isNavigating ? (

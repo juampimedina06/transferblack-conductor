@@ -147,10 +147,57 @@ export function useActiveTripNavigation({
   const [navigationError, setNavigationError] = useState<string | null>(null);
 
   const isSessionInitializedRef = useRef(false);
+  const isWarmingUpRef = useRef(false);
   const activeRouteKeyRef = useRef<string | null>(null);
   const navViewControllerRef = useRef<NavigationViewController | null>(
     navigationViewController
   );
+
+  // Pre-inicialización silenciosa al montar Home (si ya hay permiso y términos aceptados)
+  // para que la guía 3D arranque al instante al aceptar un viaje, sin demoras ni carteles.
+  useEffect(() => {
+    if (isSessionInitializedRef.current || isWarmingUpRef.current) return;
+    let isCancelled = false;
+    isWarmingUpRef.current = true;
+
+    const warmUpSession = async () => {
+      try {
+        const permission = await checkLocationPermission();
+        if (permission !== PermissionStatus.GRANTED || isCancelled) return;
+
+        const accepted = await navigationController.areTermsAccepted();
+        if (!accepted || isCancelled) return;
+
+        const initStatus = await navigationController.init();
+        if (initStatus !== NavigationSessionStatus.OK || isCancelled) return;
+
+        isSessionInitializedRef.current = true;
+        const navSettings = useDriverSettingsStore.getState();
+        setIsMuted(!navSettings.navigationVoiceEnabled);
+        await navigationController.setAudioGuidanceSettings({
+          guidanceMode: navSettings.navigationVoiceEnabled
+            ? AudioGuidanceMode.VOICE_ALERTS_AND_GUIDANCE
+            : AudioGuidanceMode.SILENT,
+          vibrationEnabled: navSettings.hapticFeedbackEnabled,
+          bluetoothAudioEnabled: navSettings.navigationBluetoothAudio,
+        });
+      } catch {
+        // Silencioso: si falla el warm-up, el flujo normal de inicio de viaje lo reintentará
+      } finally {
+        isWarmingUpRef.current = false;
+      }
+    };
+
+    void warmUpSession();
+    return () => {
+      isCancelled = true;
+    };
+  }, [
+    AudioGuidanceMode.SILENT,
+    AudioGuidanceMode.VOICE_ALERTS_AND_GUIDANCE,
+    NavigationSessionStatus.OK,
+    navigationController,
+  ]);
 
   useEffect(() => {
     navViewControllerRef.current = navigationViewController;
