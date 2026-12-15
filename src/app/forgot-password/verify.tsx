@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router } from 'expo-router';
+import { useRootNavigationState, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
@@ -31,6 +31,9 @@ import { useRateLimit } from '../../presentation/auth/hooks/useRateLimit';
 import { RateLimitBanner } from '../../presentation/components/ui/RateLimitBanner';
 
 export default function ForgotPasswordVerifyScreen(): React.JSX.Element {
+  const router = useRouter();
+  const rootNavigationState = useRootNavigationState();
+  const isNavReady = Boolean(rootNavigationState?.key);
   const [isLoading, setIsLoading] = useState(false);
   const [cooldown, setCooldown] = useState(60);
   const [isInputFocused, setIsInputFocused] = useState(false);
@@ -54,10 +57,11 @@ export default function ForgotPasswordVerifyScreen(): React.JSX.Element {
 
   // Guard: si no hay email configurado, volver al paso 1
   useEffect(() => {
+    if (!isNavReady) return;
     if (!email) {
       router.replace('/forgot-password' as any);
     }
-  }, [email]);
+  }, [email, isNavReady, router]);
 
   // Countdown timer for resend
   useEffect(() => {
@@ -78,6 +82,7 @@ export default function ForgotPasswordVerifyScreen(): React.JSX.Element {
 
   const handleBack = (): void => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (!isNavReady) return;
     router.replace('/forgot-password' as any);
   };
 
@@ -88,7 +93,9 @@ export default function ForgotPasswordVerifyScreen(): React.JSX.Element {
       const response = await authActions.verifyResetPasswordCode(email, data.code);
       setResetToken(response.data.reset_token, response.data.expires_in);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.push('/forgot-password/reset' as any);
+      if (isNavReady) {
+        router.push('/forgot-password/reset' as any);
+      }
     } catch (error: unknown) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       if (handleRateLimitError(error)) {

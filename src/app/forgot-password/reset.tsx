@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router } from 'expo-router';
+import { useRootNavigationState, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
@@ -50,6 +50,9 @@ const RequirementItem = ({ label, isMet }: RequirementItemProps): React.JSX.Elem
 );
 
 export default function ForgotPasswordResetScreen(): React.JSX.Element {
+  const router = useRouter();
+  const rootNavigationState = useRootNavigationState();
+  const isNavReady = Boolean(rootNavigationState?.key);
   const [isLoading, setIsLoading] = useState(false);
   const isCompletedRef = useRef(false);
 
@@ -89,14 +92,15 @@ export default function ForgotPasswordResetScreen(): React.JSX.Element {
 
   // Guard: si no hay resetToken en memoria, volver al inicio del flujo
   useEffect(() => {
-    if (isCompletedRef.current) return;
+    if (!isNavReady || isCompletedRef.current) return;
     if (!resetToken) {
       router.replace('/forgot-password' as any);
     }
-  }, [resetToken]);
+  }, [isNavReady, resetToken, router]);
 
   const handleBack = (): void => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (!isNavReady) return;
     router.replace('/forgot-password' as any);
   };
 
@@ -105,7 +109,7 @@ export default function ForgotPasswordResetScreen(): React.JSX.Element {
       Alert.alert(
         'Sesión inválida',
         'No se encontró una sesión activa de restablecimiento. Por favor, volvé a solicitar el código.',
-        [{ text: 'Aceptar', onPress: () => router.replace('/forgot-password' as any) }]
+        [{ text: 'Aceptar', onPress: () => isNavReady && router.replace('/forgot-password' as any) }]
       );
       return;
     }
@@ -126,7 +130,9 @@ export default function ForgotPasswordResetScreen(): React.JSX.Element {
             text: 'Iniciar sesión',
             onPress: () => {
               clearStore();
-              router.replace('/auth/login' as any);
+              if (isNavReady) {
+                router.replace('/auth/login' as any);
+              }
             },
           },
         ],
@@ -144,7 +150,9 @@ export default function ForgotPasswordResetScreen(): React.JSX.Element {
                 text: 'Solicitar nuevo código',
                 onPress: () => {
                   clearStore();
-                  router.replace('/forgot-password' as any);
+                  if (isNavReady) {
+                    router.replace('/forgot-password' as any);
+                  }
                 },
               },
             ]

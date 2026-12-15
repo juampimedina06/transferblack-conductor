@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router } from 'expo-router';
+import { useRootNavigationState, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
@@ -29,6 +29,9 @@ import { AmbientGlow } from '../../presentation/components/ui/AmbientGlow';
 import { RateLimitBanner } from '../../presentation/components/ui/RateLimitBanner';
 
 export default function ForgotPasswordRequestScreen(): React.JSX.Element {
+  const router = useRouter();
+  const rootNavigationState = useRootNavigationState();
+  const isNavReady = Boolean(rootNavigationState?.key);
   const [isLoading, setIsLoading] = useState(false);
   const setEmail = useForgotPasswordStore((state) => state.setEmail);
   const {
@@ -49,9 +52,19 @@ export default function ForgotPasswordRequestScreen(): React.JSX.Element {
     },
   });
 
+  const safePush = (href: string): void => {
+    if (!isNavReady) return;
+    router.push(href as any);
+  };
+
+  const safeReplace = (href: string): void => {
+    if (!isNavReady) return;
+    router.replace(href as any);
+  };
+
   const handleBack = (): void => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.replace('/auth/login' as any);
+    safeReplace('/auth/login');
   };
 
   const onSubmit = async (data: ForgotPasswordEmailFormData): Promise<void> => {
@@ -67,7 +80,7 @@ export default function ForgotPasswordRequestScreen(): React.JSX.Element {
             text: 'Continuar',
             onPress: () => {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              router.push('/forgot-password/verify' as any);
+              safePush('/forgot-password/verify');
             },
           },
         ]
@@ -99,7 +112,7 @@ export default function ForgotPasswordRequestScreen(): React.JSX.Element {
             text: 'Continuar',
             onPress: () => {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              router.push('/forgot-password/verify' as any);
+              safePush('/forgot-password/verify');
             },
           },
         ]
