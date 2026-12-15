@@ -274,7 +274,6 @@ export default function HomeLayout() {
         <Stack.Screen name="profile/settings-safety" />
         <Stack.Screen name="profile/settings-permissions" />
         <Stack.Screen name="profile/navigation" />
-        <Stack.Screen name="profile/preferences" />
         <Stack.Screen name="profile/benefits" />
       </Stack>
     </NavigationSdkProvider>

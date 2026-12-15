@@ -20,7 +20,6 @@ import type { UserProfileResponse } from '@/core/auth/interface/auth.interface';
 import { THEME_COLORS } from '@/core/constants/theme';
 import { socket } from '@/core/socket/socket';
 import { useAuthStore } from '@/presentation/auth/store/useAuthStore';
-import { useDriverPreferences } from '@/presentation/driver/hooks/useDriverPreferences';
 import { getNavigationAppLabel } from '@/core/navigation/externalNavigation';
 import { useDriverSettingsStore } from '@/presentation/settings/store/useDriverSettingsStore';
 import {
@@ -252,7 +251,6 @@ export default function DriverProfileScreen() {
     router.push('/(home)/profile/settings' as any);
   };
 
-  const { data: driverPreferences } = useDriverPreferences(Boolean(user?.id));
   const cancelVehicleChangeMutation = useCancelVehicleChangeRequest();
 
   const handleChangeVehiclePress = (): void => {
@@ -283,16 +281,6 @@ export default function DriverProfileScreen() {
       },
     });
   };
-  const activeGenderPref = driverPreferences?.passenger_gender_preference ?? null;
-  const genderPrefBadgeLabel =
-    activeGenderPref === 'FEMENINO'
-      ? 'SOLO MUJERES'
-      : activeGenderPref === 'MASCULINO'
-        ? 'SOLO HOMBRES'
-        : activeGenderPref === 'OTRO'
-          ? 'SOLO OTRO'
-          : 'SIN FILTRO';
-
   const handleBenefitsPress = (): void => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push('/(home)/profile/benefits' as any);
@@ -314,11 +302,6 @@ export default function DriverProfileScreen() {
   const handleNavigationSettingsPress = (): void => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push('/(home)/profile/navigation' as any);
-  };
-
-  const handlePreferencesPress = (): void => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.push('/(home)/profile/preferences' as any);
   };
 
   const documentStatusLabel =
@@ -599,40 +582,6 @@ export default function DriverProfileScreen() {
                 </Text>
                 <Text className="text-ash font-montserrat text-xs mt-0.5 leading-4">
                   {getNavigationAppLabel(navigationApp)} · Vista {mapVisualSummaryLabel}
-                </Text>
-              </MineralSurface>
-            </TouchableOpacity>
-
-            {/* Tarjeta Preferencias de seguridad y género de pasajeros */}
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={handlePreferencesPress}
-              accessibilityRole="button"
-              accessibilityLabel="Configurar preferencias de género de pasajeros"
-              className="mb-3"
-            >
-              <MineralSurface
-                tone="surface"
-                accent={activeGenderPref ? 'gold' : 'rhodium'}
-                className="rounded-3xl p-4"
-              >
-                <View className="flex-row items-center justify-between mb-2">
-                  <Ionicons
-                    name="shield-checkmark-outline"
-                    size={20}
-                    color={activeGenderPref ? THEME_COLORS.gold : THEME_COLORS.ash}
-                  />
-                  <StatusPill
-                    label={genderPrefBadgeLabel}
-                    variant={activeGenderPref ? 'amber' : 'rhodium'}
-                    className="px-2.5 py-0.5"
-                  />
-                </View>
-                <Text className="text-platinum font-montserrat-bold text-[15px]">
-                  Preferencias de viaje
-                </Text>
-                <Text className="text-ash font-montserrat text-xs mt-0.5 leading-4">
-                  Elegí por seguridad con qué género de pasajeros viajar
                 </Text>
               </MineralSurface>
             </TouchableOpacity>
