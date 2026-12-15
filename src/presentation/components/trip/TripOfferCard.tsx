@@ -16,6 +16,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { THEME_COLORS } from '../../../core/constants/theme';
+import { resolveTripRedZoneAlert } from '../../../core/safety/redZones/redZones.geometry';
 import {
   TripOfferPayload,
   calculatePickupApproach,
@@ -24,8 +25,10 @@ import {
   getPaymentMethodInfo,
 } from '../../../core/trip/interface/trip.interface';
 import { useLocationStore } from '../../maps/store/useLocationStore';
+import { useRedZonesFeed } from '../../safety/hooks/useRedZonesFeed';
 import { useOfferTimer } from '../../trip/hooks/useOfferTimer';
 import { ProfileAvatarImage } from '../profile/ProfileAvatarImage';
+import { RedZoneAlertBanner } from '../safety/RedZoneAlertBanner';
 import { MetallicAvatarRing } from '../ui/MetallicAvatarRing';
 import { MetallicDivider } from '../ui/MetallicDivider';
 import { MineralSurface } from '../ui/MineralSurface';
@@ -61,6 +64,18 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
 }) => {
   const reduceMotion = useReducedMotion();
   const driverLocation = useLocationStore((state) => state.lastKnownLocation);
+  const { feed: redZonesFeed } = useRedZonesFeed({ enableRealtimeListeners: false });
+
+  const resolvedRedZoneAlert = useMemo(
+    () =>
+      resolveTripRedZoneAlert({
+        backendAlert: offer?.redZoneAlert,
+        origin: offer?.pickup,
+        destination: offer?.dropoff,
+        feed: redZonesFeed,
+      }),
+    [offer?.dropoff, offer?.pickup, offer?.redZoneAlert, redZonesFeed]
+  );
 
   const ttlSeconds = offer?.ttlSeconds || 30;
   const [secondsLeft, setSecondsLeft] = useState(ttlSeconds);
@@ -303,6 +318,14 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
 
         {/* Divisor dorado con degradé */}
         <MetallicDivider tone="gold" className="my-4" />
+
+        {/* Alerta de Zona Roja (si origen o destino caen en zona oficial o comunitaria) */}
+        {resolvedRedZoneAlert ? (
+          <RedZoneAlertBanner
+            alert={resolvedRedZoneAlert}
+            triggerKey={offer?.offerId || offer?.tripId}
+          />
+        ) : null}
 
         {/* 2. LÍNEA DE TIEMPO VERTICAL UNIFICADA */}
         <View className="mb-4">

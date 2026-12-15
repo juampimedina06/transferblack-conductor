@@ -44,6 +44,7 @@ import {
   Trip,
 } from '../../../core/trip/interface/trip.interface';
 import { extractTripPreferences } from '../../../core/trip/utils/tripPreferences';
+import { resolveTripRedZoneAlert } from '../../../core/safety/redZones/redZones.geometry';
 import {
   completeTrip,
   driverArrived,
@@ -56,6 +57,8 @@ import {
   promptExternalNavigatorPicker,
 } from '../../../core/navigation/externalNavigation';
 import { useDriverSettingsStore } from '../../settings/store/useDriverSettingsStore';
+import { useRedZonesFeed } from '../../safety/hooks/useRedZonesFeed';
+import { RedZoneAlertBanner } from '../safety/RedZoneAlertBanner';
 import { useDriverLocation } from '../../maps/hooks/useDriverLocation';
 import { useCourtesyTimer } from '../../trip/hooks/useCourtesyTimer';
 import { useDriverTripStore } from '../../trip/store/useDriverTripStore';
@@ -456,6 +459,17 @@ export const TripInProgressSheet: React.FC<TripInProgressSheetProps> = ({
   const autoLaunchExternalNavigation = useDriverSettingsStore(
     (s) => s.autoLaunchExternalNavigation
   );
+  const { feed: redZonesFeed } = useRedZonesFeed({ enableRealtimeListeners: false });
+  const activeRedZoneAlert = useMemo(
+    () =>
+      resolveTripRedZoneAlert({
+        backendAlert: trip.redZoneAlert,
+        origin: trip.pickup,
+        destination: trip.dropoff,
+        feed: redZonesFeed,
+      }),
+    [redZonesFeed, trip.dropoff, trip.pickup, trip.redZoneAlert]
+  );
   const lastAutoLaunchedPhaseKeyRef = useRef<string | null>(null);
 
   const isDropoffNavigationPhase =
@@ -701,6 +715,15 @@ export const TripInProgressSheet: React.FC<TripInProgressSheetProps> = ({
                   </View>
                 </View>
               </View>
+
+              {/* Alerta compacta de Zona Roja durante el viaje activo */}
+              {activeRedZoneAlert ? (
+                <RedZoneAlertBanner
+                  alert={activeRedZoneAlert}
+                  triggerKey={`active:${trip.id}`}
+                  compact
+                />
+              ) : null}
 
               {/* Fila 3: Acciones Primarias */}
               <View style={styles.actionRow}>

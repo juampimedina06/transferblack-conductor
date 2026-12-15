@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -25,11 +25,13 @@ import { THEME_COLORS } from '../../../core/constants/theme';
 import { useDriverTripStore } from '../../trip/store/useDriverTripStore';
 import { useWalletStore } from '../../wallet/store/useWalletStore';
 import { useSafetyStore } from '../../safety/store/useSafetyStore';
+import { useRecentReportableTripsStore } from '../../safety/store/useRecentReportableTripsStore';
 import { useActivityFeedStore } from '../../notifications/store/useActivityFeedStore';
 import { showBannerNotification } from '../../notifications/store/useBannerNotificationStore';
 import { ratePassenger } from '../../../core/trip/actions/trip.actions';
 import { ProfileAvatarImage } from '../profile/ProfileAvatarImage';
 import { MetallicDivider } from '../ui/MetallicDivider';
+import { ReportDangerZoneModal } from '../safety/ReportDangerZoneModal';
 import { IncidentReportModal } from './IncidentReportModal';
 
 type SettledTrip = Trip & {
@@ -151,7 +153,47 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isIncidentModalVisible, setIsIncidentModalVisible] = useState(false);
+  const [isDangerZoneModalVisible, setIsDangerZoneModalVisible] = useState(false);
   const [activeStep, setActiveStep] = useState<'receipt' | 'rating'>('receipt');
+
+  const recordReportableTrip = useRecentReportableTripsStore((s) => s.recordTrip);
+
+  useEffect(() => {
+    if (!visible || !trip?.id) return;
+    recordReportableTrip({
+      id: trip.id,
+      publicCode: trip.public_code || trip.id.slice(0, 8),
+      pickup:
+        trip.pickup?.latitude != null && trip.pickup?.longitude != null
+          ? {
+              address: trip.pickup.address || 'Origen',
+              latitude: trip.pickup.latitude,
+              longitude: trip.pickup.longitude,
+            }
+          : null,
+      dropoff:
+        trip.dropoff?.latitude != null && trip.dropoff?.longitude != null
+          ? {
+              address: trip.dropoff.address || 'Destino',
+              latitude: trip.dropoff.latitude,
+              longitude: trip.dropoff.longitude,
+            }
+          : null,
+      closedAt: trip.finished_at || new Date().toISOString(),
+    });
+  }, [
+    recordReportableTrip,
+    trip?.dropoff?.address,
+    trip?.dropoff?.latitude,
+    trip?.dropoff?.longitude,
+    trip?.finished_at,
+    trip?.id,
+    trip?.pickup?.address,
+    trip?.pickup?.latitude,
+    trip?.pickup?.longitude,
+    trip?.public_code,
+    visible,
+  ]);
 
   const rawThirdPartyName =
     trip?.thirdPartyName || trip?.third_party?.name || trip?.chat?.third_party?.name;
@@ -540,6 +582,22 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
                   Continuar a calificar
                 </Text>
               </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => {
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setIsDangerZoneModalVisible(true);
+                }}
+                activeOpacity={0.8}
+                className="w-full h-12 rounded-full items-center justify-center flex-row gap-2 mt-3 bg-danger/10 border border-danger/35"
+                accessibilityRole="button"
+                accessibilityLabel="Reportar zona peligrosa en este viaje"
+              >
+                <Ionicons name="warning-outline" size={16} color="#EF4444" />
+                <Text className="font-montserrat-semibold text-[13px] text-danger">
+                  Reportar zona peligrosa
+                </Text>
+              </TouchableOpacity>
             </View>
           </ScrollView>
         </SafeAreaView>
@@ -703,6 +761,18 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
           </View>
         </KeyboardAvoidingView>
       )}
+
+      {/* Modal de reporte comunitario de zona peligrosa */}
+      <ReportDangerZoneModal
+        visible={isDangerZoneModalVisible}
+        trip={{
+          id: trip.id,
+          publicCode: trip.public_code,
+          pickup: trip.pickup,
+          dropoff: trip.dropoff,
+        }}
+        onClose={() => setIsDangerZoneModalVisible(false)}
+      />
 
       {/* Modal dedicado de reporte de incidente y daños */}
       <IncidentReportModal
