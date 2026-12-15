@@ -1,3 +1,5 @@
+import type { TripRedZoneAlertSnapshot } from '@/core/safety/redZones/redZones.interface';
+
 export interface TripFareDetails {
   netEarnings: number;
   totalFare: number;
@@ -79,6 +81,7 @@ export interface TripOfferPayload {
     average: number;
     count: number;
   };
+  redZoneAlert?: TripRedZoneAlertSnapshot | null;
 }
 
 export interface DriverScheduledTripPoint {
@@ -182,6 +185,7 @@ export interface Trip {
     average: number;
     count: number;
   };
+  redZoneAlert?: TripRedZoneAlertSnapshot | null;
 }
 
 export interface DriverLocationInput {

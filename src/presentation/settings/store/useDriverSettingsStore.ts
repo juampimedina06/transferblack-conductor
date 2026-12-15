@@ -70,6 +70,7 @@ export interface DriverSettingsValues {
   autoLaunchExternalNavigation: boolean;
   mapVisualType: MapVisualType;
   mapTrafficEnabled: boolean;
+  showRedZonesLayer: boolean;
   navigationVoiceEnabled: boolean;
   navigationBluetoothAudio: boolean;
   floatingBubbleEnabled: boolean;
@@ -99,6 +100,7 @@ export const DEFAULT_DRIVER_SETTINGS: DriverSettingsValues = {
   autoLaunchExternalNavigation: false,
   mapVisualType: 'standard',
   mapTrafficEnabled: false,
+  showRedZonesLayer: true,
   navigationVoiceEnabled: true,
   navigationBluetoothAudio: true,
   floatingBubbleEnabled: true,

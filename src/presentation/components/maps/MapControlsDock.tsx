@@ -14,6 +14,9 @@ import { MineralSurface } from '../ui/MineralSurface';
 interface MapControlsDockProps {
   isPolyline: boolean;
   onTogglePolyline: () => void;
+  showRedZones: boolean;
+  onToggleRedZones: () => void;
+  redZonesCount?: number;
   isFollowingUser: boolean;
   onToggleFollowUser: () => void;
   onRecenter: () => void;
@@ -25,6 +28,9 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 export const MapControlsDock = ({
   isPolyline,
   onTogglePolyline,
+  showRedZones,
+  onToggleRedZones,
+  redZonesCount = 0,
   isFollowingUser,
   onToggleFollowUser,
   onRecenter,
@@ -96,7 +102,29 @@ export const MapControlsDock = ({
           accent="rhodium"
           className="w-[50px] rounded-full items-center py-2.5"
         >
-          {/* Button 1: Toggle Route Polyline */}
+          {/* Button 1: Toggle Red Zones Layer */}
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={() => {
+              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              onToggleRedZones();
+            }}
+            className="w-11 h-11 rounded-full items-center justify-center mb-1"
+            accessibilityRole="button"
+            accessibilityLabel={
+              showRedZones
+                ? `Ocultar capa de zonas rojas (${redZonesCount} activas)`
+                : 'Mostrar capa de zonas rojas'
+            }
+          >
+            <Ionicons
+              name={showRedZones ? 'warning' : 'warning-outline'}
+              size={20}
+              color={showRedZones ? '#EF4444' : THEME_COLORS.ash}
+            />
+          </TouchableOpacity>
+
+          {/* Button 2: Toggle Route Polyline */}
           <TouchableOpacity
             activeOpacity={0.75}
             onPress={() => {

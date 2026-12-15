@@ -11,10 +11,12 @@ import {
 } from 'react-native';
 import type {
   AndroidStylingOptions,
+  Circle,
   LatLng as NavLatLng,
   MapViewController,
   MapViewType,
   NavigationViewController,
+  Polygon,
   iOSStylingOptions,
 } from '@googlemaps/react-native-navigation-sdk';
 import { Ionicons } from '@expo/vector-icons';
@@ -26,10 +28,17 @@ import {
   type GoogleNavigationSdkModule,
 } from '../../core/navigation/googleNavigationSdk';
 import { MapControlsDock } from '../components/maps/MapControlsDock';
+import {
+  RedZoneInfoModal,
+  type SelectedMapRedZone,
+} from '../components/safety/RedZoneInfoModal';
+import { ReportDangerZoneModal } from '../components/safety/ReportDangerZoneModal';
 import { useLocationStore } from './store/useLocationStore';
 import { usePermissionsStore } from './store/usePermissionsStore';
 import { useDriverTripStore } from '../trip/store/useDriverTripStore';
 import { usePeerAlertStore } from '../safety/store/usePeerAlertStore';
+import { useRedZonesFeed } from '../safety/hooks/useRedZonesFeed';
+import { useRecentReportableTripsStore } from '../safety/store/useRecentReportableTripsStore';
 import { useDriverSettingsStore } from '../settings/store/useDriverSettingsStore';
 import { useActiveTripNavigation } from './hooks/useActiveTripNavigation';
 
@@ -48,6 +57,9 @@ const PICKUP_MARKER_ID = 'transferblack-pickup-marker';
 const DROPOFF_MARKER_ID = 'transferblack-dropoff-marker';
 const PEER_VEHICLE_MARKER_ID = 'transferblack-peer-vehicle-marker';
 const PEER_ROUTE_POLYLINE_ID = 'transferblack-peer-vehicle-route';
+const RED_ZONE_OFFICIAL_POLY_PREFIX = 'tb-redzone-official-poly:';
+const RED_ZONE_OFFICIAL_CIRCLE_PREFIX = 'tb-redzone-official-circle:';
+const RED_ZONE_COMMUNITY_CIRCLE_PREFIX = 'tb-redzone-community-circle:';
 
 // Distancia mínima (en metros) para mover la cámara en modo libre y evitar saltos por ruido de GPS
 const FREE_ROAM_MIN_MOVE_METERS = 15;
@@ -196,6 +208,17 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
 
   const mapVisualType = useDriverSettingsStore((state) => state.mapVisualType);
   const mapTrafficEnabled = useDriverSettingsStore((state) => state.mapTrafficEnabled);
+  const showRedZonesLayer = useDriverSettingsStore((state) => state.showRedZonesLayer);
+  const setDriverSetting = useDriverSettingsStore((state) => state.setSetting);
+
+  const { feed: redZonesFeed } = useRedZonesFeed({ enableRealtimeListeners: true });
+  const recentReportableTrips = useRecentReportableTripsStore((s) => s.trips);
+
+  const [selectedRedZone, setSelectedRedZone] = useState<SelectedMapRedZone | null>(null);
+  const [isReportModalVisible, setIsReportModalVisible] = useState(false);
+  const [mountNowMs] = useState(() => Date.now());
+  const renderedRedZonePolygonsRef = useRef<Set<string>>(new Set());
+  const renderedRedZoneCirclesRef = useRef<Set<string>>(new Set());
 
   const resolvedNativeMapType = useMemo(() => {
     switch (mapVisualType) {
@@ -764,6 +787,157 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
     });
   }, [cameraContextKey, isFollowingUser]);
 
+  // Renderiza capa de Zonas Rojas oficiales (rojo translúcido) y alertas comunitarias (ámbar translúcido)
+  useEffect(() => {
+    const controller = mapControllerRef.current;
+    if (!controller || !isMapReady) return;
+
+    const safeCall = (fn: () => unknown) => {
+      try {
+        void Promise.resolve(fn()).catch(() => {});
+      } catch {
+        // Ignorar si el controlador nativo no terminó de inicializarse
+      }
+    };
+
+    const nextPolyIds = new Set<string>();
+    const nextCircleIds = new Set<string>();
+
+    if (showRedZonesLayer) {
+      for (const zone of redZonesFeed.officialZones) {
+        if (!zone.isActive) continue;
+        if (zone.shapeType === 'polygon' && zone.polygonCoords && zone.polygonCoords.length >= 3) {
+          const polyId = `${RED_ZONE_OFFICIAL_POLY_PREFIX}${zone.id}`;
+          nextPolyIds.add(polyId);
+          safeCall(() =>
+            controller.addPolygon({
+              id: polyId,
+              points: zone.polygonCoords!.map((pt) => ({ lat: pt.lat, lng: pt.lng })),
+              fillColor:
+                zone.severity === 'restricted'
+                  ? 'rgba(220, 38, 38, 0.34)'
+                  : 'rgba(239, 68, 68, 0.22)',
+              strokeColor: 'rgba(239, 68, 68, 0.85)',
+              strokeWidth: dpToPx(2),
+              clickable: true,
+              visible: true,
+            })
+          );
+        } else if (
+          zone.shapeType === 'circle' &&
+          zone.centerLat != null &&
+          zone.centerLng != null &&
+          zone.radiusMeters != null
+        ) {
+          const circleId = `${RED_ZONE_OFFICIAL_CIRCLE_PREFIX}${zone.id}`;
+          nextCircleIds.add(circleId);
+          safeCall(() =>
+            controller.addCircle({
+              id: circleId,
+              center: { lat: zone.centerLat!, lng: zone.centerLng! },
+              radius: zone.radiusMeters!,
+              fillColor:
+                zone.severity === 'restricted'
+                  ? 'rgba(220, 38, 38, 0.34)'
+                  : 'rgba(239, 68, 68, 0.22)',
+              strokeColor: 'rgba(239, 68, 68, 0.85)',
+              strokeWidth: dpToPx(2),
+              clickable: true,
+              visible: true,
+            })
+          );
+        }
+      }
+
+      for (const cluster of redZonesFeed.communityClusters) {
+        const circleId = `${RED_ZONE_COMMUNITY_CIRCLE_PREFIX}${cluster.clusterId}`;
+        nextCircleIds.add(circleId);
+        safeCall(() =>
+          controller.addCircle({
+            id: circleId,
+            center: { lat: cluster.centerLat, lng: cluster.centerLng },
+            radius: cluster.radiusMeters,
+            fillColor: 'rgba(245, 158, 11, 0.24)',
+            strokeColor: 'rgba(245, 158, 11, 0.90)',
+            strokeWidth: dpToPx(2),
+            clickable: true,
+            visible: true,
+          })
+        );
+      }
+    }
+
+    // Limpiar polígonos o círculos que ya expiraron o cuando se oculta la capa
+    for (const prevId of renderedRedZonePolygonsRef.current) {
+      if (!nextPolyIds.has(prevId)) {
+        safeCall(() => controller.removePolygon(prevId));
+      }
+    }
+    for (const prevId of renderedRedZoneCirclesRef.current) {
+      if (!nextCircleIds.has(prevId)) {
+        safeCall(() => controller.removeCircle(prevId));
+      }
+    }
+
+    renderedRedZonePolygonsRef.current = nextPolyIds;
+    renderedRedZoneCirclesRef.current = nextCircleIds;
+  }, [isMapReady, redZonesFeed, showRedZonesLayer]);
+
+  const handleRedZonePolygonClick = useCallback(
+    (polygon: Polygon) => {
+      if (!polygon?.id?.startsWith(RED_ZONE_OFFICIAL_POLY_PREFIX)) return;
+      const zoneId = polygon.id.slice(RED_ZONE_OFFICIAL_POLY_PREFIX.length);
+      const found = redZonesFeed.officialZones.find((z) => z.id === zoneId);
+      if (found) {
+        setSelectedRedZone({
+          kind: 'official',
+          zone: found,
+          updatedAt: redZonesFeed.updatedAt,
+        });
+      }
+    },
+    [redZonesFeed.officialZones, redZonesFeed.updatedAt]
+  );
+
+  const handleRedZoneCircleClick = useCallback(
+    (circle: Circle) => {
+      if (!circle?.id) return;
+      if (circle.id.startsWith(RED_ZONE_OFFICIAL_CIRCLE_PREFIX)) {
+        const zoneId = circle.id.slice(RED_ZONE_OFFICIAL_CIRCLE_PREFIX.length);
+        const found = redZonesFeed.officialZones.find((z) => z.id === zoneId);
+        if (found) {
+          setSelectedRedZone({
+            kind: 'official',
+            zone: found,
+            updatedAt: redZonesFeed.updatedAt,
+          });
+        }
+        return;
+      }
+      if (circle.id.startsWith(RED_ZONE_COMMUNITY_CIRCLE_PREFIX)) {
+        const clusterId = circle.id.slice(RED_ZONE_COMMUNITY_CIRCLE_PREFIX.length);
+        const found = redZonesFeed.communityClusters.find(
+          (c) => c.clusterId === clusterId
+        );
+        if (found) {
+          setSelectedRedZone({ kind: 'community', cluster: found });
+        }
+      }
+    },
+    [redZonesFeed.communityClusters, redZonesFeed.officialZones, redZonesFeed.updatedAt]
+  );
+
+  const totalActiveRedZonesCount =
+    redZonesFeed.officialZones.length + redZonesFeed.communityClusters.length;
+
+  const canReportRecentTrip = Boolean(
+    activeTrip?.id ||
+      recentReportableTrips.some((t) => {
+        const ts = new Date(t.closedAt).getTime();
+        return Number.isFinite(ts) && mountNowMs - ts <= 48 * 60 * 60 * 1000 && !t.reported;
+      })
+  );
+
   const initialCameraPosition = useMemo(
     () => ({
       target: toNavLatLng(initialLocation),
@@ -811,6 +985,8 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
           onMapViewControllerCreated={setMapViewController}
           onNavigationViewControllerCreated={setNavigationViewController}
           onMapClick={handleUserMapTouch}
+          onPolygonClick={handleRedZonePolygonClick}
+          onCircleClick={handleRedZoneCircleClick}
         />
       </View>
 
@@ -875,6 +1051,11 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
         <MapControlsDock
           isPolyline={isPolyline}
           onTogglePolyline={() => setIsPolyline((prev) => !prev)}
+          showRedZones={showRedZonesLayer}
+          onToggleRedZones={() =>
+            setDriverSetting('showRedZonesLayer', !showRedZonesLayer)
+          }
+          redZonesCount={totalActiveRedZonesCount}
           isFollowingUser={isFollowingUser}
           onToggleFollowUser={handleToggleFollowUser}
           onRecenter={() => {
@@ -883,6 +1064,29 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
           bottomOffset={bottomOffset}
         />
       )}
+
+      <RedZoneInfoModal
+        visible={Boolean(selectedRedZone)}
+        selection={selectedRedZone}
+        onClose={() => setSelectedRedZone(null)}
+        canReportRecentTrip={canReportRecentTrip}
+        onReportPress={() => setIsReportModalVisible(true)}
+      />
+
+      <ReportDangerZoneModal
+        visible={isReportModalVisible}
+        trip={
+          activeTrip
+            ? {
+                id: activeTrip.id,
+                publicCode: activeTrip.public_code,
+                pickup: activeTrip.pickup,
+                dropoff: activeTrip.dropoff,
+              }
+            : null
+        }
+        onClose={() => setIsReportModalVisible(false)}
+      />
     </View>
   );
 };
