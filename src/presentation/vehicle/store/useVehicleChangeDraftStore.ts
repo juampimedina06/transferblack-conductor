@@ -5,6 +5,9 @@ import type { VehicleChangeDocumentType } from '@/core/vehicle/interface/vehicle
 
 export interface VehicleChangeDraftDoc {
   filePath: string;
+  fileUrl?: string | null;
+  localUri?: string | null;
+  mimeType?: string | null;
   documentNumber: string;
   issuedAt: string | null;
   expiresAt: string | null;

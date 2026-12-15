@@ -111,6 +111,9 @@ export default function ChangeVehicleScreen(): React.JSX.Element {
     useState<VehicleChangeDocumentType | null>(null);
   const [retryDocTarget, setRetryDocTarget] =
     useState<DriverVehicleDocumentItemDto | null>(null);
+  const [flaggedDocErrors, setFlaggedDocErrors] = useState<
+    Partial<Record<VehicleChangeDocumentType, string>>
+  >({});
   const [formError, setFormError] = useState<string | null>(null);
 
   const catalogModels = remoteCatalog?.models ?? DEFAULT_VEHICLE_CATALOG_MODELS;
@@ -174,12 +177,21 @@ export default function ChangeVehicleScreen(): React.JSX.Element {
 
     setDocument(activeDocModalType, {
       filePath: payload.filePath,
+      fileUrl: payload.fileUrl ?? null,
+      localUri: payload.localUri ?? null,
+      mimeType: payload.mimeType ?? null,
       documentNumber:
         payload.documentNumber?.trim() ||
         draftVehicle.plate.trim().toUpperCase() ||
         'S/N',
       issuedAt: payload.issuedAt ?? null,
       expiresAt: payload.expiresAt ?? null,
+    });
+    setFlaggedDocErrors((prev) => {
+      if (!prev[activeDocModalType]) return prev;
+      const next = { ...prev };
+      delete next[activeDocModalType];
+      return next;
     });
     setFormError(null);
   };
@@ -271,11 +283,38 @@ export default function ChangeVehicleScreen(): React.JSX.Element {
       router.back();
     } catch (err: unknown) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setFormError(
+      const errMsg =
         err instanceof Error
           ? err.message
-          : 'No se pudo enviar la solicitud. Intentá nuevamente.'
-      );
+          : 'No se pudo enviar la solicitud. Intentá nuevamente.';
+      setFormError(errMsg);
+
+      // Si el backend rechaza por un documento puntual (archivo vencido/usado o inválido), pedirlo de nuevo
+      const lower = errMsg.toLowerCase();
+      const matchedDocType = VEHICLE_CHANGE_DOC_TYPES.find((docType) => {
+        const storedPath = draftDocs[docType]?.filePath?.toLowerCase();
+        return (
+          lower.includes(docType) ||
+          (storedPath ? lower.includes(storedPath) : false) ||
+          (docType === 'itv' && (lower.includes('itv') || lower.includes('rto'))) ||
+          (docType === 'insurance_policy' && (lower.includes('seguro') || lower.includes('póliza') || lower.includes('poliza'))) ||
+          (docType === 'vehicle_title' && (lower.includes('título') || lower.includes('titulo') || lower.includes('cédula') || lower.includes('cedula')))
+        );
+      });
+
+      if (matchedDocType) {
+        setDocument(matchedDocType, null);
+        setFlaggedDocErrors((prev) => ({
+          ...prev,
+          [matchedDocType]: 'Este documento no es válido o expiró. Volvé a subirlo.',
+        }));
+      } else if (lower.includes('archivo') || lower.includes('file')) {
+        const nextFlags: Partial<Record<VehicleChangeDocumentType, string>> = {};
+        for (const docType of VEHICLE_CHANGE_DOC_TYPES) {
+          nextFlags[docType] = 'Verificá y volvé a subir este documento si fue observado.';
+        }
+        setFlaggedDocErrors(nextFlags);
+      }
     }
   };
 
@@ -611,6 +650,7 @@ export default function ChangeVehicleScreen(): React.JSX.Element {
                   {VEHICLE_CHANGE_DOC_TYPES.map((docType, index) => {
                     const meta = VEHICLE_CHANGE_DOC_LABELS[docType];
                     const uploaded = Boolean(draftDocs[docType]?.filePath);
+                    const docFlagError = flaggedDocErrors[docType];
                     const isLast = index === VEHICLE_CHANGE_DOC_TYPES.length - 1;
 
                     return (
@@ -627,16 +667,26 @@ export default function ChangeVehicleScreen(): React.JSX.Element {
                             <Text className="text-platinum font-montserrat-bold text-sm">
                               {meta.title}
                             </Text>
-                            <Text className="text-ash font-montserrat text-xs mt-0.5 leading-4">
-                              {uploaded
-                                ? `Cargado · N° ${draftDocs[docType]?.documentNumber || 'OK'}`
-                                : meta.subtitle}
+                            <Text
+                              className={`font-montserrat text-xs mt-0.5 leading-4 ${
+                                docFlagError ? 'text-danger' : 'text-ash'
+                              }`}
+                            >
+                              {docFlagError
+                                ? docFlagError
+                                : uploaded
+                                  ? `Cargado · N° ${draftDocs[docType]?.documentNumber || 'OK'}`
+                                  : meta.subtitle}
                             </Text>
                           </View>
 
                           <StatusPill
-                            label={uploaded ? 'LISTO' : 'SUBIR'}
-                            variant={uploaded ? 'emerald' : 'amber'}
+                            label={
+                              docFlagError ? 'RE-SUBIR' : uploaded ? 'LISTO' : 'SUBIR'
+                            }
+                            variant={
+                              docFlagError ? 'garnet' : uploaded ? 'emerald' : 'amber'
+                            }
                             className="px-3 py-1"
                           />
                         </TouchableOpacity>
@@ -732,18 +782,30 @@ export default function ChangeVehicleScreen(): React.JSX.Element {
 
         {activeDocModalType ? (
           <DocumentUploadModal
+            key={activeDocModalType}
             visible={Boolean(activeDocModalType)}
             type={activeDocModalType}
             stepIndex={VEHICLE_CHANGE_DOC_TYPES.indexOf(activeDocModalType)}
             totalSteps={VEHICLE_CHANGE_DOC_TYPES.length}
             mode="renewal"
             expectedPlate={draftVehicle.plate || null}
+            initialRenewalFile={
+              draftDocs[activeDocModalType]
+                ? {
+                    filePath: draftDocs[activeDocModalType]?.filePath,
+                    fileUrl: draftDocs[activeDocModalType]?.fileUrl,
+                    localUri: draftDocs[activeDocModalType]?.localUri,
+                    mimeType: draftDocs[activeDocModalType]?.mimeType,
+                  }
+                : undefined
+            }
             initialRenewalMetadata={
               draftDocs[activeDocModalType]
                 ? {
                     documentNumber: draftDocs[activeDocModalType]?.documentNumber,
                     issuedAt: draftDocs[activeDocModalType]?.issuedAt,
                     expiresAt: draftDocs[activeDocModalType]?.expiresAt,
+                    rejectionReason: flaggedDocErrors[activeDocModalType] ?? null,
                   }
                 : undefined
             }

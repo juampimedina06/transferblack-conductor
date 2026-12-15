@@ -100,11 +100,22 @@ type PendingSourceAction = 'camera' | 'gallery' | 'pdf';
 
 export interface RenewalDocumentConfirmPayload {
   filePath: string;
+  fileUrl?: string | null;
+  localUri?: string | null;
+  mimeType?: string | null;
   documentNumber: string | null;
   issuedAt?: string | null;
   expiresAt?: string | null;
   aiAnalysis?: DocumentAiAnalysis | null;
 }
+
+const BLOCKING_AI_DISCREPANCY_CODES = new Set([
+  'ITV_NOT_APPROVED',
+  'DOCUMENT_EXPIRED',
+  'PLATE_MISMATCH',
+  'MISSING_CATEGORY_D1',
+  'NO_PASSENGER_TRANSPORT_COVERAGE',
+]);
 
 interface DocumentUploadModalProps {
   visible: boolean;
@@ -114,6 +125,12 @@ interface DocumentUploadModalProps {
   onClose: () => void;
   mode?: 'onboarding' | 'renewal';
   expectedPlate?: string | null;
+  initialRenewalFile?: {
+    localUri?: string | null;
+    filePath?: string | null;
+    fileUrl?: string | null;
+    mimeType?: string | null;
+  };
   initialRenewalMetadata?: {
     documentNumber?: string | null;
     issuedAt?: string | null;
@@ -139,6 +156,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
   onClose,
   mode = 'onboarding',
   expectedPlate,
+  initialRenewalFile,
   initialRenewalMetadata,
   onRenewalConfirm,
 }) => {
@@ -194,10 +212,10 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
 
   // Estado local cuando el modal corre en modo renovación
   const [renewalFile, setRenewalFile] = useState<RenewalFileState>({
-    localUri: null,
-    filePath: null,
-    fileUrl: null,
-    mimeType: null,
+    localUri: initialRenewalFile?.localUri ?? null,
+    filePath: initialRenewalFile?.filePath ?? null,
+    fileUrl: initialRenewalFile?.fileUrl ?? null,
+    mimeType: initialRenewalFile?.mimeType ?? null,
     aiAnalysis: null,
   });
   const [isRenewalAnalyzing, setIsRenewalAnalyzing] = useState(false);
@@ -279,7 +297,11 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
   const isMissingVehicleYear = isVehicleTitleOnboarding && !vehicleYear;
   const isMissingVehicleChassis = isVehicleTitleOnboarding && vehicleChassis.trim().length === 0;
   const isMissingVehicleEngine = isVehicleTitleOnboarding && vehicleEngine.trim().length === 0;
-  const isBlockedByRetake = Boolean(retakeInfo) && !isUploaded;
+  const blockingDiscrepancies = (activeAiAnalysis?.discrepancies ?? []).filter((d) =>
+    BLOCKING_AI_DISCREPANCY_CODES.has(d.code)
+  );
+  const isBlockedByDiscrepancy = blockingDiscrepancies.length > 0;
+  const isBlockedByRetake = (Boolean(retakeInfo) && !isUploaded) || isBlockedByDiscrepancy;
   const isReadyToSave =
     isUploaded &&
     !isAnalyzingOrUploading &&
@@ -302,6 +324,9 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
     }
     if (retakeInfo) {
       return 'Volvé a tomar la foto o elegí un archivo legible para continuar.';
+    }
+    if (isBlockedByDiscrepancy) {
+      return 'El documento no cumple los requisitos. Subí uno válido y vigente para continuar.';
     }
     if (!isUploaded) return 'Subí una foto o PDF para continuar.';
     if (isMissingVehiclePlate) return 'Ingresá la patente del vehículo.';
@@ -735,6 +760,9 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
         setUploadErrorText(null);
         await onRenewalConfirm({
           filePath: renewalFile.filePath,
+          fileUrl: renewalFile.fileUrl,
+          localUri: renewalFile.localUri,
+          mimeType: renewalFile.mimeType,
           documentNumber: docNumber.trim() || null,
           issuedAt: issuedAt || null,
           expiresAt: expiresAt || null,
@@ -942,9 +970,9 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                     subtitle="Verificando nitidez y extrayendo los datos del documento automáticamente."
                   />
                 )
-              ) : isUploaded && previewUri && !retakeInfo ? (
+              ) : isUploaded && !retakeInfo ? (
                 <View className="rounded-3xl overflow-hidden bg-surface border border-success/40">
-                  {isImage ? (
+                  {isImage && previewUri ? (
                     <TouchableOpacity
                       activeOpacity={0.9}
                       onPress={() => setIsViewerOpen(true)}
@@ -968,11 +996,15 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                   ) : (
                     <View className="p-4 flex-row items-center bg-field">
                       <View className="w-12 h-12 rounded-2xl bg-gold/15 border border-gold/40 items-center justify-center mr-3">
-                        <Ionicons name="document-text" size={26} color={THEME_COLORS.gold} />
+                        <Ionicons
+                          name={isPdf ? 'document-text' : 'checkmark-circle'}
+                          size={26}
+                          color={THEME_COLORS.gold}
+                        />
                       </View>
                       <View className="flex-1">
                         <Text className="text-platinum font-montserrat-semibold text-sm">
-                          Archivo PDF adjunto
+                          {isPdf ? 'Archivo PDF adjunto' : 'Archivo cargado correctamente'}
                         </Text>
                         <Text className="text-ash font-montserrat text-xs mt-0.5">
                           Listo para verificación del equipo
@@ -1185,11 +1217,27 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
 
             {/* Alertas tempranas de negocio detectadas por la IA */}
             {aiDiscrepancies.length > 0 && !isAnalyzingOrUploading && (
-              <View className="mb-5 rounded-3xl p-4 bg-[#261D0D] border border-warning/45">
+              <View
+                className={`mb-5 rounded-3xl p-4 border ${
+                  isBlockedByDiscrepancy
+                    ? 'bg-[#261216] border-danger/50'
+                    : 'bg-[#261D0D] border-warning/45'
+                }`}
+              >
                 <View className="flex-row items-center mb-2">
-                  <Ionicons name="alert-circle" size={18} color={THEME_COLORS.warning} />
-                  <Text className="text-warning font-montserrat-bold text-xs uppercase tracking-wider ml-2">
-                    Atención · Revisá antes de enviar
+                  <Ionicons
+                    name={isBlockedByDiscrepancy ? 'warning-outline' : 'alert-circle'}
+                    size={18}
+                    color={isBlockedByDiscrepancy ? THEME_COLORS.danger : THEME_COLORS.warning}
+                  />
+                  <Text
+                    className={`font-montserrat-bold text-xs uppercase tracking-wider ml-2 flex-1 ${
+                      isBlockedByDiscrepancy ? 'text-danger' : 'text-warning'
+                    }`}
+                  >
+                    {isBlockedByDiscrepancy
+                      ? 'Documento no acorde · Subí uno válido'
+                      : 'Atención · Revisá antes de enviar'}
                   </Text>
                 </View>
                 <View className="gap-1.5">
@@ -1202,6 +1250,34 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                     </Text>
                   ))}
                 </View>
+                {isBlockedByDiscrepancy && (
+                  <View className="flex-row gap-2.5 mt-4">
+                    <TouchableOpacity
+                      onPress={() => setIsScannerOpen(true)}
+                      activeOpacity={0.85}
+                      className="flex-1 h-11 rounded-full bg-gold items-center justify-center flex-row px-3"
+                      accessibilityRole="button"
+                      accessibilityLabel="Volver a tomar foto del documento"
+                    >
+                      <Ionicons name="camera-outline" size={16} color={THEME_COLORS.obsidian} />
+                      <Text className="text-obsidian font-montserrat-bold text-xs ml-1.5">
+                        Volver a tomar foto
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => void handlePickFromGallery()}
+                      activeOpacity={0.85}
+                      className="h-11 rounded-full bg-field border border-white/15 items-center justify-center flex-row px-3.5"
+                      accessibilityRole="button"
+                      accessibilityLabel="Elegir otro archivo de la galería"
+                    >
+                      <Ionicons name="images-outline" size={15} color={THEME_COLORS.platinum} />
+                      <Text className="text-platinum font-montserrat-semibold text-xs ml-1.5">
+                        Otro archivo
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
               </View>
             )}
 
