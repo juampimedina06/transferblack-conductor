@@ -103,6 +103,7 @@ export interface RenewalDocumentConfirmPayload {
   documentNumber: string | null;
   issuedAt?: string | null;
   expiresAt?: string | null;
+  aiAnalysis?: DocumentAiAnalysis | null;
 }
 
 interface DocumentUploadModalProps {
@@ -737,6 +738,7 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
           documentNumber: docNumber.trim() || null,
           issuedAt: issuedAt || null,
           expiresAt: expiresAt || null,
+          aiAnalysis: renewalFile.aiAnalysis,
         });
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         onClose();

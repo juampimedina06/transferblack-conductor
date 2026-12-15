@@ -11,7 +11,9 @@ import { StatusBar } from 'expo-status-bar';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { useQueryClient } from '@tanstack/react-query';
 import { THEME_COLORS } from '@/core/constants/theme';
+import { DRIVER_VEHICLES_QUERY_KEY } from '@/presentation/vehicle/hooks/useDriverVehicles';
 import {
   ActivityFilterTab,
   ActivityNotificationItem,
@@ -55,6 +57,7 @@ const DOC_SUBTITLES: Record<string, string> = {
 };
 
 export default function ActivityScreen() {
+  const queryClient = useQueryClient();
   const items = useActivityFeedStore((state) => state.items);
   const isLoading = useActivityFeedStore((state) => state.isLoading);
   const isLoadingMore = useActivityFeedStore((state) => state.isLoadingMore);
@@ -164,6 +167,20 @@ export default function ActivityScreen() {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       markAsRead(item.id);
 
+      if (
+        item.type === 'vehicle_change_approved' ||
+        item.type === 'vehicle_change_rejected'
+      ) {
+        void queryClient.invalidateQueries({ queryKey: ['driver', 'me'] });
+        void queryClient.invalidateQueries({ queryKey: DRIVER_VEHICLES_QUERY_KEY });
+        router.push(
+          (item.type === 'vehicle_change_rejected'
+            ? '/(home)/profile/change-vehicle?mode=retry'
+            : '/(home)/profile') as any
+        );
+        return;
+      }
+
       if (item.category === 'documents') {
         setSelectedDocType(item.metadata?.documentType ?? null);
         setIsDocsModalOpen(true);
@@ -183,7 +200,7 @@ export default function ActivityScreen() {
         }
       }
     },
-    [markAsRead]
+    [markAsRead, queryClient]
   );
 
   return (

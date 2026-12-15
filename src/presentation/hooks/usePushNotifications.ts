@@ -5,11 +5,13 @@ import * as Device from 'expo-device';
 import { router, useRootNavigationState } from 'expo-router';
 import type * as ExpoNotifications from 'expo-notifications';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { registerDevice } from '@/core/device/actions/device.actions';
 import { pushDeviceStorage } from '@/infrastructure/storage/pushDeviceStorage';
 import { ensureDefaultNotificationChannels } from '@/core/notifications/notification-channel';
 import { useAuthStore } from '@/presentation/auth/store/useAuthStore';
 import { useActivityFeedStore } from '@/presentation/notifications/store/useActivityFeedStore';
+import { DRIVER_VEHICLES_QUERY_KEY } from '@/presentation/vehicle/hooks/useDriverVehicles';
 
 // En Expo SDK 53+, Android eliminó el soporte de push remotas en Expo Go.
 // Importar estáticamente expo-notifications en Expo Go Android lanza un error irrecuperable.
@@ -181,6 +183,7 @@ export function usePushNotifications(
 ): UsePushNotificationsResult {
   const { enableListeners = true } = options;
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const queryClient = useQueryClient();
   const [expoPushToken, setExpoPushToken] = useState<string>('');
   const [isRegistering, setIsRegistering] = useState<boolean>(false);
   const [isRegistered, setIsRegistered] = useState<boolean>(false);
@@ -323,6 +326,16 @@ export function usePushNotifications(
       } else if (rawType === 'payment_credited' || rawType === 'payout_completed') {
         targetRoute = '/(home)/wallet';
       } else if (
+        rawType === 'vehicle_change_approved' ||
+        rawType === 'vehicle_change_rejected'
+      ) {
+        void queryClient.invalidateQueries({ queryKey: ['driver', 'me'] });
+        void queryClient.invalidateQueries({ queryKey: DRIVER_VEHICLES_QUERY_KEY });
+        targetRoute =
+          rawType === 'vehicle_change_rejected'
+            ? '/(home)/profile/change-vehicle?mode=retry'
+            : '/(home)/profile';
+      } else if (
         rawType === 'docs_expiring' ||
         rawType === 'docs_expired' ||
         rawType === 'docs:expiring' ||
@@ -350,7 +363,7 @@ export function usePushNotifications(
         }
       }
     },
-    [rootNavigationState?.key]
+    [queryClient, rootNavigationState?.key]
   );
 
   // Listeners de notificaciones entrantes e interacción del usuario
@@ -363,6 +376,13 @@ export function usePushNotifications(
 
       const rawData = payload?.request?.content?.data as Record<string, unknown> | undefined;
       const rawType = typeof rawData?.type === 'string' ? rawData.type : '';
+      if (
+        rawType === 'vehicle_change_approved' ||
+        rawType === 'vehicle_change_rejected'
+      ) {
+        void queryClient.invalidateQueries({ queryKey: ['driver', 'me'] });
+        void queryClient.invalidateQueries({ queryKey: DRIVER_VEHICLES_QUERY_KEY });
+      }
       if (
         rawType &&
         rawType !== 'trip:offer' &&
@@ -394,7 +414,7 @@ export function usePushNotifications(
       notificationListener?.remove?.();
       responseListener?.remove?.();
     };
-  }, [enableListeners, handleNotificationNavigation]);
+  }, [enableListeners, handleNotificationNavigation, queryClient]);
 
   // Ejecuta la redirección si había una ruta pendiente una vez montado el navegador
   useEffect(() => {

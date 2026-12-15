@@ -23,6 +23,11 @@ import { useAuthStore } from '@/presentation/auth/store/useAuthStore';
 import { useDriverPreferences } from '@/presentation/driver/hooks/useDriverPreferences';
 import { getNavigationAppLabel } from '@/core/navigation/externalNavigation';
 import { useDriverSettingsStore } from '@/presentation/settings/store/useDriverSettingsStore';
+import {
+  useCancelVehicleChangeRequest,
+  useDriverVehicles,
+} from '@/presentation/vehicle/hooks/useDriverVehicles';
+import { showBannerNotification } from '@/presentation/notifications/store/useBannerNotificationStore';
 import { useDriverStatusStore } from '@/presentation/driver/store/useDriverStatusStore';
 import { getActiveGraceDocuments } from '@/core/driver/utils/documentCompliance.utils';
 import { useDriverTripStore } from '@/presentation/trip/store/useDriverTripStore';
@@ -83,6 +88,9 @@ export default function DriverProfileScreen() {
     staleTime: 1000 * 60 * 3,
   });
 
+  const { data: driverVehicles, refetch: refetchVehicles } = useDriverVehicles(
+    Boolean(user?.id)
+  );
   const driverProfile = driverData?.driverProfile;
   const vehicle = driverData?.vehicle ?? null;
 
@@ -100,6 +108,7 @@ export default function DriverProfileScreen() {
   const handleRefresh = async (): Promise<void> => {
     await Promise.all([
       refetch(),
+      refetchVehicles(),
       transferApi
         .get<UserProfileResponse>('/users/me')
         .then((res) => updateUser(res.data))
@@ -244,6 +253,36 @@ export default function DriverProfileScreen() {
   };
 
   const { data: driverPreferences } = useDriverPreferences(Boolean(user?.id));
+  const cancelVehicleChangeMutation = useCancelVehicleChangeRequest();
+
+  const handleChangeVehiclePress = (): void => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push('/(home)/profile/change-vehicle' as any);
+  };
+
+  const handleRetryRejectedVehiclePress = (): void => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push('/(home)/profile/change-vehicle?mode=retry' as any);
+  };
+
+  const handleCancelPendingVehiclePress = (): void => {
+    cancelVehicleChangeMutation.mutate(undefined, {
+      onSuccess: () => {
+        showBannerNotification({
+          type: 'info',
+          title: 'Solicitud cancelada',
+          message: 'Tu vehículo actual continúa activo sin cambios.',
+        });
+      },
+      onError: (err) => {
+        showBannerNotification({
+          type: 'error',
+          title: 'No se pudo cancelar',
+          message: err.message,
+        });
+      },
+    });
+  };
   const activeGenderPref = driverPreferences?.passenger_gender_preference ?? null;
   const genderPrefBadgeLabel =
     activeGenderPref === 'FEMENINO'
@@ -519,7 +558,15 @@ export default function DriverProfileScreen() {
 
             {/* Tarjeta Vehículo Activo */}
             <View className="mb-4">
-              <VehicleCard vehicle={vehicle} />
+              <VehicleCard
+                vehicle={driverVehicles?.activeVehicle ?? vehicle}
+                pendingVehicle={driverVehicles?.pendingVehicle ?? null}
+                rejectedVehicle={driverVehicles?.rejectedVehicle ?? null}
+                isCancellingPending={cancelVehicleChangeMutation.isPending}
+                onChangeVehiclePress={handleChangeVehiclePress}
+                onCancelPendingPress={handleCancelPendingVehiclePress}
+                onRetryRejectedPress={handleRetryRejectedVehiclePress}
+              />
             </View>
 
             {/* Tarjeta Navegación y mapa */}
