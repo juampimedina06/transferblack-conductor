@@ -18,7 +18,6 @@ import * as Haptics from 'expo-haptics';
 import { THEME_COLORS } from '@/core/constants/theme';
 import { checkBackgroundLocationPermission } from '@/core/location/actions/permissions.actions';
 import { PermissionStatus } from '@/core/location/interface/permission.interface';
-import { getNavigationAppLabel } from '@/core/navigation/externalNavigation';
 import { driverOverlay } from '@/core/overlay/driverOverlay';
 import { CircleIconButton } from '@/presentation/components/ui/CircleIconButton';
 import { MetallicDivider } from '@/presentation/components/ui/MetallicDivider';
@@ -232,11 +231,11 @@ export default function DriverSettingsScreen(): React.JSX.Element {
 
           <MineralSurface tone="surface" accent="rhodium" className="rounded-3xl mb-8">
             <SettingsHubRow
-              icon="navigate-outline"
-              title="Navegación y mapa"
-              summary={`${getNavigationAppLabel(settings.navigationApp)} · Vista ${mapVisualLabel}${
-                settings.mapTrafficEnabled ? ' · Tráfico' : ''
-              }`}
+              icon="map-outline"
+              title="Mapa y conducción"
+              summary={`Vista ${mapVisualLabel}${
+                settings.mapTrafficEnabled ? ' · Tráfico en vivo' : ''
+              }${settings.navigationVoiceEnabled ? ' · Voz activa' : ''}`}
               onPress={() => router.push('/(home)/profile/navigation' as any)}
               showDivider
             />

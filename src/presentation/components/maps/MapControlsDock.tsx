@@ -12,13 +12,10 @@ import { THEME_COLORS } from '../../../core/constants/theme';
 import { MineralSurface } from '../ui/MineralSurface';
 
 interface MapControlsDockProps {
-  isPolyline: boolean;
-  onTogglePolyline: () => void;
   showRedZones: boolean;
   onToggleRedZones: () => void;
   redZonesCount?: number;
   isFollowingUser: boolean;
-  onToggleFollowUser: () => void;
   onRecenter: () => void;
   bottomOffset?: number;
 }
@@ -26,13 +23,10 @@ interface MapControlsDockProps {
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export const MapControlsDock = ({
-  isPolyline,
-  onTogglePolyline,
   showRedZones,
   onToggleRedZones,
   redZonesCount = 0,
   isFollowingUser,
-  onToggleFollowUser,
   onRecenter,
   bottomOffset,
 }: MapControlsDockProps) => {
@@ -64,7 +58,6 @@ export const MapControlsDock = ({
       translateY.value = contextY.value + event.translationY;
     })
     .onEnd(() => {
-      // Boundaries: right=16, bottom=animatedBottom
       const minX = -(SCREEN_WIDTH - 54 - 28);
       const maxX = 6;
       const minY = -(SCREEN_HEIGHT - targetBottom - 160);
@@ -100,16 +93,34 @@ export const MapControlsDock = ({
         <MineralSurface
           tone="surface"
           accent="rhodium"
-          className="w-[50px] rounded-full items-center py-2.5"
+          className="w-[50px] rounded-full items-center py-2"
         >
-          {/* Button 1: Toggle Red Zones Layer */}
+          {/* Botón 1: Centrar y seguir ubicación */}
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={() => {
+              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              onRecenter();
+            }}
+            className="w-11 h-11 rounded-full items-center justify-center mb-1"
+            accessibilityRole="button"
+            accessibilityLabel="Centrar mapa en mi ubicación"
+          >
+            <Ionicons
+              name={isFollowingUser ? 'locate' : 'locate-outline'}
+              size={20}
+              color={isFollowingUser ? THEME_COLORS.gold : THEME_COLORS.ash}
+            />
+          </TouchableOpacity>
+
+          {/* Botón 2: Mostrar / ocultar Zonas Rojas */}
           <TouchableOpacity
             activeOpacity={0.75}
             onPress={() => {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               onToggleRedZones();
             }}
-            className="w-11 h-11 rounded-full items-center justify-center mb-1"
+            className="w-11 h-11 rounded-full items-center justify-center"
             accessibilityRole="button"
             accessibilityLabel={
               showRedZones
@@ -119,62 +130,8 @@ export const MapControlsDock = ({
           >
             <Ionicons
               name={showRedZones ? 'warning' : 'warning-outline'}
-              size={20}
+              size={19}
               color={showRedZones ? '#EF4444' : THEME_COLORS.ash}
-            />
-          </TouchableOpacity>
-
-          {/* Button 2: Toggle Route Polyline */}
-          <TouchableOpacity
-            activeOpacity={0.75}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              onTogglePolyline();
-            }}
-            className="w-11 h-11 rounded-full items-center justify-center"
-            accessibilityRole="button"
-            accessibilityLabel={isPolyline ? 'Ocultar ruta' : 'Mostrar ruta'}
-          >
-            <Ionicons
-              name={isPolyline ? 'eye-outline' : 'eye-off-outline'}
-              size={20}
-              color={isPolyline ? THEME_COLORS.gold : THEME_COLORS.ash}
-            />
-          </TouchableOpacity>
-
-          {/* Button 2: Toggle Follow Driver */}
-          <TouchableOpacity
-            activeOpacity={0.75}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              onToggleFollowUser();
-            }}
-            className="w-11 h-11 rounded-full items-center justify-center my-1"
-            accessibilityRole="button"
-            accessibilityLabel={isFollowingUser ? 'Desactivar seguimiento' : 'Activar seguimiento'}
-          >
-            <Ionicons
-              name={isFollowingUser ? 'navigate' : 'navigate-outline'}
-              size={20}
-              color={isFollowingUser ? THEME_COLORS.gold : THEME_COLORS.ash}
-            />
-          </TouchableOpacity>
-
-          {/* Button 3: Recenter Map */}
-          <TouchableOpacity
-            activeOpacity={0.75}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              onRecenter();
-            }}
-            className="w-11 h-11 rounded-full items-center justify-center"
-            accessibilityRole="button"
-            accessibilityLabel="Centrar mapa en mi ubicación"
-          >
-            <Ionicons
-              name="locate-outline"
-              size={20}
-              color={THEME_COLORS.gold}
             />
           </TouchableOpacity>
         </MineralSurface>

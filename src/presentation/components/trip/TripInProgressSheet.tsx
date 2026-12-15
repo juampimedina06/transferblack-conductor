@@ -51,12 +51,7 @@ import {
   startTrip,
 } from '../../../core/trip/actions/trip.actions';
 import { socket } from '../../../core/socket/socket';
-import {
-  getNavigationAppLabel,
-  openExternalNavigation,
-  promptExternalNavigatorPicker,
-} from '../../../core/navigation/externalNavigation';
-import { useDriverSettingsStore } from '../../settings/store/useDriverSettingsStore';
+import { promptExternalNavigatorPicker } from '../../../core/navigation/externalNavigation';
 import { useRedZonesFeed } from '../../safety/hooks/useRedZonesFeed';
 import { RedZoneAlertBanner } from '../safety/RedZoneAlertBanner';
 import { useDriverLocation } from '../../maps/hooks/useDriverLocation';
@@ -455,10 +450,6 @@ export const TripInProgressSheet: React.FC<TripInProgressSheetProps> = ({
     router.push('/(home)/chat');
   };
 
-  const navigationApp = useDriverSettingsStore((s) => s.navigationApp);
-  const autoLaunchExternalNavigation = useDriverSettingsStore(
-    (s) => s.autoLaunchExternalNavigation
-  );
   const { feed: redZonesFeed } = useRedZonesFeed({ enableRealtimeListeners: false });
   const activeRedZoneAlert = useMemo(
     () =>
@@ -470,63 +461,12 @@ export const TripInProgressSheet: React.FC<TripInProgressSheetProps> = ({
       }),
     [redZonesFeed, trip.dropoff, trip.pickup, trip.redZoneAlert]
   );
-  const lastAutoLaunchedPhaseKeyRef = useRef<string | null>(null);
 
   const isDropoffNavigationPhase =
     state.phase === 'in_trip' || state.phase === 'approaching_dropoff';
 
-  useEffect(() => {
-    if (!autoLaunchExternalNavigation || navigationApp === 'in_app') {
-      return;
-    }
-
-    const isNavigatingPhase =
-      state.phase === 'navigating_to_pickup' || state.phase === 'in_trip';
-    if (!isNavigatingPhase) {
-      return;
-    }
-
-    const phaseKey = `${trip.id}:${state.phase}`;
-    if (lastAutoLaunchedPhaseKeyRef.current === phaseKey) {
-      return;
-    }
-    lastAutoLaunchedPhaseKeyRef.current = phaseKey;
-
-    const target = state.phase === 'in_trip' ? trip.dropoff : trip.pickup;
-    void openExternalNavigation({
-      provider: navigationApp,
-      destination: target,
-      stops: state.phase === 'in_trip' ? trip.stops : undefined,
-    });
-  }, [
-    autoLaunchExternalNavigation,
-    navigationApp,
-    state.phase,
-    trip.dropoff,
-    trip.id,
-    trip.pickup,
-    trip.stops,
-  ]);
-
   const handleOpenExternalGps = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const target = isDropoffNavigationPhase ? trip.dropoff : trip.pickup;
-    const stops = isDropoffNavigationPhase ? trip.stops : undefined;
-
-    if (navigationApp === 'in_app') {
-      promptExternalNavigatorPicker({ destination: target, stops });
-      return;
-    }
-
-    void openExternalNavigation({
-      provider: navigationApp,
-      destination: target,
-      stops,
-    });
-  };
-
-  const handleLongPressExternalGps = () => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const target = isDropoffNavigationPhase ? trip.dropoff : trip.pickup;
     const stops = isDropoffNavigationPhase ? trip.stops : undefined;
     promptExternalNavigatorPicker({ destination: target, stops });
@@ -730,14 +670,8 @@ export const TripInProgressSheet: React.FC<TripInProgressSheetProps> = ({
                 {/* Botón Navegar Waze/Maps */}
                 <Pressable
                   onPress={handleOpenExternalGps}
-                  onLongPress={handleLongPressExternalGps}
                   accessibilityRole="button"
-                  accessibilityLabel={
-                    navigationApp === 'in_app'
-                      ? 'Abrir navegación externa con Google Maps o Waze'
-                      : `Abrir navegación en ${getNavigationAppLabel(navigationApp)}`
-                  }
-                  accessibilityHint="Mantené presionado para elegir otra app de navegación"
+                  accessibilityLabel="Abrir navegación externa en Google Maps o Waze"
                   style={({ pressed }) => [
                     styles.squareActionBtn,
                     {

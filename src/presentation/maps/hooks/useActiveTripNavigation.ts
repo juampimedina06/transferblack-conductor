@@ -156,12 +156,9 @@ export function useActiveTripNavigation({
     navViewControllerRef.current = navigationViewController;
   }, [navigationViewController]);
 
-  const navigationApp = useDriverSettingsStore((state) => state.navigationApp);
-  const useInAppTurnByTurn = navigationApp === 'in_app';
-
   const targetDestination = useMemo(
-    () => (useInAppTurnByTurn ? resolveTripDestination(activeTrip) : null),
-    [activeTrip, useInAppTurnByTurn]
+    () => resolveTripDestination(activeTrip),
+    [activeTrip]
   );
 
   const targetPhaseRef = useRef<'pickup' | 'dropoff' | null>(null);

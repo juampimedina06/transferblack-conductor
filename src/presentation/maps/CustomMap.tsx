@@ -239,7 +239,6 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
     contextKey: string;
     following: boolean;
   }>({ contextKey: '', following: true });
-  const [isPolyline, setIsPolyline] = useState(false);
 
   const mapControllerRef = useRef<MapViewController | null>(null);
   const isMapReadyRef = useRef(false);
@@ -280,7 +279,6 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
   const {
     lastKnownLocation,
     lastKnownReading,
-    userLocationList,
     watchLocation,
     clearWatchLocation,
     getLocation,
@@ -304,7 +302,6 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
     activeDestinationPhase,
     toggleMute,
     recenterNavigation,
-    showOverview,
   } = useActiveTripNavigation({
     sdk,
     activeTrip,
@@ -623,34 +620,16 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusPeerNonce, isMapReady]);
 
-  // Rastro GPS opcional en modo libre (desactivado por defecto)
+  // Asegura limpieza del rastro GPS en modo libre para mantener el mapa limpio
   useEffect(() => {
     const controller = mapControllerRef.current;
     if (!controller || !isMapReady) return;
-
-    if (!isPolyline || isNavCameraOwner || userLocationList.length < 2) {
-      try {
-        void Promise.resolve(controller.removePolyline(DRIVER_TRAIL_POLYLINE_ID)).catch(() => {});
-      } catch {
-        // No-op
-      }
-      return;
-    }
-
     try {
-      void Promise.resolve(
-        controller.addPolyline({
-          id: DRIVER_TRAIL_POLYLINE_ID,
-          points: userLocationList.map(toNavLatLng),
-          color: UBER_ROUTE_PRIMARY,
-          width: dpToPx(3.5),
-          visible: true,
-        })
-      ).catch(() => {});
+      void Promise.resolve(controller.removePolyline(DRIVER_TRAIL_POLYLINE_ID)).catch(() => {});
     } catch {
       // No-op
     }
-  }, [isMapReady, isNavCameraOwner, isPolyline, mapViewController, userLocationList]);
+  }, [isMapReady, mapViewController]);
 
   // Seguimiento en modo libre: solo actualiza cuando el seguimiento está activo y el vehículo avanzó >= 15m
   useEffect(() => {
@@ -776,16 +755,14 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
     shouldNavigate,
   ]);
 
-  const handleToggleFollowUser = useCallback(() => {
-    const nextFollowing = !isFollowingUser;
-    if (nextFollowing) {
-      lastFreeRoamTargetRef.current = null;
-    }
+  const handleSmartRecenter = useCallback(() => {
+    lastFreeRoamTargetRef.current = null;
     setFollowPreference({
       contextKey: cameraContextKey,
-      following: nextFollowing,
+      following: true,
     });
-  }, [cameraContextKey, isFollowingUser]);
+    void moveToCurrentLocation();
+  }, [cameraContextKey, moveToCurrentLocation]);
 
   // Renderiza capa de Zonas Rojas oficiales (rojo translúcido) y alertas comunitarias (ámbar translúcido)
   useEffect(() => {
@@ -1003,7 +980,7 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
         </View>
       )}
 
-      {/* Controles flotantes de navegación activa (recentrar 3D + voz + vista general) o dock en modo libre */}
+      {/* Controles flotantes simplificados (2 botones) */}
       {isNavigating ? (
         <View
           className="absolute right-4 gap-2.5"
@@ -1036,31 +1013,16 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
               color={isMuted ? THEME_COLORS.ash : '#FFFFFF'}
             />
           </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={showOverview}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel="Ver resumen completo de la ruta"
-            className="w-12 h-12 rounded-full bg-[#111622]/95 border border-white/15 items-center justify-center shadow-lg shadow-black"
-          >
-            <Ionicons name="map-outline" size={20} color={THEME_COLORS.platinum} />
-          </TouchableOpacity>
         </View>
       ) : (
         <MapControlsDock
-          isPolyline={isPolyline}
-          onTogglePolyline={() => setIsPolyline((prev) => !prev)}
           showRedZones={showRedZonesLayer}
           onToggleRedZones={() =>
             setDriverSetting('showRedZonesLayer', !showRedZonesLayer)
           }
           redZonesCount={totalActiveRedZonesCount}
           isFollowingUser={isFollowingUser}
-          onToggleFollowUser={handleToggleFollowUser}
-          onRecenter={() => {
-            void moveToCurrentLocation();
-          }}
+          onRecenter={handleSmartRecenter}
           bottomOffset={bottomOffset}
         />
       )}

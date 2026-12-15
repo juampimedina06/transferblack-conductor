@@ -25,16 +25,20 @@ const withDriverOverlayManifest = (config) => {
       'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
     ]);
 
-    // Permitir resolver links tel: en Android 11+ (package visibility)
+    // Permitir resolver links tel:, waze: y google.navigation: en Android 11+ (package visibility)
     androidManifest.manifest.queries = androidManifest.manifest.queries || [];
-    const hasTelQuery = androidManifest.manifest.queries.some((query) =>
-      Array.isArray(query.intent) &&
-      query.intent.some((intent) =>
-        Array.isArray(intent.data) &&
-        intent.data.some((d) => d?.$?.['android:scheme'] === 'tel')
-      )
-    );
-    if (!hasTelQuery) {
+    const hasSchemeQuery = (scheme) =>
+      androidManifest.manifest.queries.some(
+        (query) =>
+          Array.isArray(query.intent) &&
+          query.intent.some(
+            (intent) =>
+              Array.isArray(intent.data) &&
+              intent.data.some((d) => d?.$?.['android:scheme'] === scheme)
+          )
+      );
+
+    if (!hasSchemeQuery('tel')) {
       androidManifest.manifest.queries.push({
         intent: [
           {
@@ -43,6 +47,19 @@ const withDriverOverlayManifest = (config) => {
           },
         ],
       });
+    }
+
+    for (const navScheme of ['waze', 'google.navigation']) {
+      if (!hasSchemeQuery(navScheme)) {
+        androidManifest.manifest.queries.push({
+          intent: [
+            {
+              action: [{ $: { 'android:name': 'android.intent.action.VIEW' } }],
+              data: [{ $: { 'android:scheme': navScheme } }],
+            },
+          ],
+        });
+      }
     }
 
     const mainActivity = AndroidConfig.Manifest.getMainActivity(androidManifest);

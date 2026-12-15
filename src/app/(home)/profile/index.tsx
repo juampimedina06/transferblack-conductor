@@ -20,7 +20,6 @@ import type { UserProfileResponse } from '@/core/auth/interface/auth.interface';
 import { THEME_COLORS } from '@/core/constants/theme';
 import { socket } from '@/core/socket/socket';
 import { useAuthStore } from '@/presentation/auth/store/useAuthStore';
-import { getNavigationAppLabel } from '@/core/navigation/externalNavigation';
 import { useDriverSettingsStore } from '@/presentation/settings/store/useDriverSettingsStore';
 import {
   useCancelVehicleChangeRequest,
@@ -286,12 +285,8 @@ export default function DriverProfileScreen() {
     router.push('/(home)/profile/benefits' as any);
   };
 
-  const navigationApp = useDriverSettingsStore((s) => s.navigationApp);
   const mapVisualType = useDriverSettingsStore((s) => s.mapVisualType);
-  const navigationBadgeLabel =
-    navigationApp === 'in_app'
-      ? 'INTEGRADO'
-      : getNavigationAppLabel(navigationApp).toUpperCase();
+  const mapTrafficEnabled = useDriverSettingsStore((s) => s.mapTrafficEnabled);
   const mapVisualSummaryLabel =
     mapVisualType === 'satellite'
       ? 'Satélite'
@@ -552,36 +547,37 @@ export default function DriverProfileScreen() {
               />
             </View>
 
-            {/* Tarjeta Navegación y mapa */}
+            {/* Tarjeta Mapa y conducción */}
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={handleNavigationSettingsPress}
               accessibilityRole="button"
-              accessibilityLabel="Configurar app de navegación y estilo del mapa"
+              accessibilityLabel="Configurar vista del mapa y conducción"
               className="mb-3"
             >
               <MineralSurface
                 tone="surface"
-                accent={navigationApp !== 'in_app' ? 'gold' : 'rhodium'}
+                accent="rhodium"
                 className="rounded-3xl p-4"
               >
                 <View className="flex-row items-center justify-between mb-2">
                   <Ionicons
-                    name="navigate-outline"
+                    name="map-outline"
                     size={20}
-                    color={navigationApp !== 'in_app' ? THEME_COLORS.gold : THEME_COLORS.ash}
+                    color={THEME_COLORS.ash}
                   />
                   <StatusPill
-                    label={navigationBadgeLabel}
-                    variant={navigationApp !== 'in_app' ? 'amber' : 'rhodium'}
+                    label={mapVisualSummaryLabel.toUpperCase()}
+                    variant="rhodium"
                     className="px-2.5 py-0.5"
                   />
                 </View>
                 <Text className="text-platinum font-montserrat-bold text-[15px]">
-                  Navegación y mapa
+                  Mapa y conducción
                 </Text>
                 <Text className="text-ash font-montserrat text-xs mt-0.5 leading-4">
-                  {getNavigationAppLabel(navigationApp)} · Vista {mapVisualSummaryLabel}
+                  Vista {mapVisualSummaryLabel}
+                  {mapTrafficEnabled ? ' · Tráfico en vivo' : ' · Voz y esfera flotante'}
                 </Text>
               </MineralSurface>
             </TouchableOpacity>
