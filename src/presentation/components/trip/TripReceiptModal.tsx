@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   Pressable,
   Modal,
-  ActivityIndicator,
   Alert,
   TextInput,
   KeyboardAvoidingView,
@@ -30,6 +29,7 @@ import { useActivityFeedStore } from '../../notifications/store/useActivityFeedS
 import { showBannerNotification } from '../../notifications/store/useBannerNotificationStore';
 import { ratePassenger } from '../../../core/trip/actions/trip.actions';
 import { ProfileAvatarImage } from '../profile/ProfileAvatarImage';
+import { Button } from '../ui/Button';
 import { MetallicDivider } from '../ui/MetallicDivider';
 import { ReportDangerZoneModal } from '../safety/ReportDangerZoneModal';
 import { IncidentReportModal } from './IncidentReportModal';
@@ -571,17 +571,12 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
                 </View>
               )}
 
-              <TouchableOpacity
+              <Button
+                label="Continuar a calificar"
+                variant="primary"
                 onPress={handleContinueToRating}
-                activeOpacity={0.9}
-                className="w-full h-14 rounded-full items-center justify-center bg-[#DFBE73]"
-                accessibilityRole="button"
                 accessibilityLabel="Continuar a calificar al pasajero"
-              >
-                <Text className="font-montserrat-bold text-[15px] text-[#08080A]">
-                  Continuar a calificar
-                </Text>
-              </TouchableOpacity>
+              />
 
               <TouchableOpacity
                 onPress={() => {
@@ -727,22 +722,15 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
               </View>
 
               {/* Botón principal Enviar calificación */}
-              <TouchableOpacity
-                onPress={handleConfirm}
-                disabled={isSubmitting}
-                activeOpacity={0.9}
-                className="w-full h-14 rounded-full items-center justify-center bg-[#DFBE73] mt-6"
-                accessibilityRole="button"
-                accessibilityLabel="Enviar calificación"
-              >
-                {isSubmitting ? (
-                  <ActivityIndicator color="#08080A" />
-                ) : (
-                  <Text className="font-montserrat-bold text-[15px] text-[#08080A]">
-                    Enviar calificación
-                  </Text>
-                )}
-              </TouchableOpacity>
+              <View className="mt-6">
+                <Button
+                  label="Enviar calificación"
+                  variant="primary"
+                  isLoading={isSubmitting}
+                  onPress={handleConfirm}
+                  accessibilityLabel="Enviar calificación"
+                />
+              </View>
 
               {/* Omitir fácilmente */}
               <TouchableOpacity

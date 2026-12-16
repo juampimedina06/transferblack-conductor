@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   Text,
   TouchableOpacity,
@@ -8,7 +7,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { TimeAndDistance } from '@googlemaps/react-native-navigation-sdk';
-import { VisualGradient } from '@/presentation/components/ui/VisualGradient';
+import { Button } from '@/presentation/components/ui/Button';
 
 import {
   formatNavigationDistance,
@@ -48,7 +47,6 @@ export const NavigationTripBottomCard: React.FC<NavigationTripBottomCardProps> =
   paymentBadgeText,
   isCashPayment,
   primaryActionLabel,
-  primaryActionTone,
   isActionLoading,
   onPrimaryAction,
   onExpandPress,
@@ -58,7 +56,6 @@ export const NavigationTripBottomCard: React.FC<NavigationTripBottomCardProps> =
   const durationText = formatNavigationDuration(remainingTimeAndDistance?.seconds);
   const distanceText = formatNavigationDistance(remainingTimeAndDistance?.meters);
   const speedKmh = formatSpeedKmh(speedMetersPerSecond);
-  const isGoldAction = primaryActionTone === 'emerald';
 
   return (
     <View
@@ -178,38 +175,15 @@ export const NavigationTripBottomCard: React.FC<NavigationTripBottomCardProps> =
           <Ionicons name="navigate-outline" size={20} color="#0B0B0E" />
         </Pressable>
 
-        <Pressable
-          onPress={onPrimaryAction}
-          disabled={isActionLoading}
-          accessibilityRole="button"
-          accessibilityLabel={primaryActionLabel}
-          style={({ pressed }) => ({
-            opacity: pressed ? 0.88 : 1,
-            shadowColor: isGoldAction ? '#B89438' : '#000000',
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: isGoldAction ? 0.35 : 0.2,
-            shadowRadius: 8,
-            elevation: 6,
-          })}
-          className={`flex-1 h-13 py-3.5 rounded-full items-center justify-center border overflow-hidden relative ${
-            isGoldAction
-              ? 'bg-gold border-gold-bright/50'
-              : 'bg-[#0B0B0E] border-[#0B0B0E]'
-          }`}
-        >
-          {isGoldAction ? <VisualGradient tone="electrum" /> : null}
-          {isActionLoading ? (
-            <ActivityIndicator size="small" color={isGoldAction ? '#08080A' : '#FFFFFF'} />
-          ) : (
-            <Text
-              className={`font-display text-[14px] tracking-wide ${
-                isGoldAction ? 'text-[#08080A]' : 'text-white'
-              }`}
-            >
-              {primaryActionLabel}
-            </Text>
-          )}
-        </Pressable>
+        <View className="flex-1">
+          <Button
+            label={primaryActionLabel}
+            variant="primary"
+            isLoading={isActionLoading}
+            onPress={onPrimaryAction}
+            accessibilityLabel={primaryActionLabel}
+          />
+        </View>
       </View>
     </View>
   );

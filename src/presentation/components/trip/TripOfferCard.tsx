@@ -493,6 +493,13 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
             accessibilityRole="button"
             accessibilityLabel={`Aceptar viaje VIP por $${netEarningsAmount.toLocaleString('es-AR')} netos, quedan ${remainingSeconds} segundos`}
             accessibilityState={{ disabled: isAccepting }}
+            style={{
+              elevation: 4,
+              shadowColor: THEME_COLORS.gold,
+              shadowOpacity: 0.28,
+              shadowRadius: 10,
+              shadowOffset: { width: 0, height: 3 },
+            }}
             className="flex-[0.62] h-14 rounded-full border border-gold-bright/50 bg-[#6B5416] items-center justify-center overflow-hidden relative"
           >
             {/* Barra de progreso con degradé metálico electrum (igual a la píldora VIP) */}
@@ -512,6 +519,19 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
             >
               <VisualGradient tone="electrum" />
             </Animated.View>
+
+            {/* Brillo especular metálico superior (igual a Button primary) */}
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 16,
+                right: 16,
+                height: 1,
+                backgroundColor: 'rgba(255, 255, 255, 0.34)',
+              }}
+            />
 
             {isAccepting ? (
               <ActivityIndicator color={THEME_COLORS.obsidian} size="small" />
