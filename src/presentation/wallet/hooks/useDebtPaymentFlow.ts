@@ -18,7 +18,11 @@ import {
   isDriverDebtBlocked,
   parseMercadoPagoReturnStatus,
 } from '../../../core/wallet/utils/wallet.utils';
-import { showBannerNotification } from '../../notifications/store/useBannerNotificationStore';
+import {
+  hideProgressToast,
+  showBannerNotification,
+  showProgressToast,
+} from '../../notifications/store/useBannerNotificationStore';
 import { useWalletStore } from '../store/useWalletStore';
 
 export type DebtPaymentUiStatus =
@@ -67,6 +71,7 @@ export function useDebtPaymentFlow(options?: {
       clearTimeout(pollTimerRef.current);
       pollTimerRef.current = null;
     }
+    hideProgressToast();
   }, []);
 
   useEffect(() => {
@@ -159,10 +164,20 @@ export function useDebtPaymentFlow(options?: {
         setFeedbackMessage('Verificando acreditación del pago...');
       }
 
+      showProgressToast({
+        label: 'Verificando acreditación...',
+        progress: 0.25,
+      });
+
       const checkOnce = async (attempt: number): Promise<void> => {
         if (!isMountedRef.current || activePaymentIdRef.current !== debtPaymentId) {
           return;
         }
+
+        showProgressToast({
+          label: 'Verificando acreditación...',
+          progress: Math.min(0.92, attempt / Math.max(1, maxAttempts)),
+        });
 
         try {
           const [paymentRes, walletSummary] = await Promise.all([
@@ -188,31 +203,47 @@ export function useDebtPaymentFlow(options?: {
           if (status === 'rejected') {
             stopPolling();
             inFlightRef.current = false;
-            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+            const msg =
+              'El pago fue rechazado por Mercado Pago. Probá con otro medio de pago o reintentá.';
+            showBannerNotification({
+              type: 'error',
+              title: 'Pago rechazado',
+              message: msg,
+              durationMs: 5000,
+            });
             setUiStatus('rejected');
-            setFeedbackMessage(
-              'El pago fue rechazado por Mercado Pago. Probá con otro medio de pago o reintentá.'
-            );
+            setFeedbackMessage(msg);
             return;
           }
 
           if (status === 'cancelled') {
             stopPolling();
             inFlightRef.current = false;
+            const msg =
+              'El pago fue cancelado antes de completarse. Podés reintentar cuando quieras.';
+            showBannerNotification({
+              type: 'warning',
+              title: 'Pago cancelado',
+              message: msg,
+              durationMs: 4500,
+            });
             setUiStatus('cancelled');
-            setFeedbackMessage(
-              'El pago fue cancelado antes de completarse. Podés reintentar cuando quieras.'
-            );
+            setFeedbackMessage(msg);
             return;
           }
 
           if (status === 'expired') {
             stopPolling();
             inFlightRef.current = false;
+            const msg = 'El link de pago venció. Tocá "Regularizar Deuda" para generar uno nuevo.';
+            showBannerNotification({
+              type: 'warning',
+              title: 'Link de pago vencido',
+              message: msg,
+              durationMs: 4800,
+            });
             setUiStatus('expired');
-            setFeedbackMessage(
-              'El link de pago venció. Tocá "Regularizar Deuda" para generar uno nuevo.'
-            );
+            setFeedbackMessage(msg);
             return;
           }
 
@@ -223,17 +254,34 @@ export function useDebtPaymentFlow(options?: {
             return;
           }
 
+          hideProgressToast();
           inFlightRef.current = false;
           if (fallbackStatusOnPending === 'cancelled') {
+            const msg =
+              'No se completó el pago en Mercado Pago. Podés reintentar cuando quieras.';
+            showBannerNotification({
+              type: 'warning',
+              title: 'Pago no completado',
+              message: msg,
+              durationMs: 4500,
+            });
             setUiStatus('cancelled');
-            setFeedbackMessage(
-              'No se completó el pago en Mercado Pago. Podés reintentar cuando quieras.'
-            );
+            setFeedbackMessage(msg);
           } else {
+            const msg =
+              'Tu pago está pendiente de acreditación. Apenas se confirme, tu cuenta se habilitará automáticamente.';
+            showBannerNotification({
+              type: 'info',
+              title: 'Pago en proceso',
+              message: msg,
+              actionLabel: 'Verificar',
+              durationMs: 6000,
+              onPress: () => {
+                void checkOnce(1);
+              },
+            });
             setUiStatus('pending');
-            setFeedbackMessage(
-              'Tu pago está pendiente de acreditación en Mercado Pago. Apenas se confirme, tu cuenta se habilitará automáticamente.'
-            );
+            setFeedbackMessage(msg);
           }
         } catch (err) {
           if (!isMountedRef.current) return;
@@ -243,13 +291,24 @@ export function useDebtPaymentFlow(options?: {
             }, POLL_INTERVAL_MS);
             return;
           }
+          hideProgressToast();
           inFlightRef.current = false;
-          setUiStatus('error');
-          setFeedbackMessage(
+          const msg =
             err instanceof Error
               ? err.message
-              : 'No pudimos verificar la acreditación. Tocá "Verificar ahora" para reintentar.'
-          );
+              : 'No pudimos verificar la acreditación. Intentá nuevamente.';
+          showBannerNotification({
+            type: 'error',
+            title: 'No se pudo verificar el pago',
+            message: msg,
+            actionLabel: 'Verificar',
+            durationMs: 5500,
+            onPress: () => {
+              void checkOnce(1);
+            },
+          });
+          setUiStatus('error');
+          setFeedbackMessage(msg);
         }
       };
 
@@ -267,7 +326,7 @@ export function useDebtPaymentFlow(options?: {
 
     if (isMountedRef.current) {
       setUiStatus('creating');
-      setFeedbackMessage('Generando link de pago seguro con Mercado Pago...');
+      setFeedbackMessage(null);
     }
 
     try {
@@ -321,14 +380,19 @@ export function useDebtPaymentFlow(options?: {
       await pollPaymentStatus(checkout.debt_payment_id, 3, 'cancelled');
     } catch (error) {
       inFlightRef.current = false;
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      const msg =
+        error instanceof Error
+          ? error.message
+          : 'No se pudo iniciar el pago con Mercado Pago. Reintentá.';
+      showBannerNotification({
+        type: 'error',
+        title: 'No se pudo iniciar el pago',
+        message: msg,
+        durationMs: 5000,
+      });
       if (isMountedRef.current) {
         setUiStatus('error');
-        setFeedbackMessage(
-          error instanceof Error
-            ? error.message
-            : 'No se pudo iniciar el pago con Mercado Pago. Reintentá.'
-        );
+        setFeedbackMessage(msg);
       }
     }
   }, [pollPaymentStatus, stopPolling]);

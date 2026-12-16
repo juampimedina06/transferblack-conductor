@@ -4,7 +4,6 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   RefreshControl,
   ScrollView,
@@ -136,11 +135,8 @@ export default function WalletScreen() {
 
   const {
     uiStatus: debtPaymentStatus,
-    feedbackMessage: debtPaymentMessage,
     isBusy: isDebtPaymentBusy,
     startDebtPayment,
-    verifyCurrentPayment,
-    resetFeedback: resetDebtPaymentFeedback,
   } = useDebtPaymentFlow();
 
   useEffect(() => {
@@ -305,89 +301,6 @@ export default function WalletScreen() {
             void startDebtPayment();
           }}
         />
-
-        {/* Estado en vivo del pago de deuda (Mercado Pago) */}
-        {debtPaymentMessage && (
-          <MineralSurface
-            tone={
-              debtPaymentStatus === 'rejected' ||
-              debtPaymentStatus === 'cancelled' ||
-              debtPaymentStatus === 'expired' ||
-              debtPaymentStatus === 'error'
-                ? 'garnet'
-                : 'surface'
-            }
-            accent="gold"
-            className={`rounded-3xl p-4 mb-4 ${
-              debtPaymentStatus === 'approved'
-                ? 'border-success/45'
-                : debtPaymentStatus === 'verifying' ||
-                    debtPaymentStatus === 'creating' ||
-                    debtPaymentStatus === 'pending'
-                  ? 'border-gold/45'
-                  : 'border-danger/45'
-            }`}
-          >
-            <View className="flex-row items-center">
-              {isDebtPaymentBusy ? (
-                <ActivityIndicator
-                  size="small"
-                  color={THEME_COLORS.gold}
-                  style={{ marginRight: 10 }}
-                />
-              ) : (
-                <Ionicons
-                  name={
-                    debtPaymentStatus === 'approved'
-                      ? 'checkmark-circle'
-                      : debtPaymentStatus === 'pending'
-                        ? 'time-outline'
-                        : 'alert-circle'
-                  }
-                  size={20}
-                  color={
-                    debtPaymentStatus === 'approved'
-                      ? THEME_COLORS.success
-                      : debtPaymentStatus === 'pending'
-                        ? THEME_COLORS.warning
-                        : THEME_COLORS.danger
-                  }
-                  style={{ marginRight: 10 }}
-                />
-              )}
-              <Text className="text-platinum font-montserrat-medium text-xs flex-1 leading-5">
-                {debtPaymentMessage}
-              </Text>
-              {!isDebtPaymentBusy && (
-                <TouchableOpacity
-                  onPress={resetDebtPaymentFeedback}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Cerrar aviso de pago"
-                  className="ml-2"
-                >
-                  <Ionicons name="close" size={16} color={THEME_COLORS.ash} />
-                </TouchableOpacity>
-              )}
-            </View>
-
-            {(debtPaymentStatus === 'pending' || debtPaymentStatus === 'error') && (
-              <TouchableOpacity
-                activeOpacity={0.75}
-                onPress={() => {
-                  void verifyCurrentPayment();
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="Verificar acreditación del pago ahora"
-                className="self-start mt-3 px-4 py-1.5 rounded-full bg-field border border-gold/40"
-              >
-                <Text className="text-gold font-montserrat-semibold text-xs">
-                  Verificar acreditación
-                </Text>
-              </TouchableOpacity>
-            )}
-          </MineralSurface>
-        )}
 
         {/* Hero Balance / Debt Card */}
         <MineralSurface
