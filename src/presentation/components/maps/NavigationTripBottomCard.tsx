@@ -33,10 +33,10 @@ export interface NavigationTripBottomCardProps {
 }
 
 /**
- * Tarjeta inferior blanca minimalista con bordes redondeados (estilo Uber):
- * - Tiempo y distancia restantes en vivo (`setOnRemainingTimeOrDistanceChanged` + `getCurrentTimeAndDistance`).
- * - Velocidad actual en km/h integrada en la misma tarjeta (sin elemento flotante).
- * - Estado del viaje, dirección y botón de acción principal.
+ * Tarjeta inferior blanca minimalista con bordes redondeados (estilo Uber + acento dorado TransferBlack):
+ * - Tiempo y distancia restantes GRANDES y centrados para lectura instantánea en ruta.
+ * - Velocidad en km/h integrada en la misma tarjeta (sin elemento flotante).
+ * - Botón principal dorado de TransferBlack al finalizar / avanzar fase.
  */
 export const NavigationTripBottomCard: React.FC<NavigationTripBottomCardProps> = ({
   remainingTimeAndDistance,
@@ -57,6 +57,7 @@ export const NavigationTripBottomCard: React.FC<NavigationTripBottomCardProps> =
   const durationText = formatNavigationDuration(remainingTimeAndDistance?.seconds);
   const distanceText = formatNavigationDistance(remainingTimeAndDistance?.meters);
   const speedKmh = formatSpeedKmh(speedMetersPerSecond);
+  const isGoldAction = primaryActionTone === 'emerald';
 
   return (
     <View
@@ -77,73 +78,74 @@ export const NavigationTripBottomCard: React.FC<NavigationTripBottomCardProps> =
         hitSlop={{ top: 10, bottom: 10, left: 40, right: 40 }}
         accessibilityRole="button"
         accessibilityLabel="Expandir detalles del viaje, chat y opciones"
-        className="items-center pb-2.5"
+        className="items-center pb-2"
       >
         <View className="w-10 h-1 rounded-full bg-black/15" />
       </TouchableOpacity>
 
-      {/* Fila 1: Tiempo + Distancia + Velocidad en km/h integrada */}
-      <View className="flex-row items-center justify-between mb-2">
-        <View className="flex-row items-baseline flex-1 mr-3">
+      {/* Fila superior: Velocidad integrada + Estado + Botón expandir */}
+      <View className="flex-row items-center justify-between mb-1">
+        <View className="px-2.5 py-1 rounded-full bg-[#F4F4F5] border border-black/10 flex-row items-baseline">
           <Text
-            className="text-[#0B0B0E] font-display text-[26px] leading-8 tracking-tight"
+            className="text-[#0B0B0E] font-montserrat-bold text-xs"
             style={{ fontVariant: ['tabular-nums'] }}
+          >
+            {speedKmh}
+          </Text>
+          <Text className="text-[#52525B] font-montserrat-medium text-[10px] ml-0.5">
+            km/h
+          </Text>
+        </View>
+
+        <Text className="text-[#71717A] font-montserrat-bold text-[10px] uppercase tracking-[1.2px]">
+          {statusLabel}
+        </Text>
+
+        <TouchableOpacity
+          onPress={onExpandPress}
+          activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityLabel="Ver más opciones del viaje"
+          className="w-9 h-9 rounded-full bg-[#F4F4F5] items-center justify-center"
+        >
+          <Ionicons name="chevron-up" size={18} color="#0B0B0E" />
+        </TouchableOpacity>
+      </View>
+
+      {/* Bloque central GRANDE: Tiempo + Distancia restantes centrados */}
+      <TouchableOpacity
+        onPress={onExpandPress}
+        activeOpacity={0.85}
+        className="items-center py-2 mb-3"
+      >
+        <View className="flex-row items-baseline justify-center">
+          <Text
+            className="text-[#0B0B0E] font-display text-[34px] leading-[40px] tracking-tight"
+            style={{ fontVariant: ['tabular-nums'] }}
+            numberOfLines={1}
           >
             {durationText}
           </Text>
           <Text
-            className="text-[#52525B] font-montserrat-semibold text-sm ml-2"
+            className="text-[#3F3F46] font-montserrat-bold text-lg ml-2.5"
             style={{ fontVariant: ['tabular-nums'] }}
+            numberOfLines={1}
           >
             · {distanceText}
           </Text>
         </View>
 
-        {/* Velocidad integrada en la tarjeta (sin flotar sobre el mapa) */}
-        <View className="flex-row items-center gap-2">
-          <View className="px-2.5 py-1 rounded-full bg-[#F4F4F5] border border-black/10 flex-row items-baseline">
-            <Text
-              className="text-[#0B0B0E] font-montserrat-bold text-xs"
-              style={{ fontVariant: ['tabular-nums'] }}
-            >
-              {speedKmh}
-            </Text>
-            <Text className="text-[#52525B] font-montserrat-medium text-[10px] ml-0.5">
-              km/h
-            </Text>
-          </View>
-
-          <TouchableOpacity
-            onPress={onExpandPress}
-            activeOpacity={0.75}
-            accessibilityRole="button"
-            accessibilityLabel="Ver más opciones del viaje"
-            className="w-9 h-9 rounded-full bg-[#F4F4F5] items-center justify-center"
-          >
-            <Ionicons name="chevron-up" size={18} color="#0B0B0E" />
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Fila 2: Estado del viaje + Dirección + Pasajero / Pago */}
-      <TouchableOpacity
-        onPress={onExpandPress}
-        activeOpacity={0.8}
-        className="mb-3.5"
-      >
-        <Text className="text-[#71717A] font-montserrat-bold text-[10px] uppercase tracking-[1.2px]">
-          {statusLabel}
-        </Text>
         <Text
           numberOfLines={1}
-          className="text-[#0B0B0E] font-montserrat-bold text-[15px] mt-0.5"
+          className="text-[#18181B] font-montserrat-semibold text-sm mt-1 text-center px-2"
         >
           {destinationAddress}
         </Text>
-        <View className="flex-row items-center justify-between mt-1">
+
+        <View className="flex-row items-center justify-center gap-2 mt-1.5">
           <Text
             numberOfLines={1}
-            className="text-[#52525B] font-montserrat text-xs flex-1 mr-2"
+            className="text-[#52525B] font-montserrat text-xs"
           >
             {passengerSummary}
           </Text>
@@ -163,14 +165,14 @@ export const NavigationTripBottomCard: React.FC<NavigationTripBottomCardProps> =
         </View>
       </TouchableOpacity>
 
-      {/* Fila 3: Navegador externo + Acción principal */}
+      {/* Fila de acción: Navegador externo + Botón dorado TransferBlack */}
       <View className="flex-row items-center gap-2.5">
         <Pressable
           onPress={onExternalGpsPress}
           accessibilityRole="button"
           accessibilityLabel="Abrir navegación externa en Google Maps o Waze"
           style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
-          className="w-12 h-12 rounded-2xl bg-[#F4F4F5] border border-black/10 items-center justify-center"
+          className="w-13 h-13 px-3.5 py-3.5 rounded-full bg-[#F4F4F5] border border-black/10 items-center justify-center"
         >
           <Ionicons name="navigate-outline" size={20} color="#0B0B0E" />
         </Pressable>
@@ -180,15 +182,28 @@ export const NavigationTripBottomCard: React.FC<NavigationTripBottomCardProps> =
           disabled={isActionLoading}
           accessibilityRole="button"
           accessibilityLabel={primaryActionLabel}
-          style={({ pressed }) => ({ opacity: pressed ? 0.88 : 1 })}
-          className={`flex-1 h-12 rounded-2xl items-center justify-center ${
-            primaryActionTone === 'emerald' ? 'bg-[#16A34A]' : 'bg-[#0B0B0E]'
+          style={({ pressed }) => ({
+            opacity: pressed ? 0.88 : 1,
+            shadowColor: isGoldAction ? '#B89438' : '#000000',
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: isGoldAction ? 0.35 : 0.2,
+            shadowRadius: 8,
+            elevation: 6,
+          })}
+          className={`flex-1 h-13 py-3.5 rounded-full items-center justify-center border ${
+            isGoldAction
+              ? 'bg-[#DFBE73] border-[#C9A44C]'
+              : 'bg-[#0B0B0E] border-[#0B0B0E]'
           }`}
         >
           {isActionLoading ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
+            <ActivityIndicator size="small" color={isGoldAction ? '#08080A' : '#FFFFFF'} />
           ) : (
-            <Text className="text-white font-montserrat-bold text-sm tracking-wide">
+            <Text
+              className={`font-montserrat-bold text-[14px] tracking-wide ${
+                isGoldAction ? 'text-[#08080A]' : 'text-white'
+              }`}
+            >
               {primaryActionLabel}
             </Text>
           )}
