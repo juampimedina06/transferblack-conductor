@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 
 import { socket } from '../../../core/socket/socket';
+import { authStorage } from '../../auth/store/authStorage';
 import {
   createDebtPaymentCheckout,
   getDebtPaymentStatus,
@@ -143,9 +145,33 @@ export function useDebtPaymentFlow(options?: {
     socket.on('driver:debt-unblocked', handleUnblocked);
     socket.on('wallet:updated', handleWalletUpdated);
 
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active' && activePaymentIdRef.current && !inFlightRef.current) {
+        const pendingId = activePaymentIdRef.current;
+        void (async () => {
+          try {
+            const [paymentRes, walletSummary] = await Promise.all([
+              getDebtPaymentStatus(pendingId),
+              useWalletStore.getState().fetchSummary(),
+            ]);
+            const walletCleared =
+              walletSummary !== null &&
+              !isDriverDebtBlocked(walletSummary) &&
+              getDriverDebtAmount(walletSummary) <= 0;
+            if (paymentRes.status === 'approved' || walletCleared) {
+              await handlePaymentApproved();
+            }
+          } catch {
+            // Ignorar error transitorio al volver a foco
+          }
+        })();
+      }
+    });
+
     return () => {
       socket.off('driver:debt-unblocked', handleUnblocked);
       socket.off('wallet:updated', handleWalletUpdated);
+      appStateSub.remove();
     };
   }, [handlePaymentApproved, uiStatus]);
 
@@ -341,6 +367,15 @@ export function useDebtPaymentFlow(options?: {
       activePaymentIdRef.current = checkout.debt_payment_id;
       setActiveDebtPaymentId(checkout.debt_payment_id);
 
+      // Si el conductor estaba offline o pausado por deuda, reconectamos el socket
+      // para recibir `driver:debt-unblocked` / `wallet:updated` en tiempo real.
+      if (!socket.connected) {
+        const token = await authStorage.getAccessToken();
+        if (token) {
+          socket.connect();
+        }
+      }
+
       const returnUrl = Linking.createURL('wallet');
       const browserResult = await WebBrowser.openAuthSessionAsync(
         checkout.checkout_url,
@@ -376,8 +411,9 @@ export function useDebtPaymentFlow(options?: {
         return;
       }
 
-      // Usuario cerró el navegador manualmente (cancel / dismiss): verificamos rápido por si completó el pago antes de cerrar
-      await pollPaymentStatus(checkout.debt_payment_id, 3, 'cancelled');
+      // Aunque el usuario haya cerrado el navegador manualmente (o la página puente no redirigió
+      // todavía al esquema de esta app), consultamos durante la ventana completa para captar el webhook.
+      await pollPaymentStatus(checkout.debt_payment_id, MAX_POLL_ATTEMPTS, 'pending');
     } catch (error) {
       inFlightRef.current = false;
       const msg =
