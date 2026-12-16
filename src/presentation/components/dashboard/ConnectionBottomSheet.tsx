@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getActiveDriverVehicleId } from '../../../core/driver/actions/driverStatus.actions';
 import { formatDrivingDuration } from '../../../core/driver/interface/drivingTime.interface';
 import { isComplianceBlockingOnline } from '../../../core/driver/utils/documentCompliance.utils';
+import { isDriverDebtBlocked } from '../../../core/wallet/utils/wallet.utils';
 import { driverOverlay } from '../../../core/overlay/driverOverlay';
 import { acceptTripOffer, driverArriving } from '../../../core/trip/actions/trip.actions';
 import { Trip } from '../../../core/trip/interface/trip.interface';
@@ -26,6 +27,7 @@ import { useLocationStore } from '../../maps/store/useLocationStore';
 import { useDriverSettingsStore } from '../../settings/store/useDriverSettingsStore';
 import { offerAlarmService } from '../../trip/services/offerAlarmService';
 import { useDriverTripStore } from '../../trip/store/useDriverTripStore';
+import { useWalletStore } from '../../wallet/store/useWalletStore';
 import { DocumentExpirationBlockModal } from '../compliance/DocumentExpirationBlockModal';
 import { TermsAcceptanceModal } from '../legal/TermsAcceptanceModal';
 import { TripOfferCard } from '../trip/TripOfferCard';
@@ -65,8 +67,11 @@ export const ConnectionBottomSheet = ({ isAvailable, onToggleAvailability, onHei
   const documents = useDriverStatusStore((state) => state.documents);
   const drivingTime = useDrivingTimeStore((state) => state.status);
   const hasAcceptedCurrentTerms = useLegalStore((state) => state.hasAcceptedCurrentTerms);
+  const walletSummary = useWalletStore((state) => state.summary);
+  const openDebtBlockModal = useWalletStore((state) => state.openDebtBlockModal);
 
   const isComplianceBlocked = isComplianceBlockingOnline(compliance, documents);
+  const isDebtBlocked = isDriverDebtBlocked(walletSummary);
 
   const [isDocBlockModalVisible, setIsDocBlockModalVisible] = useState(false);
   const [isTermsModalVisible, setIsTermsModalVisible] = useState(false);
@@ -372,9 +377,11 @@ export const ConnectionBottomSheet = ({ isAvailable, onToggleAvailability, onHei
                   ? isSuspended
                     ? 'Pausa temporal por cancelaciones'
                     : 'Buscando solicitudes cerca tuyo'
-                  : isRestLocked
-                    ? 'Descanso obligatorio en curso'
-                    : 'Conectate para recibir viajes'}
+                  : isDebtBlocked
+                    ? 'Cuenta pausada por deuda pendiente'
+                    : isRestLocked
+                      ? 'Descanso obligatorio en curso'
+                      : 'Conectate para recibir viajes'}
               </Text>
             </View>
 
@@ -388,6 +395,11 @@ export const ConnectionBottomSheet = ({ isAvailable, onToggleAvailability, onHei
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               onPress={() => {
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                if (!isAvailable && isDebtBlocked) {
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+                  openDebtBlockModal();
+                  return;
+                }
                 if (!isAvailable && isRestLocked) {
                   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
                   Alert.alert(
@@ -419,22 +431,30 @@ export const ConnectionBottomSheet = ({ isAvailable, onToggleAvailability, onHei
               className={`h-12 px-6 rounded-full items-center justify-center relative overflow-hidden ${
                 isAvailable
                   ? 'bg-field border border-danger/50'
-                  : isRestLocked
-                    ? 'bg-field border border-gold/45'
-                    : 'bg-gold'
+                  : isDebtBlocked
+                    ? 'bg-danger-surface border border-danger/50'
+                    : isRestLocked
+                      ? 'bg-field border border-gold/45'
+                      : 'bg-gold'
               }`}
             >
-              {!isAvailable && !isRestLocked && <VisualGradient tone="electrum" />}
+              {!isAvailable && !isRestLocked && !isDebtBlocked && <VisualGradient tone="electrum" />}
               <Text
                 className={`font-montserrat-bold text-sm ${
-                  isAvailable
+                  isAvailable || isDebtBlocked
                     ? 'text-danger'
                     : isRestLocked
                       ? 'text-gold'
                       : 'text-obsidian'
                 }`}
               >
-                {isAvailable ? 'Desconectar' : isRestLocked ? 'Descanso' : 'Conectar'}
+                {isAvailable
+                  ? 'Desconectar'
+                  : isDebtBlocked
+                    ? 'Pausada'
+                    : isRestLocked
+                      ? 'Descanso'
+                      : 'Conectar'}
               </Text>
             </TouchableOpacity>
           </View>

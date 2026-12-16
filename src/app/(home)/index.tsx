@@ -29,6 +29,12 @@ import { ActiveTripOverlay } from '../../presentation/components/trip/ActiveTrip
 import { TripReceiptModal } from '../../presentation/components/trip/TripReceiptModal';
 import { SosConfirmationModal } from '../../presentation/components/safety/SosConfirmationModal';
 import { useWalletStore } from '../../presentation/wallet/store/useWalletStore';
+import {
+  isDriverDebtBlocked,
+  isDriverDebtWarningActive,
+} from '../../core/wallet/utils/wallet.utils';
+import { DebtBlockModal } from '../../presentation/components/wallet/DebtBlockModal';
+import { DebtWarningBanner } from '../../presentation/components/wallet/DebtWarningBanner';
 import { useActivityFeedStore } from '../../presentation/notifications/store/useActivityFeedStore';
 import { pushNotificationService } from '../../core/push/services/pushNotificationService';
 import { DispatchSuspensionBanner } from '../../presentation/components/dashboard/DispatchSuspensionBanner';
@@ -104,7 +110,15 @@ export default function DriverDashboardScreen() {
 
   const { location, errorMsg } = useDriverLocation(isAvailable || hasActiveTrip || hasActivePeerAlert);
   const { stats, refetch: refetchStats } = useDashboardStats(isAvailable);
-  const { summary, fetchSummary } = useWalletStore();
+  const {
+    summary,
+    fetchSummary,
+    isDebtBlockModalVisible,
+    openDebtBlockModal,
+    closeDebtBlockModal,
+  } = useWalletStore();
+  const isDebtBlocked = isDriverDebtBlocked(summary);
+  const isDebtWarning = isDriverDebtWarningActive(summary);
   const activityUnreadCount = useActivityFeedStore((state) => state.unreadCount);
   const hydrateActivity = useActivityFeedStore((state) => state.hydrate);
   const syncActivity = useActivityFeedStore((state) => state.syncFromBackend);
@@ -231,8 +245,31 @@ export default function DriverDashboardScreen() {
   };
 
   const toggleAvailability = (value: boolean) => {
+    if (value && isDriverDebtBlocked(useWalletStore.getState().summary)) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      openDebtBlockModal();
+      return;
+    }
+
     setIsAvailable(value);
-    void updateDriverAvailability(value ? 'online' : 'offline').catch(() => {});
+    void updateDriverAvailability(value ? 'online' : 'offline').catch((err: unknown) => {
+      if (!value) return;
+      const responseData = (err as { response?: { status?: number; data?: { error?: { code?: string; message?: string } } } })?.response;
+      const errCode = responseData?.data?.error?.code ?? '';
+      const errMsg = responseData?.data?.error?.message ?? '';
+      if (
+        responseData?.status === 403 ||
+        errCode.includes('DEBT') ||
+        errMsg.toLowerCase().includes('deuda')
+      ) {
+        setIsAvailable(false);
+        void fetchSummary().then((freshSummary) => {
+          if (isDriverDebtBlocked(freshSummary)) {
+            openDebtBlockModal(errMsg || null);
+          }
+        });
+      }
+    });
 
     if (value) {
       void requestBackgroundLocationPermission()
@@ -335,8 +372,26 @@ export default function DriverDashboardScreen() {
         {/* Banner de renovación de documentación próxima a vencer (15 días) */}
         <ComplianceRenewalBanner />
 
-        {/* Warning Banner */}
-        {summary?.is_cash_restricted && parseFloat(summary.balance || '0') < 0 && (
+        {/* Banner preventivo de deuda (80%) o pausa operativa por deuda */}
+        {(isDebtBlocked || isDebtWarning) && (
+          <DebtWarningBanner
+            summary={summary}
+            className="w-full px-4 mb-2 z-50"
+            onPressRegularize={() => {
+              if (isDebtBlocked) {
+                openDebtBlockModal();
+              } else {
+                safePush('/(home)/wallet' as Href);
+              }
+            }}
+          />
+        )}
+
+        {/* Warning Banner (efectivo restringido sin banner de deuda activo) */}
+        {!isDebtBlocked &&
+          !isDebtWarning &&
+          summary?.is_cash_restricted &&
+          parseFloat(summary.balance || '0') < 0 && (
           <TouchableOpacity 
             activeOpacity={0.9}
             onPress={() => safePush('/(home)/wallet' as Href)}
@@ -580,6 +635,12 @@ export default function DriverDashboardScreen() {
           visible={activeTrip.status === 'completed'}
         />
       )}
+
+      {/* Modal bloqueante por deuda acumulada */}
+      <DebtBlockModal
+        visible={isDebtBlockModalVisible && !hasActiveTrip}
+        onClose={closeDebtBlockModal}
+      />
     </View>
   );
 }

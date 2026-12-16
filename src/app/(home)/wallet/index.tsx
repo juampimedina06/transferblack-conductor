@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   RefreshControl,
   ScrollView,
@@ -15,7 +16,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { THEME_COLORS } from '../../../core/constants/theme';
 import {
   MIN_IMMEDIATE_PAYOUT_AMOUNT,
+  getDriverDebtAmount,
+  getDriverDebtLimit,
   getNormalizedPayoutStatusMeta,
+  isDriverDebtBlocked,
   parseMoneySafe,
 } from '../../../core/wallet/utils/wallet.utils';
 import { Button } from '../../../presentation/components/ui/Button';
@@ -24,7 +28,9 @@ import { MetallicDivider } from '../../../presentation/components/ui/MetallicDiv
 import { MineralSurface } from '../../../presentation/components/ui/MineralSurface';
 import { SkeletonBox } from '../../../presentation/components/ui/SkeletonBox';
 import { StatusPill, type StatusPillVariant } from '../../../presentation/components/ui/StatusPill';
+import { DebtWarningBanner } from '../../../presentation/components/wallet/DebtWarningBanner';
 import { PayoutModal } from '../../../presentation/components/wallet/PayoutModal';
+import { useDebtPaymentFlow } from '../../../presentation/wallet/hooks/useDebtPaymentFlow';
 import { useWalletStore } from '../../../presentation/wallet/store/useWalletStore';
 
 const formatArs = (value: number): string => {
@@ -128,6 +134,15 @@ export default function WalletScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeFilter, setActiveFilter] = useState<TransactionFilter>('all');
 
+  const {
+    uiStatus: debtPaymentStatus,
+    feedbackMessage: debtPaymentMessage,
+    isBusy: isDebtPaymentBusy,
+    startDebtPayment,
+    verifyCurrentPayment,
+    resetFeedback: resetDebtPaymentFeedback,
+  } = useDebtPaymentFlow();
+
   useEffect(() => {
     fetchSummary();
     fetchTransactions();
@@ -182,12 +197,13 @@ export default function WalletScreen() {
   }
 
   const isRestricted = summary?.is_cash_restricted;
+  const isDebtBlocked = isDriverDebtBlocked(summary);
   const balance = parseMoneySafe(summary?.balance);
   const availableBalance = parseMoneySafe(summary?.available_balance);
-  const debtLimit = summary?.debt_limit ? parseMoneySafe(summary.debt_limit) : 50000;
+  const debtLimit = getDriverDebtLimit(summary) || 50000;
   const hasPendingPayout = !!summary?.pending_payout;
-  const hasDebt = balance < 0 || Boolean(isRestricted);
-  const pendingDebtAmount = balance < 0 ? Math.abs(balance) : 0;
+  const pendingDebtAmount = getDriverDebtAmount(summary);
+  const hasDebt = pendingDebtAmount > 0 || isDebtBlocked || Boolean(isRestricted);
   const canWithdraw = availableBalance > MIN_IMMEDIATE_PAYOUT_AMOUNT && !hasPendingPayout;
 
   const pendingPayoutMeta = summary?.pending_payout
@@ -281,6 +297,98 @@ export default function WalletScreen() {
           </MineralSurface>
         )}
 
+        {/* Banner preventivo (80%) o pausa operativa por deuda */}
+        <DebtWarningBanner
+          summary={summary}
+          className="mb-4"
+          onPressRegularize={() => {
+            void startDebtPayment();
+          }}
+        />
+
+        {/* Estado en vivo del pago de deuda (Mercado Pago) */}
+        {debtPaymentMessage && (
+          <MineralSurface
+            tone={
+              debtPaymentStatus === 'rejected' ||
+              debtPaymentStatus === 'cancelled' ||
+              debtPaymentStatus === 'expired' ||
+              debtPaymentStatus === 'error'
+                ? 'garnet'
+                : 'surface'
+            }
+            accent="gold"
+            className={`rounded-3xl p-4 mb-4 ${
+              debtPaymentStatus === 'approved'
+                ? 'border-success/45'
+                : debtPaymentStatus === 'verifying' ||
+                    debtPaymentStatus === 'creating' ||
+                    debtPaymentStatus === 'pending'
+                  ? 'border-gold/45'
+                  : 'border-danger/45'
+            }`}
+          >
+            <View className="flex-row items-center">
+              {isDebtPaymentBusy ? (
+                <ActivityIndicator
+                  size="small"
+                  color={THEME_COLORS.gold}
+                  style={{ marginRight: 10 }}
+                />
+              ) : (
+                <Ionicons
+                  name={
+                    debtPaymentStatus === 'approved'
+                      ? 'checkmark-circle'
+                      : debtPaymentStatus === 'pending'
+                        ? 'time-outline'
+                        : 'alert-circle'
+                  }
+                  size={20}
+                  color={
+                    debtPaymentStatus === 'approved'
+                      ? THEME_COLORS.success
+                      : debtPaymentStatus === 'pending'
+                        ? THEME_COLORS.warning
+                        : THEME_COLORS.danger
+                  }
+                  style={{ marginRight: 10 }}
+                />
+              )}
+              <Text className="text-platinum font-montserrat-medium text-xs flex-1 leading-5">
+                {debtPaymentMessage}
+              </Text>
+              {!isDebtPaymentBusy && (
+                <TouchableOpacity
+                  onPress={resetDebtPaymentFeedback}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Cerrar aviso de pago"
+                  className="ml-2"
+                >
+                  <Ionicons name="close" size={16} color={THEME_COLORS.ash} />
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {(debtPaymentStatus === 'pending' || debtPaymentStatus === 'error') && (
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => {
+                  void verifyCurrentPayment();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Verificar acreditación del pago ahora"
+                className="self-start mt-3 px-4 py-1.5 rounded-full bg-field border border-gold/40"
+              >
+                <Text className="text-gold font-montserrat-semibold text-xs">
+                  Verificar acreditación
+                </Text>
+              </TouchableOpacity>
+            )}
+          </MineralSurface>
+        )}
+
         {/* Hero Balance / Debt Card */}
         <MineralSurface
           tone={hasDebt ? 'garnet' : 'benefit'}
@@ -299,8 +407,22 @@ export default function WalletScreen() {
             </Text>
 
             <StatusPill
-              label={hasDebt ? (isRestricted ? 'BLOQUEANTE' : 'PENDIENTE') : 'AL DÍA'}
-              variant={hasDebt ? (isRestricted ? 'garnet' : 'amber') : 'emerald'}
+              label={
+                isDebtBlocked
+                  ? 'PAUSADA'
+                  : hasDebt
+                    ? isRestricted
+                      ? 'BLOQUEANTE'
+                      : 'PENDIENTE'
+                    : 'AL DÍA'
+              }
+              variant={
+                isDebtBlocked || isRestricted
+                  ? 'garnet'
+                  : hasDebt
+                    ? 'amber'
+                    : 'emerald'
+              }
             />
           </View>
 
@@ -318,10 +440,12 @@ export default function WalletScreen() {
             style={{ fontVariant: ['tabular-nums'] }}
           >
             {hasDebt
-              ? `Comisiones de ${summary?.completedTripsToday ?? 0} viajes en efectivo. ${
-                  isRestricted
-                    ? 'Mientras tengas deuda no vas a recibir ofertas.'
-                    : 'Se compensan con tus próximos viajes digitales o en oficina.'
+              ? `Comisiones de viajes en efectivo. ${
+                  isDebtBlocked
+                    ? 'Tu cuenta está pausada por superar el límite. Regularizá con Mercado Pago para volver a conectarte.'
+                    : isRestricted
+                      ? 'Mientras tengas deuda no vas a recibir ofertas en efectivo.'
+                      : 'Podés regularizarla al instante con Mercado Pago o compensarla con viajes digitales.'
                 }`
               : `Saldo total contable ${formatArs(balance)} · Límite operativo ${formatArs(debtLimit)}.`}
           </Text>
@@ -713,24 +837,29 @@ export default function WalletScreen() {
 
       {/* Bottom Action Dock */}
       <View className="px-5 pt-3 pb-4 bg-obsidian border-t border-charcoal/60 gap-3">
-        {hasPendingPayout ? (
+        {pendingDebtAmount > 0 ? (
+          <Button
+            label={
+              debtPaymentStatus === 'creating'
+                ? 'Abriendo Mercado Pago...'
+                : debtPaymentStatus === 'verifying'
+                  ? 'Verificando acreditación...'
+                  : 'Regularizar Deuda'
+            }
+            variant="primary"
+            isLoading={isDebtPaymentBusy}
+            disabled={isDebtPaymentBusy}
+            accessibilityLabel="Regularizar Deuda con Mercado Pago"
+            onPress={() => {
+              void startDebtPayment();
+            }}
+          />
+        ) : hasPendingPayout ? (
           <View className="w-full rounded-full py-3.5 px-5 bg-surface border border-charcoal items-center justify-center">
             <Text className="text-ash font-montserrat-semibold text-sm">
               Solicitud de retiro en curso
             </Text>
           </View>
-        ) : hasDebt ? (
-          <Button
-            label="Saldar deuda"
-            onPress={() => {
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              Alert.alert(
-                'Saldar deuda',
-                'Para regularizar tu saldo pendiente podés acercarte a nuestras oficinas o compensarlo automáticamente completando viajes con pago digital.',
-                [{ text: 'Entendido' }]
-              );
-            }}
-          />
         ) : (
           <Button
             label={

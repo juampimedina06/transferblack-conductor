@@ -2,6 +2,8 @@ import { isAxiosError } from 'axios';
 import { transferApi } from '../../api/transferApi';
 import { parseMoneySafe } from '../utils/wallet.utils';
 import type {
+  DriverDebtPaymentCheckoutResponse,
+  DriverDebtPaymentStatusResponse,
   DriverPayoutMethod,
   DriverWalletSummary,
   PayoutRequestItem,
@@ -125,5 +127,62 @@ export const getWalletTransactions = async (
       throw new Error(error.response.data.error.message || 'Error al obtener los movimientos');
     }
     throw new Error('Error al consultar los movimientos de la billetera');
+  }
+};
+
+export const createDebtPaymentCheckout = async (
+  idempotencyKey: string,
+  amount?: string
+): Promise<DriverDebtPaymentCheckoutResponse> => {
+  try {
+    const body = amount ? { amount } : {};
+    const response = await transferApi.post<{ data: DriverDebtPaymentCheckoutResponse }>(
+      '/driver/wallet/debt-payment',
+      body,
+      {
+        headers: {
+          'Idempotency-Key': idempotencyKey,
+        },
+      }
+    );
+    return response.data.data;
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.data?.error) {
+      const code = error.response.data.error.code;
+      const message = error.response.data.error.message;
+      if (code === 'PAYMENT_PROVIDER_UNAVAILABLE') {
+        throw new Error(
+          'Mercado Pago no está disponible en este momento. Intentá nuevamente en unos minutos.'
+        );
+      }
+      if (code === 'DRIVER_DEBT_PAYMENT_IN_PROGRESS') {
+        throw new Error(
+          'Ya tenés un intento de pago en curso. Esperá unos segundos y volvé a intentar.'
+        );
+      }
+      if (code === 'NO_DEBT_TO_SETTLE' || code === 'INVALID_SETTLEMENT_AMOUNT') {
+        throw new Error(message || 'No tenés deuda pendiente para regularizar.');
+      }
+      throw new Error(message || 'No se pudo iniciar el pago con Mercado Pago. Reintentá.');
+    }
+    throw new Error('No pudimos conectarnos para generar el link de pago. Revisá tu conexión.');
+  }
+};
+
+export const getDebtPaymentStatus = async (
+  debtPaymentId: string
+): Promise<DriverDebtPaymentStatusResponse> => {
+  try {
+    const response = await transferApi.get<{ data: DriverDebtPaymentStatusResponse }>(
+      `/driver/wallet/debt-payment/${debtPaymentId}`
+    );
+    return response.data.data;
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.data?.error) {
+      throw new Error(
+        error.response.data.error.message || 'No se pudo verificar el estado del pago.'
+      );
+    }
+    throw new Error('No se pudo verificar la acreditación del pago. Revisá tu conexión.');
   }
 };

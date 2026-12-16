@@ -11,7 +11,9 @@ import { pushDeviceStorage } from '@/infrastructure/storage/pushDeviceStorage';
 import { ensureDefaultNotificationChannels } from '@/core/notifications/notification-channel';
 import { useAuthStore } from '@/presentation/auth/store/useAuthStore';
 import { useActivityFeedStore } from '@/presentation/notifications/store/useActivityFeedStore';
+import { useDriverTripStore } from '@/presentation/trip/store/useDriverTripStore';
 import { DRIVER_VEHICLES_QUERY_KEY } from '@/presentation/vehicle/hooks/useDriverVehicles';
+import { useWalletStore } from '@/presentation/wallet/store/useWalletStore';
 
 // En Expo SDK 53+, Android eliminó el soporte de push remotas en Expo Go.
 // Importar estáticamente expo-notifications en Expo Go Android lanza un error irrecuperable.
@@ -323,8 +325,35 @@ export function usePushNotifications(
         rawType === 'scheduled_trip_reminder'
       ) {
         targetRoute = '/(home)/scheduled-trips';
-      } else if (rawType === 'payment_credited' || rawType === 'payout_completed') {
+      } else if (
+        rawType === 'payment_credited' ||
+        rawType === 'payout_completed' ||
+        rawType === 'driver_debt_warning'
+      ) {
+        void useWalletStore.getState().fetchSummary();
         targetRoute = '/(home)/wallet';
+      } else if (rawType === 'driver_debt_blocked') {
+        const activeTrip = useDriverTripStore.getState().activeTrip;
+        const isTripLive =
+          Boolean(activeTrip) &&
+          activeTrip?.status !== 'completed' &&
+          activeTrip?.status !== 'cancelled';
+        const walletStore = useWalletStore.getState();
+        walletStore.applyDebtBlockedEvent(
+          {
+            debtAmount: typeof data.debtAmount === 'string' ? data.debtAmount : undefined,
+            debtLimit: typeof data.debtLimit === 'string' ? data.debtLimit : undefined,
+          },
+          { openModal: !isTripLive }
+        );
+        void walletStore.fetchSummary();
+        targetRoute = '/(home)';
+      } else if (rawType === 'driver_debt_unblocked') {
+        const walletStore = useWalletStore.getState();
+        walletStore.applyDebtUnblockedEvent();
+        void walletStore.fetchSummary();
+        void walletStore.fetchTransactions();
+        targetRoute = '/(home)';
       } else if (
         rawType === 'vehicle_change_approved' ||
         rawType === 'vehicle_change_rejected'
@@ -382,6 +411,32 @@ export function usePushNotifications(
       ) {
         void queryClient.invalidateQueries({ queryKey: ['driver', 'me'] });
         void queryClient.invalidateQueries({ queryKey: DRIVER_VEHICLES_QUERY_KEY });
+      }
+      if (rawType === 'driver_debt_blocked') {
+        const tripState = useDriverTripStore.getState();
+        const isTripLive =
+          Boolean(tripState.activeTrip) &&
+          tripState.activeTrip?.status !== 'completed' &&
+          tripState.activeTrip?.status !== 'cancelled';
+        if (!isTripLive) {
+          tripState.setIsAvailable(false);
+        }
+        const walletStore = useWalletStore.getState();
+        walletStore.applyDebtBlockedEvent(
+          {
+            debtAmount: typeof rawData?.debtAmount === 'string' ? rawData.debtAmount : undefined,
+            debtLimit: typeof rawData?.debtLimit === 'string' ? rawData.debtLimit : undefined,
+          },
+          { openModal: !isTripLive }
+        );
+        void walletStore.fetchSummary();
+      } else if (rawType === 'driver_debt_unblocked') {
+        const walletStore = useWalletStore.getState();
+        walletStore.applyDebtUnblockedEvent();
+        void walletStore.fetchSummary();
+        void walletStore.fetchTransactions();
+      } else if (rawType === 'driver_debt_warning') {
+        void useWalletStore.getState().fetchSummary();
       }
       if (
         rawType &&

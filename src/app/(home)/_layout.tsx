@@ -120,14 +120,19 @@ export default function HomeLayout() {
         useAuthStore.getState().updateUser(response.data);
 
         let hasDriverRole = Boolean(profile.roles?.includes('driver'));
-        let isApproved = profile.approvalStatus === 'approved';
+        let isApproved =
+          profile.approvalStatus === 'approved' ||
+          profile.approvalStatus === 'suspended_debt';
         let hasScheduledMeeting = false;
 
         if (hasDriverRole) {
           try {
             const driverResponse = await transferApi.get('/driver/me');
             const driverProfile = driverResponse.data?.data?.driverProfile;
-            if (driverProfile?.approvalStatus === 'approved') {
+            if (
+              driverProfile?.approvalStatus === 'approved' ||
+              driverProfile?.approvalStatus === 'suspended_debt'
+            ) {
               isApproved = true;
             } else if (
               driverProfile?.approvalStatus === 'pending' ||
@@ -180,7 +185,8 @@ export default function HomeLayout() {
           | null;
         if (
           currentUser?.id === user.id &&
-          currentUser.approvalStatus === 'approved' &&
+          (currentUser.approvalStatus === 'approved' ||
+            currentUser.approvalStatus === 'suspended_debt') &&
           currentUser.roles?.includes('driver')
         ) {
           setCheckError(false);

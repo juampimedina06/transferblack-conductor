@@ -9,6 +9,8 @@ import {
   savePayoutMethod,
 } from '../../../core/wallet/actions/wallet.actions';
 import type {
+  DriverDebtBlockedSocketPayload,
+  DriverDebtUnblockedSocketPayload,
   DriverPayoutMethod,
   DriverWalletSummary,
   Pagination,
@@ -37,7 +39,10 @@ interface WalletState {
   payoutMethodError: string | null;
   payoutsError: string | null;
 
-  fetchSummary: () => Promise<void>;
+  isDebtBlockModalVisible: boolean;
+  debtBlockReason: string | null;
+
+  fetchSummary: () => Promise<DriverWalletSummary | null>;
   fetchTransactions: () => Promise<void>;
   fetchPayoutMethod: () => Promise<DriverPayoutMethod | null>;
   savePayoutMethod: (payload: SavePayoutMethodPayload) => Promise<DriverPayoutMethod>;
@@ -47,6 +52,13 @@ interface WalletState {
     type?: PayoutType,
     idempotencyKey?: string
   ) => Promise<PayoutRequestItem>;
+  openDebtBlockModal: (reason?: string | null) => void;
+  closeDebtBlockModal: () => void;
+  applyDebtBlockedEvent: (
+    payload: Partial<DriverDebtBlockedSocketPayload>,
+    options?: { openModal?: boolean }
+  ) => void;
+  applyDebtUnblockedEvent: (payload?: Partial<DriverDebtUnblockedSocketPayload>) => void;
   clearWallet: () => void;
 }
 
@@ -69,17 +81,27 @@ export const useWalletStore = create<WalletState>((set, get) => ({
   payoutMethodError: null,
   payoutsError: null,
 
+  isDebtBlockModalVisible: false,
+  debtBlockReason: null,
+
   fetchSummary: async () => {
     set({ isLoading: true, error: null });
     try {
       const summary = await getWalletSummary();
-      set({ summary, isLoading: false });
+      set((state) => ({
+        summary,
+        isLoading: false,
+        isDebtBlockModalVisible: summary.is_debt_blocked ? state.isDebtBlockModalVisible : false,
+        debtBlockReason: summary.is_debt_blocked ? state.debtBlockReason : null,
+      }));
       void queryClient.invalidateQueries({ queryKey: ['driver', 'dashboard-stats'] });
+      return summary;
     } catch (error) {
       set({
         error: error instanceof Error ? error.message : 'Error al obtener datos de la billetera',
         isLoading: false,
       });
+      return null;
     }
   },
 
@@ -188,6 +210,63 @@ export const useWalletStore = create<WalletState>((set, get) => ({
     }
   },
 
+  openDebtBlockModal: (reason?: string | null) => {
+    set((state) => ({
+      isDebtBlockModalVisible: true,
+      debtBlockReason: reason !== undefined ? reason : state.debtBlockReason,
+    }));
+  },
+
+  closeDebtBlockModal: () => {
+    set({ isDebtBlockModalVisible: false });
+  },
+
+  applyDebtBlockedEvent: (
+    payload: Partial<DriverDebtBlockedSocketPayload>,
+    options?: { openModal?: boolean }
+  ) => {
+    set((state) => {
+      const nextSummary = state.summary
+        ? {
+            ...state.summary,
+            is_debt_blocked: true,
+            can_accept_trips: false,
+            ...(payload.debtAmount !== undefined ? { debt_amount: payload.debtAmount } : {}),
+            ...(payload.debtLimit !== undefined ? { debt_limit: payload.debtLimit } : {}),
+            ...(payload.blockedAt !== undefined ? { debt_blocked_at: payload.blockedAt } : {}),
+          }
+        : state.summary;
+
+      return {
+        summary: nextSummary,
+        debtBlockReason: payload.reason ?? state.debtBlockReason,
+        isDebtBlockModalVisible:
+          options?.openModal !== undefined ? options.openModal : state.isDebtBlockModalVisible,
+      };
+    });
+  },
+
+  applyDebtUnblockedEvent: (payload?: Partial<DriverDebtUnblockedSocketPayload>) => {
+    set((state) => {
+      const nextSummary = state.summary
+        ? {
+            ...state.summary,
+            is_debt_blocked: false,
+            debt_blocked_at: null,
+            can_accept_trips: true,
+            is_cash_restricted: false,
+            ...(payload?.newDebt !== undefined ? { debt_amount: payload.newDebt } : {}),
+          }
+        : state.summary;
+
+      return {
+        summary: nextSummary,
+        isDebtBlockModalVisible: false,
+        debtBlockReason: null,
+      };
+    });
+  },
+
   clearWallet: () => {
     set({
       summary: null,
@@ -205,6 +284,8 @@ export const useWalletStore = create<WalletState>((set, get) => ({
       isLoadingPayouts: false,
       isSubmittingPayout: false,
       isSavingPayoutMethod: false,
+      isDebtBlockModalVisible: false,
+      debtBlockReason: null,
     });
   },
 }));

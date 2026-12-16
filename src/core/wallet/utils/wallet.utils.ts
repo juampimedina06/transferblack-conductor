@@ -1,4 +1,7 @@
-import type { PayoutRequestStatus } from '../interface/wallet.interface';
+import type {
+  DriverWalletSummary,
+  PayoutRequestStatus,
+} from '../interface/wallet.interface';
 
 export const IMMEDIATE_PAYOUT_FEE = 500;
 export const MIN_IMMEDIATE_PAYOUT_AMOUNT = 500;
@@ -128,5 +131,116 @@ export const getNormalizedPayoutStatusMeta = (status: PayoutRequestStatus): Payo
         iconName: 'ellipse-outline',
         isFailed: false,
       };
+  }
+};
+
+/**
+ * Devuelve el monto de deuda actual del conductor (siempre >= 0).
+ */
+export const getDriverDebtAmount = (summary: DriverWalletSummary | null | undefined): number => {
+  if (!summary) return 0;
+  if (summary.debt_amount !== undefined) {
+    return Math.max(0, parseMoneySafe(summary.debt_amount));
+  }
+  const balance = parseMoneySafe(summary.balance);
+  return balance < 0 ? Math.abs(balance) : 0;
+};
+
+/**
+ * Devuelve el límite máximo de deuda configurado por plataforma.
+ */
+export const getDriverDebtLimit = (summary: DriverWalletSummary | null | undefined): number => {
+  if (!summary?.debt_limit) return 0;
+  return Math.max(0, parseMoneySafe(summary.debt_limit));
+};
+
+/**
+ * Devuelve el umbral preventivo (por defecto 80% del límite si no viene explícito).
+ */
+export const getDriverDebtWarningThreshold = (
+  summary: DriverWalletSummary | null | undefined
+): number => {
+  if (!summary) return 0;
+  if (summary.debt_warning_threshold !== undefined) {
+    return Math.max(0, parseMoneySafe(summary.debt_warning_threshold));
+  }
+  const limit = getDriverDebtLimit(summary);
+  return limit > 0 ? Number((limit * 0.8).toFixed(2)) : 0;
+};
+
+/**
+ * Indica si la cuenta está pausada operativamente por superar el límite de deuda.
+ */
+export const isDriverDebtBlocked = (summary: DriverWalletSummary | null | undefined): boolean => {
+  if (!summary) return false;
+  return Boolean(summary.is_debt_blocked);
+};
+
+/**
+ * Indica si corresponde mostrar la alerta preventiva (deuda >= umbral preventivo, sin bloqueo activo).
+ */
+export const isDriverDebtWarningActive = (
+  summary: DriverWalletSummary | null | undefined
+): boolean => {
+  if (!summary || isDriverDebtBlocked(summary)) return false;
+  const debt = getDriverDebtAmount(summary);
+  const threshold = getDriverDebtWarningThreshold(summary);
+  return debt > 0 && threshold > 0 && toCents(debt) >= toCents(threshold);
+};
+
+/**
+ * Calcula el porcentaje de uso del límite de deuda (0 a 100).
+ */
+export const getDriverDebtUsagePercent = (
+  summary: DriverWalletSummary | null | undefined
+): number => {
+  const debt = getDriverDebtAmount(summary);
+  const limit = getDriverDebtLimit(summary);
+  if (debt <= 0 || limit <= 0) return 0;
+  return Math.min(100, Math.round((debt / limit) * 100));
+};
+
+export type MercadoPagoReturnStatus =
+  | 'approved'
+  | 'pending'
+  | 'rejected'
+  | 'cancelled'
+  | 'unknown';
+
+/**
+ * Interpreta los query params que Mercado Pago agrega al volver a la app por deep link.
+ */
+export const parseMercadoPagoReturnStatus = (
+  url: string | null | undefined
+): MercadoPagoReturnStatus => {
+  if (!url) return 'unknown';
+  try {
+    const parsed = new URL(url);
+    const rawStatus = (
+      parsed.searchParams.get('collection_status') ||
+      parsed.searchParams.get('status') ||
+      ''
+    )
+      .trim()
+      .toLowerCase();
+
+    if (rawStatus === 'approved' || rawStatus === 'success') return 'approved';
+    if (
+      rawStatus === 'pending' ||
+      rawStatus === 'in_process' ||
+      rawStatus === 'in_mediation' ||
+      rawStatus === 'authorized'
+    ) {
+      return 'pending';
+    }
+    if (rawStatus === 'rejected' || rawStatus === 'failure' || rawStatus === 'failed') {
+      return 'rejected';
+    }
+    if (rawStatus === 'cancelled' || rawStatus === 'canceled' || rawStatus === 'null') {
+      return 'cancelled';
+    }
+    return 'unknown';
+  } catch {
+    return 'unknown';
   }
 };

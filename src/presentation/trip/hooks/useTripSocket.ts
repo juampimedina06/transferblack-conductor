@@ -16,6 +16,11 @@ import { driverOverlay } from '../../../core/overlay/driverOverlay';
 import { TRIP_OFFERS_CHANNEL_ID } from '../../../core/push/services/pushNotificationService';
 import { useLocationStore } from '../../maps/store/useLocationStore';
 import { useDriverSettingsStore } from '../../settings/store/useDriverSettingsStore';
+import { useWalletStore } from '../../wallet/store/useWalletStore';
+import type {
+  DriverDebtBlockedSocketPayload,
+  DriverDebtUnblockedSocketPayload,
+} from '../../../core/wallet/interface/wallet.interface';
 
 const isExpoGoOnAndroid =
   Platform.OS === 'android' && Constants.appOwnership === AppOwnership.Expo;
@@ -159,12 +164,54 @@ export const useTripSocket = () => {
       });
     };
 
+    const handleDebtBlocked = (payload: DriverDebtBlockedSocketPayload) => {
+      const tripState = useDriverTripStore.getState();
+      const isTripLive =
+        Boolean(tripState.activeTrip) &&
+        tripState.activeTrip?.status !== 'completed' &&
+        tripState.activeTrip?.status !== 'cancelled';
+
+      if (!isTripLive) {
+        tripState.setIsAvailable(false);
+        void offerAlarmService.stop();
+        void driverOverlay.hideOfferOverlay();
+        void driverOverlay.hideFloatingBubble();
+      }
+
+      const walletStore = useWalletStore.getState();
+      walletStore.applyDebtBlockedEvent(payload, { openModal: !isTripLive });
+      void walletStore.fetchSummary();
+    };
+
+    const handleDebtUnblocked = (payload: DriverDebtUnblockedSocketPayload) => {
+      const walletStore = useWalletStore.getState();
+      walletStore.applyDebtUnblockedEvent(payload);
+      void walletStore.fetchSummary();
+      void walletStore.fetchTransactions();
+
+      showBannerNotification({
+        type: 'payment',
+        title: 'Pago acreditado',
+        message: 'Tu cuenta ya está habilitada para volver a recibir viajes.',
+        durationMs: 5500,
+      });
+    };
+
+    const handleWalletUpdated = () => {
+      const walletStore = useWalletStore.getState();
+      void walletStore.fetchSummary();
+      void walletStore.fetchTransactions();
+    };
+
     socket.on('connect', handleConnect);
     socket.on('connect_error', handleConnectError);
     socket.on('trip:offer', handleNewOffer);
     socket.on('trip:offer:cancel', handleOfferCancel);
     socket.on('trip:scheduled_reminder', handleScheduledReminder);
     socket.on('trip:assigned', handleTripAssigned);
+    socket.on('driver:debt-blocked', handleDebtBlocked);
+    socket.on('driver:debt-unblocked', handleDebtUnblocked);
+    socket.on('wallet:updated', handleWalletUpdated);
 
     return () => {
       socket.off('connect', handleConnect);
@@ -173,6 +220,9 @@ export const useTripSocket = () => {
       socket.off('trip:offer:cancel', handleOfferCancel);
       socket.off('trip:scheduled_reminder', handleScheduledReminder);
       socket.off('trip:assigned', handleTripAssigned);
+      socket.off('driver:debt-blocked', handleDebtBlocked);
+      socket.off('driver:debt-unblocked', handleDebtUnblocked);
+      socket.off('wallet:updated', handleWalletUpdated);
     };
   }, [enqueueOffer, cancelOffer]);
 

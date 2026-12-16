@@ -77,6 +77,10 @@ export interface DriverWalletSummary {
   };
   pending_payout: PayoutRequestItem | null;
   debt_limit: string;
+  debt_amount?: string;
+  debt_warning_threshold?: string;
+  is_debt_blocked?: boolean;
+  debt_blocked_at?: string | null;
   can_accept_trips: boolean;
   is_cash_restricted: boolean;
   last_entry_at: string | null;
@@ -130,5 +134,52 @@ export interface WalletTransactionItemDto {
 export interface WalletTransactionsResponseDto {
   transactions: WalletTransactionItemDto[];
   pagination: Pagination;
+}
+
+export type DriverDebtPaymentStatus =
+  | 'pending'
+  | 'approved'
+  | 'rejected'
+  | 'cancelled'
+  | 'expired';
+
+export interface DriverDebtPaymentCheckoutResponse {
+  debt_payment_id: string;
+  amount: string;
+  checkout_url: string;
+  expires_at: string;
+  status: DriverDebtPaymentStatus;
+}
+
+export interface DriverDebtPaymentStatusResponse {
+  debt_payment_id: string;
+  driver_id: string;
+  amount: string;
+  currency: string;
+  status: DriverDebtPaymentStatus;
+  checkout_url: string | null;
+  external_reference: string;
+  provider_payment_id: string | null;
+  expires_at: string;
+  paid_at: string | null;
+  created_at: string;
+}
+
+export interface DriverDebtBlockedSocketPayload {
+  driverId: string;
+  status: 'suspended_debt';
+  debtAmount: string;
+  debtLimit: string;
+  reason: string;
+  blockedAt: string;
+}
+
+export interface DriverDebtUnblockedSocketPayload {
+  driverId: string;
+  status: 'approved';
+  debtPaymentId: string;
+  amount: string;
+  newDebt: string;
+  walletRefresh?: boolean;
 }
 
