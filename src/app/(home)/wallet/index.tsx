@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { useRootNavigationState, useRouter, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   RefreshControl,
@@ -116,6 +116,35 @@ const formatDate = (dateStr: string) => {
 type TransactionFilter = 'all' | 'earnings' | 'commissions' | 'payouts';
 
 export default function WalletScreen() {
+  const router = useRouter();
+  const rootNavigationState = useRootNavigationState();
+  const isNavigationReady = Boolean(rootNavigationState?.key);
+
+  const safeBack = useCallback((): void => {
+    if (!isNavigationReady) return;
+    try {
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace('/(home)' as Href);
+      }
+    } catch {
+      // Evitar crash de Expo Router SDK 58 si el router aún inicializa
+    }
+  }, [isNavigationReady, router]);
+
+  const safePush = useCallback(
+    (href: Href): void => {
+      if (!isNavigationReady) return;
+      try {
+        router.push(href);
+      } catch {
+        // Evitar crash de Expo Router SDK 58 si el router aún inicializa
+      }
+    },
+    [isNavigationReady, router]
+  );
+
   const {
     summary,
     transactions,
@@ -233,7 +262,7 @@ export default function WalletScreen() {
             accessibilityLabel="Volver al inicio"
             onPress={() => {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              router.back();
+              safeBack();
             }}
           />
           <Text className="text-platinum font-display text-2xl ml-4">
@@ -246,7 +275,7 @@ export default function WalletScreen() {
           accessibilityLabel="Ver historial de retiros"
           onPress={() => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            router.push('/(home)/wallet/payout-history' as any);
+            safePush('/(home)/wallet/payout-history' as Href);
           }}
         />
       </View>
@@ -370,7 +399,7 @@ export default function WalletScreen() {
             activeOpacity={0.85}
             onPress={() => {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              router.push('/(home)/wallet/payout-history' as any);
+              safePush('/(home)/wallet/payout-history' as Href);
             }}
             className="mb-4"
           >
@@ -505,7 +534,7 @@ export default function WalletScreen() {
             activeOpacity={0.85}
             onPress={() => {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              router.push('/(home)/wallet/payout-method' as any);
+              safePush('/(home)/wallet/payout-method' as Href);
             }}
             className="flex-1"
             accessibilityRole="button"
@@ -544,7 +573,7 @@ export default function WalletScreen() {
             activeOpacity={0.85}
             onPress={() => {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              router.push('/(home)/wallet/payout-history' as any);
+              safePush('/(home)/wallet/payout-history' as Href);
             }}
             className="flex-1"
             accessibilityRole="button"

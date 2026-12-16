@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { useRootNavigationState, useRouter, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { THEME_COLORS } from '../../../core/constants/theme';
 import { useWalletStore } from '../../../presentation/wallet/store/useWalletStore';
@@ -45,6 +45,23 @@ const formatDate = (dateStr?: string | null) => {
 };
 
 export default function PayoutHistoryScreen() {
+  const router = useRouter();
+  const rootNavigationState = useRootNavigationState();
+  const isNavigationReady = Boolean(rootNavigationState?.key);
+
+  const safeBack = useCallback((): void => {
+    if (!isNavigationReady) return;
+    try {
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace('/(home)/wallet' as Href);
+      }
+    } catch {
+      // Evitar crash de Expo Router SDK 58 si el router aún inicializa
+    }
+  }, [isNavigationReady, router]);
+
   const {
     payoutsHistory,
     payoutsPagination,
@@ -307,7 +324,7 @@ export default function PayoutHistoryScreen() {
           accessibilityLabel="Volver a la bóveda"
           onPress={() => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            router.back();
+            safeBack();
           }}
         />
         <Text className="text-platinum font-display text-2xl ml-4">
