@@ -676,81 +676,93 @@ export const RideCard: React.FC<RideCardProps> = ({
         </View>
       )}
 
-      {/* ESTADO 4: IN_PROGRESS — datos grandes y centrados + CTA dorado metálico */}
+      {/* ESTADO 4: IN_PROGRESS — compacto para priorizar el mapa, datos grandes centrados y tap para finalizar */}
       {status === 'IN_PROGRESS' && (
         <View className="w-full">
-          {/* Fila superior discreta: estado + velocidad integrada */}
-          <View className="flex-row items-center justify-between mb-1">
-            <View className="flex-row items-center">
-              <View className="w-2 h-2 rounded-full bg-emerald-400 mr-2" />
-              <Text className="font-montserrat-semibold text-[11px] uppercase tracking-[1.2px] text-emerald-400">
-                Viaje en curso
-              </Text>
-            </View>
-
-            {typeof speedKmh === 'number' && (
-              <View className="flex-row items-baseline px-2.5 py-1 rounded-full bg-field border border-charcoal">
-                <Text
-                  className="font-montserrat-bold text-xs text-platinum"
-                  style={{ fontVariant: ['tabular-nums'] }}
-                >
-                  {speedKmh}
-                </Text>
-                <Text className="font-montserrat-medium text-[10px] text-ash ml-1">
-                  km/h
-                </Text>
-              </View>
-            )}
-          </View>
-
-          {/* Bloque central GRANDE: tiempo y distancia restantes */}
-          <View className="items-center py-2 mb-3">
-            <View className="flex-row items-baseline justify-center">
-              <Text
-                style={{ fontVariant: ['tabular-nums'] }}
-                className="font-display text-[34px] leading-[40px] tracking-tight text-white"
-                numberOfLines={1}
-              >
-                {displayEta ? displayEta : 'En curso'}
-              </Text>
-              {displayDistance ? (
-                <Text
-                  style={{ fontVariant: ['tabular-nums'] }}
-                  className="font-montserrat-bold text-xl text-platinum/80 ml-2.5"
-                  numberOfLines={1}
-                >
-                  · {displayDistance}
-                </Text>
-              ) : null}
-            </View>
-
-            <Text
-              numberOfLines={1}
-              className="font-montserrat-medium text-sm text-ash mt-1 text-center px-2"
-            >
-              {displayStops.length > 0
-                ? `${displayStops.length} ${displayStops.length === 1 ? 'parada' : 'paradas'} · ${displayDropoff}`
-                : displayDropoff}
-            </Text>
-          </View>
-
-          {/* CTA principal dorado metálico con sombra */}
-          <Button
-            label={isFinishActionExpanded ? 'Ocultar' : 'Finalizar viaje'}
-            variant={isFinishActionExpanded ? 'secondary' : 'primary'}
-            accessibilityLabel={
-              isFinishActionExpanded
-                ? 'Ocultar control para finalizar viaje'
-                : 'Mostrar control para finalizar viaje'
-            }
+          <TouchableOpacity
+            activeOpacity={0.82}
             onPress={() => {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               setIsFinishActionExpanded((prev) => !prev);
             }}
-          />
+            accessibilityRole="button"
+            accessibilityLabel={
+              isFinishActionExpanded
+                ? 'Ocultar control para finalizar viaje'
+                : 'Tocar para mostrar control y finalizar viaje'
+            }
+            className="w-full"
+          >
+            {/* Fila superior ultra compacta: estado + velocidad integrada */}
+            <View className="flex-row items-center justify-between">
+              <View className="flex-row items-center">
+                <View className="w-2 h-2 rounded-full bg-emerald-400 mr-1.5" />
+                <Text className="font-montserrat-semibold text-[10px] uppercase tracking-[1.2px] text-emerald-400">
+                  En curso
+                </Text>
+              </View>
+
+              {typeof speedKmh === 'number' && (
+                <View className="flex-row items-baseline px-2 py-0.5 rounded-full bg-field border border-charcoal">
+                  <Text
+                    className="font-montserrat-bold text-[11px] text-platinum"
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
+                    {speedKmh}
+                  </Text>
+                  <Text className="font-montserrat-medium text-[9px] text-ash ml-0.5">
+                    km/h
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            {/* Bloque central GRANDE: tiempo + distancia + destino */}
+            <View className="items-center pt-1 pb-1.5">
+              <View className="flex-row items-baseline justify-center">
+                <Text
+                  style={{ fontVariant: ['tabular-nums'] }}
+                  className="font-display text-[30px] leading-[34px] tracking-tight text-white"
+                  numberOfLines={1}
+                >
+                  {displayEta ? displayEta : 'En curso'}
+                </Text>
+                {displayDistance ? (
+                  <Text
+                    style={{ fontVariant: ['tabular-nums'] }}
+                    className="font-montserrat-bold text-lg text-platinum/80 ml-2"
+                    numberOfLines={1}
+                  >
+                    · {displayDistance}
+                  </Text>
+                ) : null}
+              </View>
+
+              <Text
+                numberOfLines={1}
+                className="font-montserrat-medium text-xs text-ash mt-0.5 text-center px-3"
+              >
+                {displayStops.length > 0
+                  ? `${displayStops.length} ${displayStops.length === 1 ? 'parada' : 'paradas'} · ${displayDropoff}`
+                  : displayDropoff}
+              </Text>
+            </View>
+
+            {/* Indicador sutil de que al tocar se despliega finalizar */}
+            <View className="flex-row items-center justify-center pt-0.5">
+              <Ionicons
+                name={isFinishActionExpanded ? 'chevron-down' : 'chevron-up'}
+                size={13}
+                color={THEME_COLORS.gold}
+              />
+              <Text className="font-montserrat-semibold text-[11px] text-gold/90 ml-1">
+                {isFinishActionExpanded ? 'Ocultar' : 'Tocá para finalizar viaje'}
+              </Text>
+            </View>
+          </TouchableOpacity>
 
           {isFinishActionExpanded && (
-            <View className="w-full mt-3 pt-3 border-t border-white/[0.07]">
+            <View className="w-full mt-2.5 pt-2.5 border-t border-white/[0.07]">
               {displayStops.length > 0 && (
                 <View className="mb-2.5 gap-1">
                   {displayStops.map((stop, idx) => (
