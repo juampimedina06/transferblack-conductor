@@ -33,6 +33,7 @@ import { MetallicAvatarRing } from '../ui/MetallicAvatarRing';
 import { MetallicDivider } from '../ui/MetallicDivider';
 import { MineralSurface } from '../ui/MineralSurface';
 import { StatusPill } from '../ui/StatusPill';
+import { VisualGradient } from '../ui/VisualGradient';
 import { AppleIntelligenceOfferAura } from './ui/AppleIntelligenceOfferAura';
 import { TripPreferencesRow } from './ui/TripPreferencesRow';
 
@@ -492,9 +493,9 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
             accessibilityRole="button"
             accessibilityLabel={`Aceptar viaje VIP por $${netEarningsAmount.toLocaleString('es-AR')} netos, quedan ${remainingSeconds} segundos`}
             accessibilityState={{ disabled: isAccepting }}
-            className="flex-[0.62] h-14 rounded-full bg-[#8F741D] items-center justify-center overflow-hidden relative"
+            className="flex-[0.62] h-14 rounded-full border border-gold-bright/50 bg-[#6B5416] items-center justify-center overflow-hidden relative"
           >
-            {/* Barra de progreso principal que se vacía con el tiempo */}
+            {/* Barra de progreso con degradé metálico electrum (igual a la píldora VIP) */}
             <Animated.View
               pointerEvents="none"
               style={[
@@ -504,15 +505,18 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
                   left: 0,
                   top: 0,
                   bottom: 0,
+                  overflow: 'hidden',
                   backgroundColor: isUrgent ? '#EAB308' : THEME_COLORS.gold,
                 },
               ]}
-            />
+            >
+              <VisualGradient tone="electrum" />
+            </Animated.View>
 
             {isAccepting ? (
               <ActivityIndicator color={THEME_COLORS.obsidian} size="small" />
             ) : (
-              <Text className="font-montserrat-bold text-[15px] text-obsidian">
+              <Text className="font-display text-[15px] text-obsidian">
                 Aceptar viaje VIP
               </Text>
             )}

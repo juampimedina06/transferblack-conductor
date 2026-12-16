@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { TimeAndDistance } from '@googlemaps/react-native-navigation-sdk';
+import { VisualGradient } from '@/presentation/components/ui/VisualGradient';
 
 import {
   formatNavigationDistance,
@@ -190,17 +191,18 @@ export const NavigationTripBottomCard: React.FC<NavigationTripBottomCardProps> =
             shadowRadius: 8,
             elevation: 6,
           })}
-          className={`flex-1 h-13 py-3.5 rounded-full items-center justify-center border ${
+          className={`flex-1 h-13 py-3.5 rounded-full items-center justify-center border overflow-hidden relative ${
             isGoldAction
-              ? 'bg-[#DFBE73] border-[#C9A44C]'
+              ? 'bg-gold border-gold-bright/50'
               : 'bg-[#0B0B0E] border-[#0B0B0E]'
           }`}
         >
+          {isGoldAction ? <VisualGradient tone="electrum" /> : null}
           {isActionLoading ? (
             <ActivityIndicator size="small" color={isGoldAction ? '#08080A' : '#FFFFFF'} />
           ) : (
             <Text
-              className={`font-montserrat-bold text-[14px] tracking-wide ${
+              className={`font-display text-[14px] tracking-wide ${
                 isGoldAction ? 'text-[#08080A]' : 'text-white'
               }`}
             >
