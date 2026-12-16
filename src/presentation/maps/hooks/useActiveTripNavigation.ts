@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   NavigationViewController,
   TimeAndDistance,
+  TurnByTurnEvent,
   Waypoint,
 } from '@googlemaps/react-native-navigation-sdk';
 import {
@@ -11,6 +12,7 @@ import {
 import { PermissionStatus } from '@/core/location/interface/permission.interface';
 import type { GoogleNavigationSdkModule } from '@/core/navigation/googleNavigationSdk';
 import { Trip } from '@/core/trip/interface/trip.interface';
+import { useNavigationTelemetryStore } from '@/presentation/maps/store/useNavigationTelemetryStore';
 import { showBannerNotification } from '@/presentation/notifications/store/useBannerNotificationStore';
 import { useDriverSettingsStore } from '@/presentation/settings/store/useDriverSettingsStore';
 
@@ -31,11 +33,14 @@ export interface UseActiveTripNavigationResult {
   isNavigating: boolean;
   isInitializing: boolean;
   isMuted: boolean;
+  isSimulating: boolean;
   activeDestinationPhase: 'pickup' | 'dropoff' | null;
   remainingTimeAndDistance: TimeAndDistance | null;
+  turnByTurnEvent: TurnByTurnEvent | null;
   navigationError: string | null;
   toggleMute: () => Promise<void>;
   recenterNavigation: () => Promise<void>;
+  toggleSimulation: () => void;
   showOverview: () => void;
 }
 
@@ -136,15 +141,19 @@ export function useActiveTripNavigation({
     setOnRouteChanged,
     setOnArrival,
     setOnRemainingTimeOrDistanceChanged,
+    setOnTurnByTurn,
     removeAllListeners,
   } = useNavigation();
 
   const [isNavigating, setIsNavigating] = useState(false);
   const [isInitializing, setIsInitializing] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+  const [isSimulating, setIsSimulating] = useState(false);
   const [remainingTimeAndDistance, setRemainingTimeAndDistance] =
     useState<TimeAndDistance | null>(null);
+  const [turnByTurnEvent, setTurnByTurnEvent] = useState<TurnByTurnEvent | null>(null);
   const [navigationError, setNavigationError] = useState<string | null>(null);
+  const isSimulatingRef = useRef(false);
 
   const isSessionInitializedRef = useRef(false);
   const isWarmingUpRef = useRef(false);
@@ -172,6 +181,7 @@ export function useActiveTripNavigation({
         if (initStatus !== NavigationSessionStatus.OK || isCancelled) return;
 
         isSessionInitializedRef.current = true;
+        navigationController.setTurnByTurnLoggingEnabled(true);
         const navSettings = useDriverSettingsStore.getState();
         setIsMuted(!navSettings.navigationVoiceEnabled);
         await navigationController.setAudioGuidanceSettings({
@@ -213,7 +223,14 @@ export function useActiveTripNavigation({
     targetPhaseRef.current = targetDestination?.phase ?? null;
   }, [targetDestination?.phase]);
 
-  // Suscripción a eventos nativos de inicio/cambio de ruta, llegada y ETA/distancia restante
+  // Sincroniza telemetría de navegación (ETA/distancia) con el store global para la tarjeta inferior
+  useEffect(() => {
+    useNavigationTelemetryStore
+      .getState()
+      .setNavigationTelemetry(isNavigating, remainingTimeAndDistance);
+  }, [isNavigating, remainingTimeAndDistance]);
+
+  // Suscripción a eventos nativos de inicio/cambio de ruta, llegada, turn-by-turn y ETA/distancia restante
   useEffect(() => {
     const enforceNative3dFollow = () => {
       if (!activeRouteKeyRef.current || !navViewControllerRef.current) return;
@@ -223,20 +240,50 @@ export function useActiveTripNavigation({
         .catch(() => {});
     };
 
+    const syncCurrentTimeAndDistance = () => {
+      void navigationController
+        .getCurrentTimeAndDistance()
+        .then((td) => {
+          if (td) {
+            setRemainingTimeAndDistance(td);
+          }
+        })
+        .catch(() => {});
+    };
+
     setOnStartGuidance(() => {
       enforceNative3dFollow();
+      syncCurrentTimeAndDistance();
     });
 
     setOnRouteChanged(() => {
       enforceNative3dFollow();
+      syncCurrentTimeAndDistance();
     });
 
     setOnArrival(() => {
-      // Sin notificación interna invasiva al llegar; la UI del viaje ya refleja el estado
+      if (isSimulatingRef.current) {
+        isSimulatingRef.current = false;
+        setIsSimulating(false);
+        try {
+          navigationController.simulator.stopLocationSimulation();
+        } catch {
+          // No-op
+        }
+      }
     });
 
     setOnRemainingTimeOrDistanceChanged((timeAndDistance) => {
       setRemainingTimeAndDistance(timeAndDistance);
+    });
+
+    setOnTurnByTurn((events) => {
+      if (Array.isArray(events) && events.length > 0) {
+        const latest = events[events.length - 1];
+        if (latest) {
+          setTurnByTurnEvent(latest);
+        }
+      }
     });
 
     return () => {
@@ -244,11 +291,13 @@ export function useActiveTripNavigation({
     };
   }, [
     CameraPerspective.TILTED,
+    navigationController,
     removeAllListeners,
     setOnArrival,
     setOnRemainingTimeOrDistanceChanged,
     setOnRouteChanged,
     setOnStartGuidance,
+    setOnTurnByTurn,
   ]);
 
   // Sincroniza el destino del navegador nativo con el viaje activo del backend
@@ -285,6 +334,10 @@ export function useActiveTripNavigation({
         // Siempre desactivar la UI nativa de navegación en modo libre (el Navigator nativo sobrevive a remounts)
         await navViewControllerRef.current?.setNavigationUIEnabled(false);
         if (hadActiveSession) {
+          if (isSimulatingRef.current) {
+            isSimulatingRef.current = false;
+            navigationController.simulator.stopLocationSimulation();
+          }
           await navigationController.stopGuidance();
           await navigationController.clearDestinations();
           navigationController.stopUpdatingLocation();
@@ -295,8 +348,11 @@ export function useActiveTripNavigation({
 
       if (!isCancelled) {
         setIsNavigating(false);
+        setIsSimulating(false);
         setRemainingTimeAndDistance(null);
+        setTurnByTurnEvent(null);
         setNavigationError(null);
+        useNavigationTelemetryStore.getState().resetNavigationTelemetry();
       }
     };
 
@@ -376,6 +432,7 @@ export function useActiveTripNavigation({
           }
 
           isSessionInitializedRef.current = true;
+          navigationController.setTurnByTurnLoggingEnabled(true);
           navigationController.startUpdatingLocation();
           const navSettings = useDriverSettingsStore.getState();
           setIsMuted(!navSettings.navigationVoiceEnabled);
@@ -419,10 +476,19 @@ export function useActiveTripNavigation({
         }
 
         // 4. Iniciar guía giro a giro y habilitar UI nativa en perspectiva 3D
+        navigationController.setTurnByTurnLoggingEnabled(true);
         await navigationController.startGuidance();
         activeRouteKeyRef.current = destination.key;
         if (!isCancelled) {
           setIsNavigating(true);
+        }
+        try {
+          const initialTd = await navigationController.getCurrentTimeAndDistance();
+          if (!isCancelled && initialTd) {
+            setRemainingTimeAndDistance(initialTd);
+          }
+        } catch {
+          // Si falla la lectura inicial, el listener de remainingTimeOrDistance lo actualiza
         }
         await applyTiltedFollowCamera();
         scheduleCameraSettlePasses();
@@ -469,7 +535,16 @@ export function useActiveTripNavigation({
   // Limpieza al desmontar la pantalla de inicio
   useEffect(() => {
     return () => {
+      useNavigationTelemetryStore.getState().resetNavigationTelemetry();
       if (isSessionInitializedRef.current) {
+        if (isSimulatingRef.current) {
+          isSimulatingRef.current = false;
+          try {
+            navigationController.simulator.stopLocationSimulation();
+          } catch {
+            // No-op
+          }
+        }
         navigationController.stopUpdatingLocation();
         void navigationController.stopGuidance().catch(() => {});
         void navigationController.clearDestinations().catch(() => {});
@@ -510,6 +585,25 @@ export function useActiveTripNavigation({
     }
   }, [CameraPerspective.TILTED]);
 
+  const toggleSimulation = useCallback(() => {
+    if (!activeRouteKeyRef.current) return;
+    try {
+      if (isSimulatingRef.current) {
+        navigationController.simulator.stopLocationSimulation();
+        isSimulatingRef.current = false;
+        setIsSimulating(false);
+      } else {
+        navigationController.simulator.simulateLocationsAlongExistingRoute({
+          speedMultiplier: 2.5,
+        });
+        isSimulatingRef.current = true;
+        setIsSimulating(true);
+      }
+    } catch {
+      // No-op si la ruta aún no está lista para simulación
+    }
+  }, [navigationController]);
+
   const showOverview = useCallback(() => {
     try {
       navViewControllerRef.current?.showRouteOverview();
@@ -523,11 +617,14 @@ export function useActiveTripNavigation({
     isNavigating,
     isInitializing,
     isMuted,
+    isSimulating,
     activeDestinationPhase: targetDestination?.phase ?? null,
     remainingTimeAndDistance,
+    turnByTurnEvent,
     navigationError,
     toggleMute,
     recenterNavigation,
+    toggleSimulation,
     showOverview,
   };
 }

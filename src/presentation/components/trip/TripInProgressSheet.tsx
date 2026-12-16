@@ -54,6 +54,9 @@ import { socket } from '../../../core/socket/socket';
 import { promptExternalNavigatorPicker } from '../../../core/navigation/externalNavigation';
 import { useRedZonesFeed } from '../../safety/hooks/useRedZonesFeed';
 import { RedZoneAlertBanner } from '../safety/RedZoneAlertBanner';
+import { NavigationTripBottomCard } from '../maps/NavigationTripBottomCard';
+import { useLocationStore } from '../../maps/store/useLocationStore';
+import { useNavigationTelemetryStore } from '../../maps/store/useNavigationTelemetryStore';
 import { useDriverLocation } from '../../maps/hooks/useDriverLocation';
 import { useCourtesyTimer } from '../../trip/hooks/useCourtesyTimer';
 import { useDriverTripStore } from '../../trip/store/useDriverTripStore';
@@ -451,6 +454,10 @@ export const TripInProgressSheet: React.FC<TripInProgressSheetProps> = ({
   };
 
   const { feed: redZonesFeed } = useRedZonesFeed({ enableRealtimeListeners: false });
+  const navRemainingTimeAndDistance = useNavigationTelemetryStore(
+    (s) => s.remainingTimeAndDistance
+  );
+  const currentSpeedMps = useLocationStore((s) => s.lastKnownReading?.speed ?? null);
   const activeRedZoneAlert = useMemo(
     () =>
       resolveTripRedZoneAlert({
@@ -581,9 +588,59 @@ export const TripInProgressSheet: React.FC<TripInProgressSheetProps> = ({
           )}
 
           {/* ========================================================
-              VISTA COLAPSADA (LIMPIA, MODERNA, SIN RUIDO VISUAL)
+              VISTA COLAPSADA: TARJETA BLANCA MINIMALISTA EN NAVEGACIÓN
               ======================================================== */}
-          {snapIndex === 0 ? (
+          {snapIndex === 0 &&
+          (state.phase === 'navigating_to_pickup' ||
+            state.phase === 'in_trip' ||
+            state.phase === 'approaching_dropoff') ? (
+            <View>
+              {activeRedZoneAlert ? (
+                <View className="px-4 pb-2">
+                  <RedZoneAlertBanner
+                    alert={activeRedZoneAlert}
+                    triggerKey={`active:${trip.id}`}
+                    compact
+                  />
+                </View>
+              ) : null}
+              <NavigationTripBottomCard
+                remainingTimeAndDistance={navRemainingTimeAndDistance}
+                speedMetersPerSecond={currentSpeedMps}
+                statusLabel={statusMeta.badge}
+                destinationAddress={statusMeta.address}
+                passengerSummary={`${passengerDisplayName} · ★ ${trip.passenger?.rating || '5.0'}`}
+                paymentBadgeText={
+                  paymentInfo.isCash
+                    ? `EFECTIVO $${totalFare.toLocaleString('es-AR')}`
+                    : 'DIGITAL'
+                }
+                isCashPayment={paymentInfo.isCash}
+                primaryActionLabel={
+                  state.phase === 'navigating_to_pickup'
+                    ? 'YA LLEGUÉ AL RETIRO'
+                    : state.phase === 'approaching_dropoff'
+                      ? 'FINALIZAR (EN DESTINO)'
+                      : 'FINALIZAR VIAJE'
+                }
+                primaryActionTone={
+                  state.phase === 'navigating_to_pickup' ? 'dark' : 'emerald'
+                }
+                isActionLoading={state.isActionLoading}
+                onPrimaryAction={() => {
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                  if (state.phase === 'navigating_to_pickup') {
+                    void handleArrive();
+                  } else {
+                    void handleFinishTrip();
+                  }
+                }}
+                onExpandPress={toggleExpand}
+                onExternalGpsPress={handleOpenExternalGps}
+                bottomInset={insets.bottom}
+              />
+            </View>
+          ) : snapIndex === 0 ? (
             <View style={styles.collapsedCard}>
               {/* Fila 1: Micro-Header (Estado sobrio + ETA nítido) */}
               <View style={styles.topStatusRow}>

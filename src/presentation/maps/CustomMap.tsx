@@ -27,6 +27,7 @@ import {
   type GoogleNavigationSdkModule,
 } from '../../core/navigation/googleNavigationSdk';
 import { MapControlsDock } from '../components/maps/MapControlsDock';
+import { NavigationManeuverCard } from '../components/maps/NavigationManeuverCard';
 import {
   RedZoneInfoModal,
   type SelectedMapRedZone,
@@ -45,6 +46,7 @@ interface Props extends ViewProps {
   showUserLocation?: boolean;
   initialLocation: LatLng;
   bottomOffset?: number;
+  mapId?: string;
 }
 
 const OFFER_CASING_POLYLINE_ID = 'transferblack-offer-route-casing';
@@ -197,8 +199,10 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
   initialLocation,
   showUserLocation = true,
   bottomOffset = 100,
+  mapId: propMapId,
   ...rest
 }) => {
+  const resolvedMapId = propMapId?.trim() || GOOGLE_CLOUD_MAP_ID;
   const {
     NavigationView,
     MapColorScheme,
@@ -217,6 +221,7 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
 
   const [selectedRedZone, setSelectedRedZone] = useState<SelectedMapRedZone | null>(null);
   const [isReportModalVisible, setIsReportModalVisible] = useState(false);
+  const [topManeuverHeight, setTopManeuverHeight] = useState(128);
   const [mountNowMs] = useState(() => Date.now());
   const renderedRedZonePolygonsRef = useRef<Set<string>>(new Set());
   const renderedRedZoneCirclesRef = useRef<Set<string>>(new Set());
@@ -300,9 +305,12 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
     isNavigating,
     isInitializing,
     isMuted,
+    isSimulating,
     activeDestinationPhase,
+    turnByTurnEvent,
     toggleMute,
     recenterNavigation,
+    toggleSimulation,
   } = useActiveTripNavigation({
     sdk,
     activeTrip,
@@ -312,16 +320,16 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
   // Mientras Navigation SDK tenga destino activo (o esté inicializando), él es dueño absoluto de la cámara 3D.
   const isNavCameraOwner = shouldNavigate || isNavigating || isInitializing;
 
-  // Padding real respetando el espacio exacto que ocupa el panel inferior (tanto en inicio como en viaje)
+  // Padding real respetando el espacio exacto que ocupan las tarjetas superior e inferior (no tapa el auto ni el logo de Google)
   const effectiveBottomPadding = Math.max(Math.round(bottomOffset), 100) + 28;
   const mapPadding = useMemo(
     () => ({
-      top: isNavigating ? 16 : 92,
+      top: isNavigating ? Math.max(topManeuverHeight, 128) + 12 : 92,
       bottom: effectiveBottomPadding,
       left: 12,
       right: 12,
     }),
-    [effectiveBottomPadding, isNavigating]
+    [effectiveBottomPadding, isNavigating, topManeuverHeight]
   );
 
   // Aplica padding al controlador nativo apenas cambia el alto del componente inferior y re-centra la cámara
@@ -931,16 +939,16 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
         <NavigationView
           style={styles.map}
           initialCameraPosition={initialCameraPosition}
-          mapId={mapVisualType === 'standard' ? GOOGLE_CLOUD_MAP_ID : undefined}
-          mapColorScheme={MapColorScheme.DARK}
+          mapId={mapVisualType === 'standard' ? resolvedMapId : undefined}
+          mapColorScheme={resolvedMapId ? MapColorScheme.FOLLOW_SYSTEM : MapColorScheme.DARK}
           // Workaround: MapViewProps.mapType está tipado como MapViewType en el SDK aunque nativamente espera MapType (Int32)
           mapType={resolvedNativeMapType as unknown as MapViewType}
-          navigationNightMode={NavigationNightMode.FORCE_NIGHT}
+          navigationNightMode={resolvedMapId ? NavigationNightMode.AUTO : NavigationNightMode.FORCE_NIGHT}
           navigationUIEnabledPreference={NavigationUIEnabledPreference.DISABLED}
           androidStylingOptions={ANDROID_NAV_STYLING}
           iOSStylingOptions={IOS_NAV_STYLING}
           mapStyle={
-            mapVisualType === 'standard' && !GOOGLE_CLOUD_MAP_ID
+            mapVisualType === 'standard' && !resolvedMapId
               ? UBER_CLEAN_DARK_STYLE_JSON
               : undefined
           }
@@ -951,20 +959,15 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
           mapToolbarEnabled={false}
           buildingsEnabled={true}
           trafficEnabled={isNavigating || mapTrafficEnabled}
-          trafficPromptsEnabled={isNavigating}
-          trafficIncidentCardsEnabled={isNavigating}
-          headerEnabled={isNavigating}
+          trafficPromptsEnabled={false}
+          trafficIncidentCardsEnabled={false}
+          headerEnabled={false}
           footerEnabled={false}
-          tripProgressBarEnabled={isNavigating}
-          speedometerEnabled={isNavigating}
-          speedLimitIconEnabled={isNavigating}
-          recenterButtonEnabled={isNavigating}
+          tripProgressBarEnabled={false}
+          speedometerEnabled={false}
+          speedLimitIconEnabled={false}
+          recenterButtonEnabled={false}
           reportIncidentButtonEnabled={false}
-          onRecenterButtonClick={() => {
-            if (isNavigating) {
-              void recenterNavigation();
-            }
-          }}
           onMapReady={() => setIsMapReady(true)}
           onMapViewControllerCreated={setMapViewController}
           onNavigationViewControllerCreated={setNavigationViewController}
@@ -974,22 +977,57 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
         />
       </View>
 
-      {/* Controles flotantes simplificados (2 botones) */}
+      {/* Tarjeta superior negra minimalista (maniobra, distancia y calle desde setOnTurnByTurn) */}
+      {isNavigating ? (
+        <NavigationManeuverCard
+          turnByTurn={turnByTurnEvent}
+          fallbackStreet={
+            activeDestinationPhase === 'dropoff'
+              ? activeTrip?.dropoff?.address
+              : activeTrip?.pickup?.address
+          }
+          onHeightChange={setTopManeuverHeight}
+        />
+      ) : null}
+
+      {/* Controles flotantes simplificados */}
       {isNavigating ? (
         <View
           className="absolute right-4 gap-2.5"
           style={{ bottom: Math.max(bottomOffset, 100) + 16 }}
         >
+          {__DEV__ ? (
+            <TouchableOpacity
+              onPress={toggleSimulation}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={
+                isSimulating ? 'Detener simulación de ruta' : 'Simular ruta con el simulador'
+              }
+              className={`w-12 h-12 rounded-full border items-center justify-center shadow-lg shadow-black ${
+                isSimulating
+                  ? 'bg-[#276EF1] border-white/40'
+                  : 'bg-[#111622]/95 border-white/15'
+              }`}
+            >
+              <Ionicons
+                name={isSimulating ? 'stop' : 'play'}
+                size={18}
+                color="#FFFFFF"
+              />
+            </TouchableOpacity>
+          ) : null}
+
           <TouchableOpacity
             onPress={() => {
               void recenterNavigation();
             }}
             activeOpacity={0.8}
             accessibilityRole="button"
-            accessibilityLabel="Centrar cámara 3D en dirección de marcha"
-            className="w-12 h-12 rounded-full bg-[#111622]/95 border border-white/20 items-center justify-center shadow-lg shadow-black"
+            accessibilityLabel="Volver a seguir el vehículo en perspectiva 3D"
+            className="w-12 h-12 rounded-full bg-white border border-black/10 items-center justify-center shadow-lg shadow-black"
           >
-            <Ionicons name="navigate" size={20} color="#FFFFFF" />
+            <Ionicons name="navigate" size={20} color="#0B0B0E" />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -999,12 +1037,12 @@ const GoogleNavigationMap: React.FC<GoogleNavigationMapProps> = ({
             activeOpacity={0.8}
             accessibilityRole="button"
             accessibilityLabel={isMuted ? 'Activar voz de navegación' : 'Silenciar voz de navegación'}
-            className="w-12 h-12 rounded-full bg-[#111622]/95 border border-white/15 items-center justify-center shadow-lg shadow-black"
+            className="w-12 h-12 rounded-full bg-white border border-black/10 items-center justify-center shadow-lg shadow-black"
           >
             <Ionicons
               name={isMuted ? 'volume-mute' : 'volume-high'}
               size={20}
-              color={isMuted ? THEME_COLORS.ash : '#FFFFFF'}
+              color={isMuted ? '#71717A' : '#0B0B0E'}
             />
           </TouchableOpacity>
         </View>
