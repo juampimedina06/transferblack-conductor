@@ -271,7 +271,7 @@ export function useDebtPaymentFlow(options?: {
     }
 
     try {
-      const idempotencyKey = `debt-pay-${Crypto.randomUUID()}`;
+      const idempotencyKey = Crypto.randomUUID();
       const checkout = await createDebtPaymentCheckout(idempotencyKey);
 
       if (!isMountedRef.current) {
