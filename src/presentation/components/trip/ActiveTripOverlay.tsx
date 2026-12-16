@@ -17,6 +17,12 @@ import {
   startTrip,
 } from '../../../core/trip/actions/trip.actions';
 import { useLocationStore } from '../../maps/store/useLocationStore';
+import { useNavigationTelemetryStore } from '../../maps/store/useNavigationTelemetryStore';
+import {
+  formatNavigationDistance,
+  formatNavigationDuration,
+  formatSpeedKmh,
+} from '../../maps/utils/navigationFormatting';
 import { useDriverTripStore } from '../../trip/store/useDriverTripStore';
 import { useCourtesyTimer } from '../../trip/hooks/useCourtesyTimer';
 import { RideCard, RideCardStatus } from './RideCard';
@@ -38,6 +44,12 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
 }) => {
   const insets = useSafeAreaInsets();
   const location = useLocationStore((state) => state.lastKnownLocation);
+  const speedMetersPerSecond = useLocationStore(
+    (state) => state.lastKnownReading?.speed ?? null
+  );
+  const remainingTimeAndDistance = useNavigationTelemetryStore(
+    (state) => state.remainingTimeAndDistance
+  );
   const updateTripStatus = useDriverTripStore((state) => state.updateTripStatus);
   const setActiveTrip = useDriverTripStore((state) => state.setActiveTrip);
   const tollsAmount = useDriverTripStore((state) => state.getTripExtrasTotal());
@@ -74,7 +86,18 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
   }, [trip.status]);
 
   const durationMin = trip.dropoff?.durationMinutes || 10;
+  const remainingMeters = remainingTimeAndDistance?.meters;
+  const remainingSeconds = remainingTimeAndDistance?.seconds;
+
   const distanceText = useMemo(() => {
+    if (
+      cardStatus === 'IN_PROGRESS' &&
+      remainingMeters !== undefined &&
+      remainingMeters > 0
+    ) {
+      return formatNavigationDistance(remainingMeters);
+    }
+
     // Si el viaje está en curso, calculamos la distancia restante exacta desde la posición actual del conductor al destino
     if (
       cardStatus === 'IN_PROGRESS' &&
@@ -98,9 +121,16 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
       trip.dropoff?.longitude,
       durationMin
     );
-  }, [cardStatus, location, trip, durationMin]);
+  }, [cardStatus, location, trip, durationMin, remainingMeters]);
 
   const etaText = useMemo(() => {
+    if (
+      (cardStatus === 'IN_PROGRESS' || cardStatus === 'DRIVER_ASSIGNED') &&
+      remainingSeconds !== undefined &&
+      remainingSeconds > 0
+    ) {
+      return formatNavigationDuration(remainingSeconds);
+    }
     if (cardStatus === 'DRIVER_ASSIGNED') {
       return `~${trip.pickup?.etaMinutes || 3} min`;
     }
@@ -108,7 +138,9 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
       return `~${durationMin} min`;
     }
     return undefined;
-  }, [cardStatus, trip.pickup?.etaMinutes, durationMin]);
+  }, [cardStatus, trip.pickup?.etaMinutes, durationMin, remainingSeconds]);
+
+  const speedKmh = formatSpeedKmh(speedMetersPerSecond);
 
   const baseFare = Number(trip.final_fare || trip.estimated_fare || 0);
   const totalFare = baseFare + tollsAmount;
@@ -284,6 +316,7 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
           trip={trip}
           etaText={etaText}
           distanceText={distanceText}
+          speedKmh={speedKmh}
           passengerName={trip.passenger?.fullName}
           passengerAvatarUrl={
             trip.third_party?.name || trip.chat?.is_third_party_trip

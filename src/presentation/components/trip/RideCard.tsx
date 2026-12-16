@@ -18,6 +18,7 @@ import {
 import { openPhoneDialer } from '../../../core/utils/phoneCall';
 import { THEME_COLORS } from '../../../core/constants/theme';
 import { ProfileAvatarImage } from '../profile/ProfileAvatarImage';
+import { Button } from '../ui/Button';
 import { MetallicAvatarRing } from '../ui/MetallicAvatarRing';
 import { MetallicDivider } from '../ui/MetallicDivider';
 import { MineralSurface } from '../ui/MineralSurface';
@@ -38,6 +39,7 @@ export interface RideCardProps {
   trip?: Partial<Trip> | null;
   etaText?: string;
   distanceText?: string;
+  speedKmh?: number;
   passengerName?: string;
   passengerAvatarUrl?: string | null;
   passengerRating?: string | number;
@@ -353,6 +355,7 @@ export const RideCard: React.FC<RideCardProps> = ({
   trip,
   etaText,
   distanceText,
+  speedKmh,
   passengerName,
   passengerAvatarUrl,
   passengerRating = '5.0',
@@ -522,29 +525,16 @@ export const RideCard: React.FC<RideCardProps> = ({
           )}
 
           <View className="w-full mt-4">
-            <TouchableOpacity
+            <Button
+              label={isLoading ? 'Notificando llegada...' : 'Llegué al punto de retiro'}
+              variant="primary"
+              isLoading={isLoading}
+              accessibilityLabel="Notificar llegada al punto de retiro"
               onPress={() => {
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                 onArrived?.();
               }}
-              disabled={isLoading}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-              accessibilityLabel="Notificar llegada al punto de retiro"
-              accessibilityState={{ disabled: isLoading }}
-              className="w-full h-14 rounded-full bg-platinum flex-row items-center justify-center relative overflow-hidden active:opacity-90"
-            >
-              <View className="absolute left-1.5 w-11 h-11 rounded-full bg-obsidian items-center justify-center">
-                {isLoading ? (
-                  <ActivityIndicator size="small" color={THEME_COLORS.platinum} />
-                ) : (
-                  <Ionicons name="arrow-forward" size={19} color={THEME_COLORS.platinum} />
-                )}
-              </View>
-              <Text className="font-montserrat-bold text-[15px] text-obsidian pl-6">
-                {isLoading ? 'Notificando llegada...' : 'Llegué al punto de retiro'}
-              </Text>
-            </TouchableOpacity>
+            />
 
             {onCancel && (
               <TouchableOpacity
@@ -643,7 +633,15 @@ export const RideCard: React.FC<RideCardProps> = ({
           )}
 
           <View className="w-full mt-3">
-            <TouchableOpacity
+            <Button
+              label={canStart ? 'Iniciar viaje' : 'Ingresar PIN para iniciar'}
+              variant={canStart ? 'primary' : 'outline'}
+              isLoading={isLoading}
+              accessibilityLabel={
+                canStart
+                  ? 'Iniciar viaje con pasajero a bordo'
+                  : 'Ingresar PIN para iniciar viaje'
+              }
               onPress={() => {
                 if (!canStart) {
                   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -653,34 +651,7 @@ export const RideCard: React.FC<RideCardProps> = ({
                 void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                 onStartTrip?.();
               }}
-              disabled={isLoading}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-              accessibilityLabel={
-                canStart
-                  ? 'Iniciar viaje con pasajero a bordo'
-                  : 'Ingresar PIN para iniciar viaje'
-              }
-              accessibilityState={{ disabled: isLoading }}
-              className={`w-full h-14 rounded-full items-center justify-center overflow-hidden ${
-                canStart
-                  ? 'bg-gold active:opacity-90'
-                  : 'bg-field border border-gold/45 active:opacity-85'
-              }`}
-            >
-              {canStart && <VisualGradient tone="electrum" />}
-              {isLoading ? (
-                <ActivityIndicator size="small" color={canStart ? THEME_COLORS.obsidian : THEME_COLORS.gold} />
-              ) : (
-                <Text
-                  className={`font-montserrat-bold text-base ${
-                    canStart ? 'text-obsidian' : 'text-gold'
-                  }`}
-                >
-                  {canStart ? 'Iniciar viaje' : 'Ingresar PIN para iniciar'}
-                </Text>
-              )}
-            </TouchableOpacity>
+            />
 
             {isPinRequired && !isPinComplete && (
               <Text className="font-montserrat text-[11px] text-ash text-center mt-2">
@@ -705,56 +676,78 @@ export const RideCard: React.FC<RideCardProps> = ({
         </View>
       )}
 
-      {/* ESTADO 4: IN_PROGRESS — barra ultra compacta y estable (sin efecto rebote) */}
+      {/* ESTADO 4: IN_PROGRESS — datos grandes y centrados + CTA dorado metálico */}
       {status === 'IN_PROGRESS' && (
         <View className="w-full">
-          <View className="flex-row items-center justify-between">
-            <View className="flex-1 mr-3">
-              <View className="flex-row items-center">
-                <View className="w-2 h-2 rounded-full bg-emerald-400 mr-2" />
-                <Text
-                  style={{ fontVariant: ['tabular-nums'] }}
-                  className="font-montserrat-bold text-base text-white"
-                  numberOfLines={1}
-                >
-                  {displayEta ? `${displayEta}` : 'En curso'}
-                  {displayDistance ? ` · ${displayDistance}` : ''}
-                </Text>
-              </View>
-              <Text
-                numberOfLines={1}
-                className="font-montserrat-medium text-xs text-white/60 mt-0.5"
-              >
-                {displayStops.length > 0
-                  ? `${displayStops.length} ${displayStops.length === 1 ? 'parada' : 'paradas'} · ${displayDropoff}`
-                  : displayDropoff}
+          {/* Fila superior discreta: estado + velocidad integrada */}
+          <View className="flex-row items-center justify-between mb-1">
+            <View className="flex-row items-center">
+              <View className="w-2 h-2 rounded-full bg-emerald-400 mr-2" />
+              <Text className="font-montserrat-semibold text-[11px] uppercase tracking-[1.2px] text-emerald-400">
+                Viaje en curso
               </Text>
             </View>
 
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => {
-                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setIsFinishActionExpanded((prev) => !prev);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={
-                isFinishActionExpanded
-                  ? 'Ocultar control para finalizar viaje'
-                  : 'Mostrar control para finalizar viaje'
-              }
-              className="flex-row items-center px-3.5 min-h-[44px] rounded-xl bg-gold/15 border border-gold/35"
-            >
-              <Text className="font-montserrat-semibold text-xs text-gold mr-1">
-                {isFinishActionExpanded ? 'Ocultar' : 'Finalizar'}
-              </Text>
-              <Ionicons
-                name={isFinishActionExpanded ? 'chevron-down' : 'chevron-up'}
-                size={14}
-                color={THEME_COLORS.gold}
-              />
-            </TouchableOpacity>
+            {typeof speedKmh === 'number' && (
+              <View className="flex-row items-baseline px-2.5 py-1 rounded-full bg-field border border-charcoal">
+                <Text
+                  className="font-montserrat-bold text-xs text-platinum"
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  {speedKmh}
+                </Text>
+                <Text className="font-montserrat-medium text-[10px] text-ash ml-1">
+                  km/h
+                </Text>
+              </View>
+            )}
           </View>
+
+          {/* Bloque central GRANDE: tiempo y distancia restantes */}
+          <View className="items-center py-2 mb-3">
+            <View className="flex-row items-baseline justify-center">
+              <Text
+                style={{ fontVariant: ['tabular-nums'] }}
+                className="font-display text-[34px] leading-[40px] tracking-tight text-white"
+                numberOfLines={1}
+              >
+                {displayEta ? displayEta : 'En curso'}
+              </Text>
+              {displayDistance ? (
+                <Text
+                  style={{ fontVariant: ['tabular-nums'] }}
+                  className="font-montserrat-bold text-xl text-platinum/80 ml-2.5"
+                  numberOfLines={1}
+                >
+                  · {displayDistance}
+                </Text>
+              ) : null}
+            </View>
+
+            <Text
+              numberOfLines={1}
+              className="font-montserrat-medium text-sm text-ash mt-1 text-center px-2"
+            >
+              {displayStops.length > 0
+                ? `${displayStops.length} ${displayStops.length === 1 ? 'parada' : 'paradas'} · ${displayDropoff}`
+                : displayDropoff}
+            </Text>
+          </View>
+
+          {/* CTA principal dorado metálico con sombra */}
+          <Button
+            label={isFinishActionExpanded ? 'Ocultar' : 'Finalizar viaje'}
+            variant={isFinishActionExpanded ? 'secondary' : 'primary'}
+            accessibilityLabel={
+              isFinishActionExpanded
+                ? 'Ocultar control para finalizar viaje'
+                : 'Mostrar control para finalizar viaje'
+            }
+            onPress={() => {
+              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setIsFinishActionExpanded((prev) => !prev);
+            }}
+          />
 
           {isFinishActionExpanded && (
             <View className="w-full mt-3 pt-3 border-t border-white/[0.07]">
@@ -813,20 +806,17 @@ export const RideCard: React.FC<RideCardProps> = ({
             isSingleLine
           />
 
-          <TouchableOpacity
-            onPress={() => {
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              onConfirmCompleted?.();
-            }}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel="Confirmar y volver al mapa"
-            className="w-full h-[52px] rounded-2xl bg-gold items-center justify-center mt-5 active:opacity-90"
-          >
-            <Text className="font-montserrat-bold text-sm text-obsidian">
-              Confirmar y finalizar
-            </Text>
-          </TouchableOpacity>
+          <View className="w-full mt-5">
+            <Button
+              label="Confirmar y finalizar"
+              variant="primary"
+              accessibilityLabel="Confirmar y volver al mapa"
+              onPress={() => {
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                onConfirmCompleted?.();
+              }}
+            />
+          </View>
         </View>
       )}
     </MineralSurface>
