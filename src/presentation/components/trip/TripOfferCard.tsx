@@ -24,6 +24,7 @@ import {
   getPassengerAvatarUrl,
   getPaymentMethodInfo,
 } from '../../../core/trip/interface/trip.interface';
+import { resolveTripServiceTier } from '../../../core/trip/utils/tripServiceTier';
 import { useLocationStore } from '../../maps/store/useLocationStore';
 import { useRedZonesFeed } from '../../safety/hooks/useRedZonesFeed';
 import { useOfferTimer } from '../../trip/hooks/useOfferTimer';
@@ -130,8 +131,21 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
   );
   const isCashOffer = paymentInfo.isCash;
 
+  const serviceTier = useMemo(
+    () =>
+      resolveTripServiceTier({
+        serviceType: offer?.serviceType,
+        navigationWaypoints: offer?.navigationWaypoints,
+        estimatedDistanceMeters: offer?.estimatedDistanceMeters,
+      }),
+    [offer?.estimatedDistanceMeters, offer?.navigationWaypoints, offer?.serviceType]
+  );
+
   const durationMin = offer?.dropoff?.durationMinutes || 15;
   const tripDistanceKm = useMemo(() => {
+    if (serviceTier?.distanceLabel) {
+      return serviceTier.distanceLabel;
+    }
     return calculateTripDistanceKm(
       offer?.pickup?.latitude,
       offer?.pickup?.longitude,
@@ -139,7 +153,7 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
       offer?.dropoff?.longitude,
       durationMin
     );
-  }, [offer?.pickup, offer?.dropoff, durationMin]);
+  }, [serviceTier?.distanceLabel, offer?.pickup, offer?.dropoff, durationMin]);
 
   const pickupApproach = useMemo(
     () =>
@@ -286,6 +300,31 @@ export const TripOfferCard: React.FC<TripOfferCardProps> = ({
               >
                 Cobrás en efectivo: ${totalFareAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })}
               </Text>
+            )}
+
+            {serviceTier && (
+              <View
+                className={`flex-row items-center self-start mt-2 px-2.5 py-1 rounded-full border ${
+                  serviceTier.isStandardShortest
+                    ? 'bg-emerald-500/12 border-emerald-400/35'
+                    : 'bg-gold/12 border-gold/35'
+                }`}
+              >
+                <Ionicons
+                  name={serviceTier.isStandardShortest ? 'trail-sign-outline' : 'flash-outline'}
+                  size={12}
+                  color={serviceTier.isStandardShortest ? '#34D399' : THEME_COLORS.gold}
+                />
+                <Text
+                  className={`font-montserrat-semibold text-[11px] ml-1.5 ${
+                    serviceTier.isStandardShortest ? 'text-emerald-300' : 'text-gold'
+                  }`}
+                  style={{ fontVariant: ['tabular-nums'] }}
+                  numberOfLines={1}
+                >
+                  {serviceTier.badgeLabel} · {tripDistanceKm}
+                </Text>
+              </View>
             )}
           </View>
 

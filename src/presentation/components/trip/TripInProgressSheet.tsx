@@ -44,6 +44,7 @@ import {
   Trip,
 } from '../../../core/trip/interface/trip.interface';
 import { extractTripPreferences } from '../../../core/trip/utils/tripPreferences';
+import { resolveTripServiceTier } from '../../../core/trip/utils/tripServiceTier';
 import { resolveTripRedZoneAlert } from '../../../core/safety/redZones/redZones.geometry';
 import {
   completeTrip,
@@ -469,6 +470,16 @@ export const TripInProgressSheet: React.FC<TripInProgressSheetProps> = ({
     [redZonesFeed, trip.dropoff, trip.pickup, trip.redZoneAlert]
   );
 
+  const serviceTier = useMemo(
+    () =>
+      resolveTripServiceTier({
+        serviceType: trip.serviceType,
+        navigationWaypoints: trip.navigationWaypoints,
+        estimatedDistanceMeters: trip.estimatedDistanceMeters,
+      }),
+    [trip.estimatedDistanceMeters, trip.navigationWaypoints, trip.serviceType]
+  );
+
   const isDropoffNavigationPhase =
     state.phase === 'in_trip' || state.phase === 'approaching_dropoff';
 
@@ -476,7 +487,15 @@ export const TripInProgressSheet: React.FC<TripInProgressSheetProps> = ({
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const target = isDropoffNavigationPhase ? trip.dropoff : trip.pickup;
     const stops = isDropoffNavigationPhase ? trip.stops : undefined;
-    promptExternalNavigatorPicker({ destination: target, stops });
+    const navigationWaypoints =
+      isDropoffNavigationPhase && serviceTier?.shouldUseNavigationWaypoints
+        ? trip.navigationWaypoints
+        : undefined;
+    promptExternalNavigatorPicker({
+      destination: target,
+      stops,
+      navigationWaypoints,
+    });
   };
 
   const handleShareTrip = async () => {

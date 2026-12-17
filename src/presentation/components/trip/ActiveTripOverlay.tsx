@@ -11,6 +11,8 @@ import {
   getPassengerAvatarUrl,
 } from '../../../core/trip/interface/trip.interface';
 import { extractTripPreferences } from '../../../core/trip/utils/tripPreferences';
+import { resolveTripServiceTier } from '../../../core/trip/utils/tripServiceTier';
+import { promptExternalNavigatorPicker } from '../../../core/navigation/externalNavigation';
 import {
   completeTrip,
   driverArrived,
@@ -85,6 +87,16 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
     }
   }, [trip.status]);
 
+  const serviceTier = useMemo(
+    () =>
+      resolveTripServiceTier({
+        serviceType: trip.serviceType,
+        navigationWaypoints: trip.navigationWaypoints,
+        estimatedDistanceMeters: trip.estimatedDistanceMeters,
+      }),
+    [trip.estimatedDistanceMeters, trip.navigationWaypoints, trip.serviceType]
+  );
+
   const durationMin = trip.dropoff?.durationMinutes || 10;
   const remainingMeters = remainingTimeAndDistance?.meters;
   const remainingSeconds = remainingTimeAndDistance?.seconds;
@@ -96,6 +108,10 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
       remainingMeters > 0
     ) {
       return formatNavigationDistance(remainingMeters);
+    }
+
+    if (serviceTier?.distanceLabel) {
+      return serviceTier.distanceLabel;
     }
 
     // Si el viaje está en curso, calculamos la distancia restante exacta desde la posición actual del conductor al destino
@@ -121,7 +137,7 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
       trip.dropoff?.longitude,
       durationMin
     );
-  }, [cardStatus, location, trip, durationMin, remainingMeters]);
+  }, [cardStatus, location, trip, durationMin, remainingMeters, serviceTier?.distanceLabel]);
 
   const etaText = useMemo(() => {
     if (
@@ -303,6 +319,22 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
     router.push('/(home)/chat');
   };
 
+  const handleOpenExternalGps = () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const isDropoffPhase = cardStatus === 'IN_PROGRESS';
+    const target = isDropoffPhase ? trip.dropoff : trip.pickup;
+    const stops = isDropoffPhase ? trip.stops : undefined;
+    const navigationWaypoints =
+      isDropoffPhase && serviceTier?.shouldUseNavigationWaypoints
+        ? trip.navigationWaypoints
+        : undefined;
+    promptExternalNavigatorPicker({
+      destination: target,
+      stops,
+      navigationWaypoints,
+    });
+  };
+
   return (
     <>
       <View
@@ -317,6 +349,10 @@ export const ActiveTripOverlay: React.FC<ActiveTripOverlayProps> = ({
           etaText={etaText}
           distanceText={distanceText}
           speedKmh={speedKmh}
+          serviceTierBadge={serviceTier?.badgeLabel ?? null}
+          isStandardShortestRoute={Boolean(serviceTier?.isStandardShortest)}
+          estimatedDistanceLabel={serviceTier?.distanceLabel ?? distanceText}
+          onOpenExternalGps={handleOpenExternalGps}
           passengerName={trip.passenger?.fullName}
           passengerAvatarUrl={
             trip.third_party?.name || trip.chat?.is_third_party_trip

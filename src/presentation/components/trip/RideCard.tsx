@@ -40,6 +40,10 @@ export interface RideCardProps {
   etaText?: string;
   distanceText?: string;
   speedKmh?: number;
+  serviceTierBadge?: string | null;
+  isStandardShortestRoute?: boolean;
+  estimatedDistanceLabel?: string | null;
+  onOpenExternalGps?: () => void;
   passengerName?: string;
   passengerAvatarUrl?: string | null;
   passengerRating?: string | number;
@@ -356,6 +360,10 @@ export const RideCard: React.FC<RideCardProps> = ({
   etaText,
   distanceText,
   speedKmh,
+  serviceTierBadge,
+  isStandardShortestRoute = false,
+  estimatedDistanceLabel,
+  onOpenExternalGps,
   passengerName,
   passengerAvatarUrl,
   passengerRating = '5.0',
@@ -453,6 +461,49 @@ export const RideCard: React.FC<RideCardProps> = ({
               </Text>
             )}
           </View>
+
+          {serviceTierBadge && status !== 'COMPLETED' && (
+            <View className="flex-row items-center justify-between mt-2">
+              <View
+                className={`flex-row items-center px-2.5 py-1 rounded-full border ${
+                  isStandardShortestRoute
+                    ? 'bg-emerald-500/12 border-emerald-400/35'
+                    : 'bg-gold/12 border-gold/35'
+                }`}
+              >
+                <Ionicons
+                  name={isStandardShortestRoute ? 'trail-sign-outline' : 'flash-outline'}
+                  size={12}
+                  color={isStandardShortestRoute ? '#34D399' : THEME_COLORS.gold}
+                />
+                <Text
+                  className={`font-montserrat-semibold text-[11px] ml-1.5 ${
+                    isStandardShortestRoute ? 'text-emerald-300' : 'text-gold'
+                  }`}
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  {serviceTierBadge}
+                  {estimatedDistanceLabel ? ` · ${estimatedDistanceLabel}` : ''}
+                </Text>
+              </View>
+
+              {onOpenExternalGps && status === 'DRIVER_ASSIGNED' && (
+                <TouchableOpacity
+                  onPress={onOpenExternalGps}
+                  activeOpacity={0.75}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Abrir navegación externa en Google Maps o Waze"
+                  className="flex-row items-center px-3 py-1 rounded-full bg-field border border-charcoal"
+                >
+                  <Ionicons name="navigate-outline" size={13} color={THEME_COLORS.gold} />
+                  <Text className="font-montserrat-semibold text-[11px] text-platinum ml-1">
+                    GPS
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
 
           {/* Divisor dorado con degradé */}
           <MetallicDivider tone="gold" className="my-3.5" />
@@ -693,28 +744,55 @@ export const RideCard: React.FC<RideCardProps> = ({
             }
             className="w-full"
           >
-            {/* Fila superior ultra compacta: estado + velocidad integrada */}
+            {/* Fila superior ultra compacta: estado + tarifa + velocidad integrada */}
             <View className="flex-row items-center justify-between">
-              <View className="flex-row items-center">
+              <View className="flex-row items-center flex-1 mr-2">
                 <View className="w-2 h-2 rounded-full bg-emerald-400 mr-1.5" />
-                <Text className="font-montserrat-semibold text-[10px] uppercase tracking-[1.2px] text-emerald-400">
-                  En curso
+                <Text
+                  numberOfLines={1}
+                  className={`font-montserrat-semibold text-[10px] uppercase tracking-[1.1px] ${
+                    serviceTierBadge
+                      ? isStandardShortestRoute
+                        ? 'text-emerald-300'
+                        : 'text-gold'
+                      : 'text-emerald-400'
+                  }`}
+                >
+                  {serviceTierBadge || 'En curso'}
                 </Text>
               </View>
 
-              {typeof speedKmh === 'number' && (
-                <View className="flex-row items-baseline px-2 py-0.5 rounded-full bg-field border border-charcoal">
-                  <Text
-                    className="font-montserrat-bold text-[11px] text-platinum"
-                    style={{ fontVariant: ['tabular-nums'] }}
+              <View className="flex-row items-center gap-1.5">
+                {onOpenExternalGps && (
+                  <TouchableOpacity
+                    onPress={onOpenExternalGps}
+                    activeOpacity={0.75}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Abrir navegación externa en Google Maps o Waze"
+                    className="flex-row items-center px-2.5 py-0.5 rounded-full bg-field border border-charcoal"
                   >
-                    {speedKmh}
-                  </Text>
-                  <Text className="font-montserrat-medium text-[9px] text-ash ml-0.5">
-                    km/h
-                  </Text>
-                </View>
-              )}
+                    <Ionicons name="navigate-outline" size={12} color={THEME_COLORS.gold} />
+                    <Text className="font-montserrat-semibold text-[10px] text-platinum ml-1">
+                      GPS
+                    </Text>
+                  </TouchableOpacity>
+                )}
+
+                {typeof speedKmh === 'number' && (
+                  <View className="flex-row items-baseline px-2 py-0.5 rounded-full bg-field border border-charcoal">
+                    <Text
+                      className="font-montserrat-bold text-[11px] text-platinum"
+                      style={{ fontVariant: ['tabular-nums'] }}
+                    >
+                      {speedKmh}
+                    </Text>
+                    <Text className="font-montserrat-medium text-[9px] text-ash ml-0.5">
+                      km/h
+                    </Text>
+                  </View>
+                )}
+              </View>
             </View>
 
             {/* Bloque central GRANDE: tiempo + distancia + destino */}

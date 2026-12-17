@@ -32,6 +32,16 @@ export interface TripStopPoint {
   longitude: number;
 }
 
+export interface TripServiceTypeInfo {
+  code: string;
+  name: string;
+}
+
+export interface NavigationWaypoint {
+  latitude: number;
+  longitude: number;
+}
+
 export interface TripPassengerDetails {
   fullName?: string;
   firstName?: string;
@@ -59,6 +69,9 @@ export interface TripOfferPayload {
   stops?: TripStopPoint[];
   passenger: TripPassengerDetails;
   routeGeometry?: any;
+  serviceType?: TripServiceTypeInfo | null;
+  estimatedDistanceMeters?: number | null;
+  navigationWaypoints?: NavigationWaypoint[];
   require_pin?: boolean;
   boarding_pin?: string | null;
   third_party?: {
@@ -177,6 +190,9 @@ export interface Trip {
   dropoff?: TripDropoffDetails;
   stops?: TripStopPoint[];
   routeGeometry?: any;
+  serviceType?: TripServiceTypeInfo | null;
+  estimatedDistanceMeters?: number | null;
+  navigationWaypoints?: NavigationWaypoint[];
   preferences?: string[];
   passenger?: TripPassengerDetails;
   thirdPartyName?: string | null;
@@ -252,6 +268,10 @@ export interface ActiveTripSummary {
   startedAt: string | null;
   paymentMethod: string;
   isVoucher?: boolean;
+  serviceType?: TripServiceTypeInfo | null;
+  estimatedDistanceMeters?: number | null;
+  routeGeometry?: unknown;
+  navigationWaypoints?: NavigationWaypoint[];
 }
 
 export interface ActiveTripResponse {

@@ -34,9 +34,31 @@ export const syncActiveTripState = async (): Promise<void> => {
               ? (currentActive.passenger?.avatarUrl ?? currentActive.passenger?.avatar_url ?? null)
               : null);
 
+          const sameTripCurrent = currentActive?.id === activeSummary.id ? currentActive : null;
+
           useDriverTripStore.getState().setActiveTrip({
             ...freshTrip,
             preferences: resolvedPreferences,
+            routeGeometry:
+              activeSummary.routeGeometry ??
+              freshTrip.routeGeometry ??
+              sameTripCurrent?.routeGeometry,
+            serviceType:
+              activeSummary.serviceType ??
+              freshTrip.serviceType ??
+              sameTripCurrent?.serviceType ??
+              null,
+            estimatedDistanceMeters:
+              activeSummary.estimatedDistanceMeters ??
+              freshTrip.estimatedDistanceMeters ??
+              sameTripCurrent?.estimatedDistanceMeters ??
+              null,
+            navigationWaypoints:
+              activeSummary.navigationWaypoints?.length
+                ? activeSummary.navigationWaypoints
+                : freshTrip.navigationWaypoints?.length
+                  ? freshTrip.navigationWaypoints
+                  : (sameTripCurrent?.navigationWaypoints ?? []),
             ...(freshTrip.passenger
               ? {
                   passenger: {

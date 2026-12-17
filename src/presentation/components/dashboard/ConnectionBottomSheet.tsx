@@ -257,6 +257,9 @@ export const ConnectionBottomSheet = ({ isAvailable, onToggleAvailability, onHei
         dropoff: currentOffer.dropoff,
         stops: currentOffer.stops ?? [],
         routeGeometry: currentOffer.routeGeometry,
+        serviceType: currentOffer.serviceType ?? null,
+        estimatedDistanceMeters: currentOffer.estimatedDistanceMeters ?? null,
+        navigationWaypoints: currentOffer.navigationWaypoints ?? [],
         passenger: currentOffer.passenger,
         third_party: arrivingTripData?.third_party || currentOffer.third_party || undefined,
         chat: arrivingTripData?.chat || {

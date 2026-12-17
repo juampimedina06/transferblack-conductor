@@ -116,9 +116,15 @@ function hasValidCoordinates(
   );
 }
 
+const GOOGLE_MAPS_MAX_WAYPOINTS = 9;
+
 function buildGoogleMapsWebUrl(
   destination: NavigationCoordinateTarget,
-  stops: NavigationStopTarget[] = []
+  stops: NavigationStopTarget[] = [],
+  options?: {
+    navigationWaypoints?: NavigationCoordinateTarget[];
+    dirActionNavigate?: boolean;
+  }
 ): string | null {
   const destinationParam = hasValidCoordinates(destination)
     ? `${destination.latitude},${destination.longitude}`
@@ -130,7 +136,7 @@ function buildGoogleMapsWebUrl(
     return null;
   }
 
-  const validWaypoints = stops
+  const validStopPoints = stops
     .map((stop) => {
       if (hasValidCoordinates(stop)) {
         return `${stop.latitude},${stop.longitude}`;
@@ -142,19 +148,36 @@ function buildGoogleMapsWebUrl(
     })
     .filter((entry): entry is string => Boolean(entry));
 
-  const waypointsQuery =
-    validWaypoints.length > 0 ? `&waypoints=${validWaypoints.join('|')}` : '';
+  const validNavWaypoints = (options?.navigationWaypoints ?? [])
+    .filter(hasValidCoordinates)
+    .map((point) => `${point.latitude},${point.longitude}`);
 
-  return `https://www.google.com/maps/dir/?api=1&destination=${destinationParam}${waypointsQuery}&travelmode=driving`;
+  const combinedWaypoints = [...validStopPoints, ...validNavWaypoints].slice(
+    0,
+    GOOGLE_MAPS_MAX_WAYPOINTS
+  );
+
+  const waypointsQuery =
+    combinedWaypoints.length > 0 ? `&waypoints=${combinedWaypoints.join('|')}` : '';
+  const dirActionQuery = options?.dirActionNavigate ? '&dir_action=navigate' : '';
+
+  return `https://www.google.com/maps/dir/?api=1&destination=${destinationParam}${waypointsQuery}&travelmode=driving${dirActionQuery}`;
 }
 
 export function buildExternalNavigationUrls(params: {
   provider: Exclude<NavigationAppProvider, 'in_app'>;
   destination: NavigationCoordinateTarget | null | undefined;
   stops?: NavigationStopTarget[];
+  navigationWaypoints?: NavigationCoordinateTarget[];
   platformOS?: string;
 }): ExternalNavigationUrls | null {
-  const { provider, destination, stops = [], platformOS = Platform.OS } = params;
+  const {
+    provider,
+    destination,
+    stops = [],
+    navigationWaypoints = [],
+    platformOS = Platform.OS,
+  } = params;
 
   if (!destination) {
     return null;
@@ -167,7 +190,11 @@ export function buildExternalNavigationUrls(params: {
     return null;
   }
 
-  const googleWebFallback = buildGoogleMapsWebUrl(destination, stops);
+  const validNavWaypointsCount = navigationWaypoints.filter(hasValidCoordinates).length;
+  const googleWebFallback = buildGoogleMapsWebUrl(destination, stops, {
+    navigationWaypoints: validNavWaypointsCount > 0 ? navigationWaypoints : undefined,
+    dirActionNavigate: validNavWaypointsCount > 0,
+  });
 
   if (provider === 'waze') {
     const primaryUrl = hasCoords
@@ -200,8 +227,9 @@ export function buildExternalNavigationUrls(params: {
     (s) => hasValidCoordinates(s) || Boolean(s.address?.trim())
   ).length;
 
-  // Cuando hay paradas intermedias, el Universal Link de Google Maps conserva los waypoints
-  if (validStopsCount > 0 && googleWebFallback) {
+  // En tarifa Estándar (navigationWaypoints) o con paradas intermedias, el Universal Link
+  // de Google Maps conserva los puntos de paso y lanza navegación guiada (`dir_action=navigate`).
+  if ((validNavWaypointsCount > 0 || validStopsCount > 0) && googleWebFallback) {
     return {
       primaryUrl: googleWebFallback,
       fallbackUrl: null,
@@ -255,6 +283,7 @@ export async function openExternalNavigation(params: {
   provider: NavigationAppProvider;
   destination: NavigationCoordinateTarget | null | undefined;
   stops?: NavigationStopTarget[];
+  navigationWaypoints?: NavigationCoordinateTarget[];
 }): Promise<boolean> {
   const effectiveProvider: Exclude<NavigationAppProvider, 'in_app'> =
     params.provider === 'in_app' ? 'google_maps' : params.provider;
@@ -263,6 +292,7 @@ export async function openExternalNavigation(params: {
     provider: effectiveProvider,
     destination: params.destination,
     stops: params.stops,
+    navigationWaypoints: params.navigationWaypoints,
   });
 
   if (!urls) {
@@ -294,6 +324,7 @@ export async function openExternalNavigation(params: {
 export function promptExternalNavigatorPicker(params: {
   destination: NavigationCoordinateTarget | null | undefined;
   stops?: NavigationStopTarget[];
+  navigationWaypoints?: NavigationCoordinateTarget[];
 }): void {
   const buttons: {
     text: string;
@@ -307,6 +338,7 @@ export function promptExternalNavigatorPicker(params: {
           provider: 'google_maps',
           destination: params.destination,
           stops: params.stops,
+          navigationWaypoints: params.navigationWaypoints,
         });
       },
     },
