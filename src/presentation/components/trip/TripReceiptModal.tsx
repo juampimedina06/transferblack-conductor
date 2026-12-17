@@ -10,7 +10,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,7 +22,6 @@ import {
 import { THEME_COLORS } from '../../../core/constants/theme';
 import { useDriverTripStore } from '../../trip/store/useDriverTripStore';
 import { useWalletStore } from '../../wallet/store/useWalletStore';
-import { useSafetyStore } from '../../safety/store/useSafetyStore';
 import { useRecentReportableTripsStore } from '../../safety/store/useRecentReportableTripsStore';
 import { useActivityFeedStore } from '../../notifications/store/useActivityFeedStore';
 import { showBannerNotification } from '../../notifications/store/useBannerNotificationStore';
@@ -149,7 +147,6 @@ interface TripReceiptModalProps {
 export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
   const [rating, setRating] = useState<number>(5);
   const [comment, setComment] = useState<string>('');
-  const [blockPassenger, setBlockPassenger] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isIncidentModalVisible, setIsIncidentModalVisible] = useState(false);
@@ -323,9 +320,6 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
   const handleRatingChange = (newRating: number) => {
     void Haptics.selectionAsync();
     setRating(newRating);
-    if (newRating <= 2) {
-      setBlockPassenger(true);
-    }
   };
 
   const handleConfirm = async () => {
@@ -341,23 +335,8 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
       await ratePassenger(trip.id, {
         rating,
         ...(comment.trim() ? { comment: comment.trim() } : {}),
-        block_matching: blockPassenger,
+        block_matching: false,
       });
-
-      const passengerId =
-        trip?.chat?.passenger_user_id ||
-        (trip as { passenger_id?: string })?.passenger_id ||
-        trip?.passenger?.phone ||
-        trip?.id;
-      if (blockPassenger && passengerId) {
-        useSafetyStore.getState().blockPassenger({
-          passengerId,
-          passengerName,
-          blockedAt: new Date().toISOString(),
-          reason: comment.trim() || 'Calificación baja y bloqueo solicitado por el conductor',
-          tripId: trip.id,
-        });
-      }
 
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       finishAndClose();
@@ -681,29 +660,6 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
                 </View>
               )}
 
-              {/* Toggle No volver a emparejarme (plano, sin tarjeta anidada) */}
-              <View className="flex-row items-center justify-between py-1">
-                <View className="flex-1 mr-3">
-                  <Text className="text-platinum font-montserrat-bold text-[14px]">
-                    No volver a emparejarme
-                  </Text>
-                  <Text className="text-ash font-montserrat text-[12px] mt-0.5">
-                    Dejás de recibir ofertas de este pasajero
-                  </Text>
-                </View>
-                <Switch
-                  value={blockPassenger}
-                  onValueChange={(val) => {
-                    void Haptics.selectionAsync();
-                    setBlockPassenger(val);
-                  }}
-                  trackColor={{ false: '#2A2833', true: THEME_COLORS.danger }}
-                  thumbColor={THEME_COLORS.platinum}
-                />
-              </View>
-
-              <View className="h-px bg-white/10 my-4" />
-
               {/* Reporte de incidente plano */}
               <View className="flex-row items-center justify-between py-1">
                 <Text className="text-ash font-montserrat text-[13px] flex-1 pr-3">
@@ -775,10 +731,9 @@ export const TripReceiptModal = ({ trip, visible }: TripReceiptModalProps) => {
         passengerName={passengerName}
         onClose={() => setIsIncidentModalVisible(false)}
         onReportSuccess={() => {
-          setBlockPassenger(true);
           Alert.alert(
             'Reporte Recibido',
-            'El incidente fue registrado. El pasajero fue bloqueado de tu cuenta.',
+            'El incidente fue registrado correctamente.',
             [{ text: 'Entendido' }]
           );
         }}
