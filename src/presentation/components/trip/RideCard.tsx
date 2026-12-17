@@ -793,6 +793,23 @@ export const RideCard: React.FC<RideCardProps> = ({
                 label="DESLIZAR PARA FINALIZAR"
                 loadingLabel="FINALIZANDO VIAJE..."
               />
+
+              {onCancel && (
+                <TouchableOpacity
+                  onPress={() => {
+                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    onCancel();
+                  }}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancelar viaje en curso"
+                  className="min-h-[44px] items-center justify-center mt-1.5"
+                >
+                  <Text className="font-montserrat-semibold text-sm text-danger">
+                    Cancelar viaje
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
         </View>
