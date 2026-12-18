@@ -4,6 +4,7 @@ export type CancellationReasonCode =
   | 'SAFETY_ISSUE'
   | 'PASSENGER_REQUEST'
   | 'VEHICLE_EMERGENCY'
+  | 'ROUTE_BLOCKED'
   | 'NO_REASON'
   | 'OTHER';
 
@@ -23,9 +24,33 @@ export const CANCELLATION_REASONS: CancellationReasonOption[] = [
   { code: 'SAFETY_ISSUE', label: 'Problema de seguridad en la zona', isJustified: true },
   { code: 'PASSENGER_REQUEST', label: 'El pasajero pidió cancelar', isJustified: true },
   { code: 'VEHICLE_EMERGENCY', label: 'Problema mecánico o emergencia del vehículo', isJustified: true },
+  { code: 'ROUTE_BLOCKED', label: 'Corte total / ruta inaccesible', isJustified: true },
   { code: 'NO_REASON', label: 'No puedo realizar el viaje (sin justificar)', isJustified: false },
   { code: 'OTHER', label: 'Otro motivo no justificado', isJustified: false },
 ];
+
+export const IN_PROGRESS_CANCELLATION_REASONS: CancellationReasonOption[] = [
+  { code: 'PASSENGER_REQUEST', label: 'El pasajero pidió bajar antes', isJustified: true },
+  { code: 'SAFETY_ISSUE', label: 'Problema de seguridad', isJustified: true },
+  { code: 'VEHICLE_EMERGENCY', label: 'Desperfecto mecánico / emergencia', isJustified: true },
+  { code: 'ROUTE_BLOCKED', label: 'Corte total / ruta inaccesible', isJustified: true },
+  { code: 'NO_REASON', label: 'No puedo continuar el viaje (sin justificar)', isJustified: false },
+  { code: 'OTHER', label: 'Otro motivo no justificado', isJustified: false },
+];
+
+export const PRE_BOARDING_ONLY_REASON_CODES: ReadonlySet<CancellationReasonCode> = new Set([
+  'PASSENGER_NO_SHOW',
+  'passenger_gender_mismatch',
+]);
+
+export function getCancellationReasonsForPhase(
+  isInProgress: boolean
+): CancellationReasonOption[] {
+  if (isInProgress) {
+    return IN_PROGRESS_CANCELLATION_REASONS;
+  }
+  return CANCELLATION_REASONS.filter((r) => r.code !== 'ROUTE_BLOCKED');
+}
 
 export interface CancellationResult {
   counted: boolean;

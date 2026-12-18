@@ -1,7 +1,11 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { TripOfferPayload, Trip } from '../../../core/trip/interface/trip.interface';
+import {
+  EarlyCancellationSettlementSummary,
+  Trip,
+  TripOfferPayload,
+} from '../../../core/trip/interface/trip.interface';
 
 export type { TripOfferPayload };
 
@@ -83,6 +87,9 @@ interface DriverTripState {
 
   arrivedAt: number | null;
   setArrivedAt: (timestamp: number | null) => void;
+
+  earlyCancellationSummary: EarlyCancellationSettlementSummary | null;
+  setEarlyCancellationSummary: (summary: EarlyCancellationSettlementSummary | null) => void;
 }
 
 export const useDriverTripStore = create<DriverTripState>()(
@@ -272,6 +279,9 @@ export const useDriverTripStore = create<DriverTripState>()(
 
       arrivedAt: null,
       setArrivedAt: (timestamp) => set({ arrivedAt: timestamp }),
+
+      earlyCancellationSummary: null,
+      setEarlyCancellationSummary: (summary) => set({ earlyCancellationSummary: summary }),
     }),
     {
       name: 'driver-trip-storage',

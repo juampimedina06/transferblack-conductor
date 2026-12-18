@@ -254,35 +254,56 @@ export const useTripSocket = () => {
       if (payload.status === 'cancelled') {
         const currentTrip = useDriverTripStore.getState().activeTrip;
         const wasInProgress = currentTrip?.status === 'in_progress';
-        const wasCash = getPaymentMethodInfo(currentTrip?.payment_method).isCash;
+        const paymentInfo = getPaymentMethodInfo(currentTrip?.payment_method);
+        const wasCash = paymentInfo.isCash;
 
         socket.emit('ride:leave', { rideId });
         setActiveTrip(null);
         void useLocationStore.getState().restartWatchLocation();
 
         if (wasInProgress) {
+          void useWalletStore.getState().fetchSummary();
+          void useWalletStore.getState().fetchTransactions();
+
           void (async () => {
-            let finalFareAmount = 0;
+            let actualDistanceMeters: number | null = currentTrip?.actual_distance_m ?? null;
+            let proportionalFareAmount = 0;
+            let driverCompensationAmount = 0;
+            let cancelledByRole: 'passenger' | 'driver' | 'admin' | 'system' = 'passenger';
+
             try {
               const settledTrip = await getTripById(rideId);
-              finalFareAmount = Number(settledTrip.final_fare || 0);
+              if (settledTrip.actual_distance_m != null) {
+                actualDistanceMeters = settledTrip.actual_distance_m;
+              }
+              const parsedFare = Number(
+                settledTrip.final_fare || settledTrip.cancellation_penalty_amount || 0
+              );
+              if (Number.isFinite(parsedFare) && parsedFare > 0) {
+                proportionalFareAmount = parsedFare;
+              }
+              const parsedEarnings = Number(settledTrip.driver_earnings ?? 0);
+              if (Number.isFinite(parsedEarnings) && parsedEarnings > 0) {
+                driverCompensationAmount = parsedEarnings;
+              }
+              if (settledTrip.cancelled_by_role) {
+                cancelledByRole = settledTrip.cancelled_by_role;
+              }
             } catch {
-              // Si falla la consulta, mostramos igualmente el aviso claro al conductor
+              // Si falla la consulta, mostramos igualmente el resumen claro al conductor
             }
 
-            const amountSuffix =
-              finalFareAmount > 0
-                ? ` ($${finalFareAmount.toLocaleString('es-AR', { minimumFractionDigits: 0 })})`
-                : '';
-            const cashClarification = wasCash
-              ? ' No cobres en efectivo: se compensará directo en tu billetera.'
-              : ' Se acreditará el tramo recorrido en tu billetera.';
-
-            showBannerNotification({
-              type: 'warning',
-              title: 'Viaje finalizado anticipadamente',
-              message: `El pasajero finalizó el viaje antes de destino${amountSuffix}.${cashClarification}`,
-              durationMs: 7500,
+            useDriverTripStore.getState().setEarlyCancellationSummary({
+              tripId: rideId,
+              publicCode: currentTrip?.public_code ?? null,
+              cancelledByRole,
+              isCash: wasCash,
+              paymentMethodLabel: paymentInfo.label,
+              actualDistanceMeters,
+              proportionalFareAmount,
+              driverCompensationAmount,
+              currency: currentTrip?.currency || 'ARS',
+              passengerName: currentTrip?.passenger?.fullName ?? null,
             });
           })();
           return;

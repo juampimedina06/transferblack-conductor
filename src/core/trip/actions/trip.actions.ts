@@ -5,6 +5,7 @@ import {
   AcceptOfferInput,
   AcceptOfferResponse,
   Trip,
+  TripCancellationPreview,
   TripRequestError,
   ActiveTripSummary,
   ActiveTripResponse,
@@ -124,6 +125,24 @@ export const driverCancelTrip = async (
   } catch (error: any) {
     const apiError = error.response?.data as ApiErrorResponse;
     throw new Error(apiError?.error?.message || 'Error al cancelar viaje');
+  }
+};
+
+export const getTripCancellationPreview = async (
+  tripId: string
+): Promise<TripCancellationPreview> => {
+  try {
+    const response = await transferApi.get<{ data: TripCancellationPreview }>(
+      `/rides/${tripId}/cancellation-preview`
+    );
+    return response.data.data;
+  } catch (error: any) {
+    const apiError = error.response?.data as ApiErrorResponse | undefined;
+    throw new TripRequestError(
+      apiError?.error?.message || 'No se pudo consultar el cálculo del tramo recorrido.',
+      error?.response?.status,
+      apiError?.error?.code
+    );
   }
 };
 

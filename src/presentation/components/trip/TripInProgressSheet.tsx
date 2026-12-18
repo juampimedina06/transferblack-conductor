@@ -1225,6 +1225,10 @@ export const TripInProgressSheet: React.FC<TripInProgressSheetProps> = ({
       <CancelTripModal
         visible={isCancelModalVisible}
         tripId={trip.id}
+        tripStatus={trip.status}
+        paymentMethod={trip.payment_method}
+        publicCode={trip.public_code}
+        passengerName={trip.passenger?.fullName}
         location={location}
         onClose={() => setIsCancelModalVisible(false)}
       />

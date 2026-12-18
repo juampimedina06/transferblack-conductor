@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -15,22 +15,39 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { THEME_COLORS } from '@/core/constants/theme';
+import { socket } from '@/core/socket/socket';
 import { CircleIconButton } from '../ui/CircleIconButton';
 import { MetallicDivider } from '../ui/MetallicDivider';
+import { SkeletonBox } from '../ui/SkeletonBox';
 import {
-  CANCELLATION_REASONS,
   CancellationReasonCode,
   CancellationResult,
+  getCancellationReasonsForPhase,
 } from '@/core/driver/interface/driverStatus.interface';
-import { driverCancelTrip } from '@/core/trip/actions/trip.actions';
+import {
+  driverCancelTrip,
+  getTripById,
+  getTripCancellationPreview,
+} from '@/core/trip/actions/trip.actions';
+import {
+  Trip,
+  TripCancellationPreview,
+  getPaymentMethodInfo,
+} from '@/core/trip/interface/trip.interface';
+import { formatEstimatedDistanceMeters } from '@/core/trip/utils/tripServiceTier';
 import { useDriverStatusStore } from '@/presentation/driver/store/useDriverStatusStore';
 import { useLocationStore } from '@/presentation/maps/store/useLocationStore';
 import { useDriverTripStore } from '@/presentation/trip/store/useDriverTripStore';
+import { useWalletStore } from '@/presentation/wallet/store/useWalletStore';
 import { LatLng } from '@/core/location/interface/latLng.interface';
 
 interface CancelTripModalProps {
   visible: boolean;
   tripId: string;
+  tripStatus?: Trip['status'];
+  paymentMethod?: string | null;
+  publicCode?: string | null;
+  passengerName?: string | null;
   location?: LatLng | null;
   onClose: () => void;
 }
@@ -41,30 +58,95 @@ const REASONS_WITH_AUTO_NOTE = new Set<CancellationReasonCode>([
   'passenger_gender_mismatch',
   'SAFETY_ISSUE',
   'VEHICLE_EMERGENCY',
+  'ROUTE_BLOCKED',
   'OTHER',
 ]);
 
 const NOTE_PLACEHOLDERS: Partial<Record<CancellationReasonCode, string>> = {
   passenger_gender_mismatch:
     'Ej: la persona que se presentó no coincide con el género declarado',
-  SAFETY_ISSUE: 'Ej: zona insegura o situación de riesgo en el punto de retiro',
+  SAFETY_ISSUE: 'Ej: zona insegura o situación de riesgo',
   VEHICLE_EMERGENCY: 'Ej: falla mecánica, pinchadura o emergencia del vehículo',
+  ROUTE_BLOCKED: 'Ej: manifestación, corte policial o calle anegada',
   OTHER: 'Describí brevemente el motivo de la cancelación...',
+};
+
+const formatArsMoney = (value: string | number | null | undefined): string => {
+  const num = Number(value ?? 0);
+  if (!Number.isFinite(num)) return '$0';
+  return `$${Math.round(num).toLocaleString('es-AR')}`;
 };
 
 export const CancelTripModal: React.FC<CancelTripModalProps> = ({
   visible,
   tripId,
+  tripStatus,
+  paymentMethod,
+  publicCode,
+  passengerName,
   location,
   onClose,
 }) => {
   const insets = useSafeAreaInsets();
-  const [selectedCode, setSelectedCode] = useState<CancellationReasonCode>('PASSENGER_NO_SHOW');
+  const isInProgress = tripStatus === 'in_progress';
+  const availableReasons = useMemo(
+    () => getCancellationReasonsForPhase(isInProgress),
+    [isInProgress]
+  );
+  const defaultReasonCode: CancellationReasonCode = isInProgress
+    ? 'PASSENGER_REQUEST'
+    : 'PASSENGER_NO_SHOW';
+
+  const [selectedCode, setSelectedCode] = useState<CancellationReasonCode>(defaultReasonCode);
   const [showAllReasons, setShowAllReasons] = useState(false);
   const [showOptionalNote, setShowOptionalNote] = useState(false);
   const [notes, setNotes] = useState('');
   const [noteError, setNoteError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [preview, setPreview] = useState<TripCancellationPreview | null>(null);
+  const [isLoadingPreview, setIsLoadingPreview] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+
+  const effectiveSelectedCode: CancellationReasonCode = availableReasons.some(
+    (r) => r.code === selectedCode
+  )
+    ? selectedCode
+    : defaultReasonCode;
+
+  useEffect(() => {
+    if (!visible || !isInProgress || !tripId) {
+      return;
+    }
+
+    let isCancelled = false;
+    const loadPreview = async () => {
+      setIsLoadingPreview(true);
+      setPreviewError(null);
+      try {
+        const data = await getTripCancellationPreview(tripId);
+        if (!isCancelled) {
+          setPreview(data);
+        }
+      } catch (err: unknown) {
+        if (!isCancelled) {
+          setPreviewError(
+            err instanceof Error
+              ? err.message
+              : 'No pudimos calcular el tramo recorrido en este momento.'
+          );
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoadingPreview(false);
+        }
+      }
+    };
+
+    void loadPreview();
+    return () => {
+      isCancelled = true;
+    };
+  }, [isInProgress, tripId, visible]);
 
   const consecutiveCancellations = useDriverStatusStore(
     (state) => state.consecutiveCancellations
@@ -77,15 +159,17 @@ export const CancelTripModal: React.FC<CancelTripModalProps> = ({
   );
   const fetchStatus = useDriverStatusStore((state) => state.fetchStatus);
 
-  const selectedReason = CANCELLATION_REASONS.find((r) => r.code === selectedCode);
+  const selectedReason = availableReasons.find((r) => r.code === effectiveSelectedCode);
   const isUnjustified = selectedReason ? !selectedReason.isJustified : false;
-  const isGenderMismatch = selectedCode === 'passenger_gender_mismatch';
-  const requiresNote = selectedCode === 'OTHER';
-  const shouldShowNoteInput = REASONS_WITH_AUTO_NOTE.has(selectedCode) || showOptionalNote;
+  const isGenderMismatch = effectiveSelectedCode === 'passenger_gender_mismatch';
+  const requiresNote = effectiveSelectedCode === 'OTHER';
+  const shouldShowNoteInput =
+    REASONS_WITH_AUTO_NOTE.has(effectiveSelectedCode) || showOptionalNote;
+  const paymentInfo = getPaymentMethodInfo(paymentMethod);
 
   const visibleReasons = showAllReasons
-    ? CANCELLATION_REASONS
-    : CANCELLATION_REASONS.slice(0, INITIAL_VISIBLE_REASONS);
+    ? availableReasons
+    : availableReasons.slice(0, INITIAL_VISIBLE_REASONS);
 
   const handleClose = (): void => {
     if (isSubmitting) return;
@@ -114,8 +198,8 @@ export const CancelTripModal: React.FC<CancelTripModalProps> = ({
 
     try {
       const response = await driverCancelTrip(tripId, {
-        reasonCode: selectedCode,
-        reason_code: selectedCode,
+        reasonCode: effectiveSelectedCode,
+        reason_code: effectiveSelectedCode,
         ...(trimmedNotes.length > 0 ? { notes: trimmedNotes } : {}),
         latitude: location.latitude,
         longitude: location.longitude,
@@ -133,17 +217,73 @@ export const CancelTripModal: React.FC<CancelTripModalProps> = ({
         }
       }
 
+      socket.emit('ride:leave', { rideId: tripId });
       if (!cancellation?.suspension) {
         useDriverTripStore.getState().setIsAvailable(true);
       }
       useDriverTripStore.getState().setActiveTrip(null);
       void useLocationStore.getState().restartWatchLocation();
       void fetchStatus();
+      void useWalletStore.getState().fetchSummary();
+      void useWalletStore.getState().fetchTransactions();
+
+      if (isInProgress) {
+        const responseData = response?.data ?? response;
+        let actualDistanceMeters: number | null =
+          preview?.actual_distance_m ?? responseData?.actual_distance_m ?? null;
+        let proportionalFareAmount = Number(
+          responseData?.final_fare ??
+            responseData?.cancellation_penalty_amount ??
+            preview?.penalty_amount ??
+            0
+        );
+        let driverCompensationAmount = Number(
+          responseData?.driver_earnings ?? preview?.driver_compensation_amount ?? 0
+        );
+
+        try {
+          const settledTrip = await getTripById(tripId);
+          if (settledTrip.actual_distance_m != null) {
+            actualDistanceMeters = settledTrip.actual_distance_m;
+          }
+          const settledFare = Number(
+            settledTrip.final_fare || settledTrip.cancellation_penalty_amount || 0
+          );
+          if (Number.isFinite(settledFare) && settledFare > 0) {
+            proportionalFareAmount = settledFare;
+          }
+          const settledEarnings = Number(settledTrip.driver_earnings ?? 0);
+          if (Number.isFinite(settledEarnings) && settledEarnings > 0) {
+            driverCompensationAmount = settledEarnings;
+          }
+        } catch {
+          // Usar valores de respuesta / preview si falla el detalle
+        }
+
+        useDriverTripStore.getState().setEarlyCancellationSummary({
+          tripId,
+          publicCode: publicCode ?? null,
+          cancelledByRole: 'driver',
+          isCash: paymentInfo.isCash,
+          paymentMethodLabel: paymentInfo.label,
+          actualDistanceMeters,
+          proportionalFareAmount: Number.isFinite(proportionalFareAmount)
+            ? proportionalFareAmount
+            : 0,
+          driverCompensationAmount: Number.isFinite(driverCompensationAmount)
+            ? driverCompensationAmount
+            : 0,
+          currency: preview?.currency || 'ARS',
+          passengerName: passengerName ?? null,
+        });
+      }
 
       setNotes('');
       setNoteError(null);
       setShowOptionalNote(false);
       setShowAllReasons(false);
+      setPreview(null);
+      setPreviewError(null);
 
       if (cancellation?.suspension) {
         Alert.alert(
@@ -243,6 +383,73 @@ export const CancelTripModal: React.FC<CancelTripModalProps> = ({
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
+            {/* Previsualización de liquidación proporcional en viaje en curso */}
+            {isInProgress && (
+              <View className="bg-field border border-gold/30 rounded-2xl p-3.5 mb-4">
+                <Text className="text-gold font-montserrat-bold text-[10px] uppercase tracking-[1.2px] mb-2">
+                  Cálculo del tramo recorrido
+                </Text>
+
+                {isLoadingPreview ? (
+                  <View className="gap-2">
+                    <SkeletonBox className="h-4 w-full rounded-md" />
+                    <SkeletonBox className="h-4 w-3/4 rounded-md" />
+                  </View>
+                ) : preview ? (
+                  <View className="gap-1.5">
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-ash font-montserrat text-xs">Distancia recorrida</Text>
+                      <Text
+                        className="text-platinum font-montserrat-semibold text-xs"
+                        style={{ fontVariant: ['tabular-nums'] }}
+                      >
+                        {formatEstimatedDistanceMeters(preview.actual_distance_m) ?? 'Menos de 100 m'}
+                      </Text>
+                    </View>
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-ash font-montserrat text-xs">Tarifa proporcional</Text>
+                      <Text
+                        className="text-platinum font-montserrat-semibold text-xs"
+                        style={{ fontVariant: ['tabular-nums'] }}
+                      >
+                        {formatArsMoney(preview.penalty_amount)}
+                      </Text>
+                    </View>
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-ash font-montserrat text-xs">
+                        Tu compensación neta estimada
+                      </Text>
+                      <Text
+                        className="text-gold font-montserrat-bold text-sm"
+                        style={{ fontVariant: ['tabular-nums'] }}
+                      >
+                        {formatArsMoney(preview.driver_compensation_amount)}
+                      </Text>
+                    </View>
+                    {paymentInfo.isCash && (
+                      <View className="mt-1.5 pt-2 border-t border-charcoal flex-row items-start">
+                        <Ionicons
+                          name="alert-circle-outline"
+                          size={14}
+                          color={THEME_COLORS.gold}
+                          style={{ marginRight: 6, marginTop: 1 }}
+                        />
+                        <Text className="text-gold font-montserrat-semibold text-[11px] flex-1 leading-4">
+                          No cobres en efectivo al pasajero: el tramo se acredita directo en tu
+                          billetera.
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                ) : (
+                  <Text className="text-ash font-montserrat text-xs leading-4">
+                    {previewError ||
+                      'Se liquidará el tramo recorrido automáticamente en tu billetera.'}
+                  </Text>
+                )}
+              </View>
+            )}
+
             {/* Aclaración editorial de Política Justa */}
             <View className="flex-row items-start mb-4">
               <Ionicons
@@ -268,10 +475,10 @@ export const CancelTripModal: React.FC<CancelTripModalProps> = ({
             {/* Lista unificada sin tarjetas anidadas */}
             <View className="bg-field border border-charcoal rounded-2xl overflow-hidden mb-3.5">
               {visibleReasons.map((reason, idx) => {
-                const isSelected = selectedCode === reason.code;
+                const isSelected = effectiveSelectedCode === reason.code;
                 const isLastVisible =
                   idx === visibleReasons.length - 1 &&
-                  CANCELLATION_REASONS.length <= INITIAL_VISIBLE_REASONS;
+                  availableReasons.length <= INITIAL_VISIBLE_REASONS;
 
                 return (
                   <View key={reason.code}>
@@ -324,7 +531,7 @@ export const CancelTripModal: React.FC<CancelTripModalProps> = ({
                 );
               })}
 
-              {CANCELLATION_REASONS.length > INITIAL_VISIBLE_REASONS && (
+              {availableReasons.length > INITIAL_VISIBLE_REASONS && (
                 <TouchableOpacity
                   activeOpacity={0.75}
                   onPress={() => {
@@ -360,7 +567,8 @@ export const CancelTripModal: React.FC<CancelTripModalProps> = ({
                     if (noteError) setNoteError(null);
                   }}
                   placeholder={
-                    NOTE_PLACEHOLDERS[selectedCode] || 'Agregá un breve comentario (opcional)...'
+                    NOTE_PLACEHOLDERS[effectiveSelectedCode] ||
+                    'Agregá un breve comentario (opcional)...'
                   }
                   placeholderTextColor={THEME_COLORS.ashMuted}
                   multiline

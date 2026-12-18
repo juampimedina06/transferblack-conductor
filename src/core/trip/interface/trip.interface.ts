@@ -168,6 +168,11 @@ export interface Trip {
   finished_at: string;
   cancelled_at: string;
   cancellation_reason_code?: string;
+  actual_distance_m?: number | null;
+  actual_duration_s?: number | null;
+  ended_early?: boolean;
+  cancellation_penalty_amount?: string | null;
+  cancelled_by_role?: 'passenger' | 'driver' | 'admin' | 'system' | null;
   third_party?: {
     name: string;
     phone_e164: string;
@@ -218,6 +223,44 @@ export interface DriverCancelInput {
   notes?: string;
   latitude: number;
   longitude: number;
+}
+
+export type CancellationSettlementMode =
+  | 'mercado_pago_partial_refund'
+  | 'mercado_pago_full_refund'
+  | 'cash_passenger_debt'
+  | 'corporate_charge'
+  | 'none';
+
+export interface TripCancellationPreview {
+  cancellable: boolean;
+  penalty_amount: string;
+  refund_amount: string;
+  debt_amount: string;
+  company_charge_amount: string;
+  driver_compensation_amount: string;
+  settlement_mode: CancellationSettlementMode;
+  actual_distance_m: number | null;
+  actual_duration_s: number | null;
+  estimated_distance_m: number;
+  estimated_fare: string | null;
+  currency: string;
+  policy_code: string;
+  refund_mode: string;
+  auto_refund_window_ends_at: string | null;
+}
+
+export interface EarlyCancellationSettlementSummary {
+  tripId: string;
+  publicCode?: string | null;
+  cancelledByRole: 'driver' | 'passenger' | 'admin' | 'system';
+  isCash: boolean;
+  paymentMethodLabel: string;
+  actualDistanceMeters: number | null;
+  proportionalFareAmount: number;
+  driverCompensationAmount: number;
+  currency: string;
+  passengerName?: string | null;
 }
 
 export interface TripResponse {

@@ -26,6 +26,7 @@ import { useForegroundResync } from '../../presentation/trip/hooks/useForeground
 import { useDriverFloatingBubble } from '../../presentation/trip/hooks/useDriverFloatingBubble';
 import { useDriverTripStore } from '../../presentation/trip/store/useDriverTripStore';
 import { ActiveTripOverlay } from '../../presentation/components/trip/ActiveTripOverlay';
+import { EarlyCancellationSummaryModal } from '../../presentation/components/trip/EarlyCancellationSummaryModal';
 import { TripReceiptModal } from '../../presentation/components/trip/TripReceiptModal';
 import { SosConfirmationModal } from '../../presentation/components/safety/SosConfirmationModal';
 import { useWalletStore } from '../../presentation/wallet/store/useWalletStore';
@@ -92,6 +93,8 @@ export default function DriverDashboardScreen() {
   const user = useAuthStore(state => state.user);
   const logout = useAuthStore(state => state.logout);
   const activeTrip = useDriverTripStore(state => state.activeTrip);
+  const earlyCancellationSummary = useDriverTripStore(state => state.earlyCancellationSummary);
+  const setEarlyCancellationSummary = useDriverTripStore(state => state.setEarlyCancellationSummary);
   const isAvailable = useDriverTripStore(state => state.isAvailable);
   const setIsAvailable = useDriverTripStore(state => state.setIsAvailable);
   const [isStatsExpanded, setIsStatsExpanded] = useState(false);
@@ -635,6 +638,12 @@ export default function DriverDashboardScreen() {
           visible={activeTrip.status === 'completed'}
         />
       )}
+
+      {/* Modal de resumen por finalización anticipada en curso */}
+      <EarlyCancellationSummaryModal
+        summary={earlyCancellationSummary}
+        onClose={() => setEarlyCancellationSummary(null)}
+      />
 
       {/* Modal bloqueante por deuda acumulada */}
       <DebtBlockModal
